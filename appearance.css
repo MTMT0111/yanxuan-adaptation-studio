@@ -75,7 +75,7 @@
   }
   :root[data-theme="dark"] body::before { opacity: .15; }
   :root[data-ambient-motion="on"] body::before { animation-play-state: running; }
-  body:has(:is(#case-library,#reference-shelf,#resources):not([hidden])) {
+  body:has(:is(#case-library,#reference-shelf,#resources,#materials):not([hidden])) {
     --ambient-image: url('/study-media/biscuit-0041.webp');
   }
   @keyframes ambient-drift {
@@ -89,7 +89,7 @@
 .topbar-inner :is(.wordmark,.product-name) { padding-left: 15px; }
 .topbar-inner :is(.wordmark,.product-name)::before { inset: .2em auto .2em 0; width: 7px; border-width: 0 1px; border-color: var(--accent); }
 .desk-preferences { display: inline-flex; align-items: center; gap: 4px; }
-.desk-preferences :is(#appearance,#language,#ambient-motion) {
+.desk-preferences :is(#appearance,#language,#display-settings > summary) {
   flex: none;
   width: auto;
   min-height: 32px;
@@ -102,9 +102,17 @@
   cursor: pointer;
 }
 .desk-preferences #language { min-width: 34px; font-weight: 600; }
-.desk-preferences #ambient-motion { display: inline-grid; place-items: center; width: 32px; }
-#ambient-motion svg { width: 15px; height: 15px; }
-.desk-preferences :is(#appearance,#language,#ambient-motion):hover { color: var(--ink); background: var(--surface-alt); border-color: var(--line); }
+.desk-preferences :is(#appearance,#language,#display-settings > summary):hover { color: var(--ink); background: var(--surface-alt); border-color: var(--line); }
+#display-settings { position: relative; }
+#display-settings > summary { display: flex; align-items: center; }
+#display-settings > summary::-webkit-details-marker { display: none; }
+.display-settings-body {
+  position: absolute; z-index: 1; inset: calc(100% + 6px) 0 auto auto; display: grid; align-items: center;
+  grid-template-columns: 1fr auto; gap: 8px 14px; width: min(220px,calc(100vw - 30px));
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius);
+  color: var(--ink); background: var(--surface); font-size: 13px;
+}
+.display-settings-body input { justify-self: end; accent-color: var(--primary); }
 .topbar a { text-decoration-thickness: 1px; }
 .topbar :is(.nav-link[aria-current],.nav-link.is-current) { font-weight: 650; }
 :is(.desk-section,.resource-desk,.case-library,#workbench) { scroll-margin-top: 58px; }

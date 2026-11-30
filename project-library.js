@@ -108,7 +108,7 @@ export function setupProjects({context, prepare, cooperation}) {
     return {...ctx, notes, snapshot};
   }
   function stamp(data) {
-    return JSON.stringify([data.text,data.title,data.notes,data.snapshot]);
+    return JSON.stringify([data.text,data.title,data.notes,data.spec,data.snapshot]);
   }
   function withSnapshot(record, snapshot) {
     return record.plans.map(plan => plan.id === record.activePlanId ? {...plan, snapshot} : plan);
@@ -123,7 +123,7 @@ export function setupProjects({context, prepare, cooperation}) {
     if (!id) { showControls(); return; }
     return run(async () => {
       const before = await capture();
-      const edited = active ? projectStamp(active,before) !== baseline : before.notes || cooperation.isDirty() || (before.text.trim() && !before.sample);
+      const edited = active ? projectStamp(active,before) !== baseline : before.notes || before.spec || cooperation.isDirty() || (before.text.trim() && !before.sample);
       if (edited && !window.confirm(t('当前稿件或方案还有未保存的编辑。切换项目会放弃这次编辑，继续吗？','Switch projects and discard unsaved edits?'))) return;
       const record = await getProject(id);
       if (!record) { await refresh(); throw new Error(t('项目已不存在。','This project no longer exists.')); }
@@ -150,7 +150,7 @@ export function setupProjects({context, prepare, cooperation}) {
       if (!original) return;
       const activePlanId = original.activePlanId || original.plans[0].id;
       const saved = await saveProject({...original,title:data.title,text:data.text,sample:data.sample,
-        notes:data.notes, activePlanId, plans:withSnapshot({...original,activePlanId},data.snapshot)});
+        notes:data.notes,spec:data.spec,activePlanId,plans:withSnapshot({...original,activePlanId},data.snapshot)});
       if (context().text === data.text) {
         active = saved;
         baseline = projectStamp(saved,data);
@@ -169,7 +169,7 @@ export function setupProjects({context, prepare, cooperation}) {
       if (!data.report) return;
       const plan = {id:crypto.randomUUID(), name:planName, snapshot:null};
       const saved = await saveProject({...active,title:data.title,text:data.text,sample:data.sample,notes:data.notes,
-        plans:[...withSnapshot(active,data.snapshot),plan], activePlanId:plan.id});
+        spec:data.spec, plans:[...withSnapshot(active,data.snapshot),plan], activePlanId:plan.id});
       if (context().text === data.text) {
         active = saved; await cooperation.restore(null); await updateBaseline();
       }

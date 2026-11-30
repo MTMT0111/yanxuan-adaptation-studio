@@ -20,7 +20,13 @@
           <a class="nav-link" href="/#cooperation">采购提案</a>
           <a class="nav-link" href="/#resources" aria-current="location">资料与工具</a>
         </nav>
-        <div class="desk-preferences"><button type="button" id="ambient-motion" aria-label="背景动效" aria-pressed="false" title="播放背景动效"><svg aria-hidden="true"><use href="/vendor/review-tools.svg#Play"></use></svg></button><button type="button" class="language-toggle" id="language" lang="en" aria-label="切换到英文">EN</button><select id="appearance" aria-label="显示模式" title="显示模式"><option value="system">随系统</option><option value="light">日间</option><option value="dark">夜间</option></select></div>
+        <div class="desk-preferences">
+          <button type="button" class="language-toggle" id="language" lang="en" aria-label="切换到英文">EN</button>
+          <details id="display-settings"><summary>显示设置</summary>
+            <div class="display-settings-body"><label for="appearance">显示模式</label><select id="appearance"><option value="system">随系统</option><option value="light">日间</option><option value="dark">夜间</option></select>
+            <label for="ambient-motion">背景动效</label><input type="checkbox" id="ambient-motion"></div>
+          </details>
+        </div>
       </div>
     </header>
 

@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="/appearance.css">
     <script type="module" src="/service-desk.js"></script>
     <script type="module" src="/language.js"></script>
+    <script type="module" src="/material-library.js"></script>
     <script type="module" src="/diagnosis.js"></script>
   </head>
   <body>
@@ -32,7 +33,13 @@
           <a class="nav-link" href="#cooperation">采购提案</a>
           <a class="nav-link" href="#resources">资料与工具</a>
         </nav>
-        <div class="desk-preferences"><button type="button" id="ambient-motion" aria-label="背景动效" aria-pressed="false" title="播放背景动效"><svg aria-hidden="true"><use href="/vendor/review-tools.svg#Play"></use></svg></button><button type="button" class="language-toggle" id="language" lang="en" aria-label="切换到英文">EN</button><select id="appearance" aria-label="显示模式" title="显示模式"><option value="system">随系统</option><option value="light">日间</option><option value="dark">夜间</option></select></div>
+        <div class="desk-preferences">
+          <button type="button" class="language-toggle" id="language" lang="en" aria-label="切换到英文">EN</button>
+          <details id="display-settings"><summary>显示设置</summary>
+            <div class="display-settings-body"><label for="appearance">显示模式</label><select id="appearance"><option value="system">随系统</option><option value="light">日间</option><option value="dark">夜间</option></select>
+            <label for="ambient-motion">背景动效</label><input type="checkbox" id="ambient-motion"></div>
+          </details>
+        </div>
       </div>
     </header>
 
@@ -87,21 +94,19 @@
       <div class="shell workspace" id="workbench" data-pane="workbench">
       <section class="editor panel" id="manuscript-editor" aria-labelledby="editor-title">
         <div class="panel-header editor-header">
-          <h2 id="editor-title">原稿</h2>
-          <label class="sample-label" for="samples">原创样稿</label>
-          <select id="samples" aria-describedby="sample-status">
-            <option value="">选择样稿</option>
-          </select>
+          <h2 id="editor-title">稿件</h2>
+          <span class="field-status" id="intake-state" role="status">待导入</span>
         </div>
-        <p class="field-status" id="sample-status" role="status" hidden></p>
         <form id="story-form">
+          <div class="intake-upload">
+            <input id="manuscript-file" type="file" accept=".docx,.txt,.md,.markdown,.fountain" hidden>
+            <button class="import-action" type="button" id="import-action"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileUp"></use></svg> 导入稿件</button>
+            <p class="field-status import-status" id="import-status" role="status">DOCX、TXT、Markdown、Fountain</p>
+          </div>
           <div class="manuscript-fields">
             <label class="sr-only" for="manuscript-title">稿名</label>
-            <input id="manuscript-title" class="manuscript-title" type="text" maxlength="160" placeholder="未命名稿件" autocomplete="off">
-            <input id="manuscript-file" type="file" accept=".docx,.txt,.md,.markdown,.fountain" hidden>
-            <button class="import-action" type="button" id="import-action"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileUp"></use></svg> 导入文件</button>
+            <input id="manuscript-title" class="manuscript-title" type="text" maxlength="160" placeholder="稿件标题" autocomplete="off">
           </div>
-          <p class="field-status import-status" id="import-status" role="status">支持拖放 DOCX、TXT、MD、Fountain</p>
           <label class="sr-only" for="story">故事原文</label>
           <textarea id="story" name="story" required minlength="100" spellcheck="false" aria-describedby="story-status" placeholder="粘贴故事或剧本正文…"></textarea>
           <div class="editor-bottom">
@@ -119,6 +124,14 @@
           <span class="field-status" data-project-status role="status"></span>
         </div>
         </form>
+        <details class="intake-examples">
+          <summary>用原创示例体验</summary>
+          <label class="sr-only" for="samples">原创示例</label>
+          <select id="samples" aria-describedby="sample-status">
+            <option value="">打开一个示例</option>
+          </select>
+          <p class="field-status" id="sample-status" role="status" hidden></p>
+        </details>
         <aside class="evidence" id="evidence" aria-labelledby="evidence-title" hidden>
           <h3 id="evidence-title">原文定位</h3>
           <p id="evidence-text" translate="no"></p>
@@ -133,7 +146,7 @@
             <span class="report-state" id="report-state" role="status">等待分析</span>
           </div>
         </div>
-        <div class="empty panel" id="report-empty">导入稿件、选择样稿或粘贴正文，开始诊断。</div>
+        <div class="empty panel" id="report-empty">导入稿件或粘贴正文，开始分析。</div>
         <details id="review-files" class="review-files" hidden>
           <summary>审阅工具与隔天续审</summary>
           <div class="resume-actions">
@@ -153,6 +166,33 @@
           </div>
         </div>
         <div id="report-content" hidden>
+          <section class="adaptation-spec" aria-labelledby="spec-title">
+            <div class="spec-header">
+              <h3 id="spec-title">改编规格</h3>
+              <p class="field-status" id="spec-output" aria-live="polite"></p>
+            </div>
+            <label for="spec-preset">试做方案</label>
+            <select id="spec-preset">
+              <option value="">暂未确定 · 查看建议</option>
+              <option value="vertical">真人竖屏短剧</option>
+              <option value="aigc">AIGC 竖屏短剧</option>
+              <option value="animation">二维动画短剧</option>
+              <option value="pilot">试播场</option>
+              <option value="custom">自定义规格</option>
+            </select>
+            <div id="spec-advice">
+              <p class="field-status" id="spec-recommendation"></p>
+              <button class="import-action" id="spec-apply" type="button">采用建议</button>
+            </div>
+            <div id="spec-options" hidden>
+              <div class="spec-options-grid">
+                <label>制作形式<select id="spec-medium"><option>AIGC 竖屏短剧</option><option>真人竖屏短剧</option><option>二维动画短剧</option><option>剧集试播场</option><option>电影或短片概念场</option></select></label>
+                <label>单集分钟数<input id="spec-minutes" type="number" min="0.5" max="120" step="0.5" inputmode="decimal"></label>
+                <label>计划集数<input id="spec-episodes" type="number" min="1" max="200" step="1" inputmode="numeric"></label>
+              </div>
+              <button class="primary" id="spec-propose" type="button">从本稿准备提案</button>
+            </div>
+          </section>
           <section class="assessment" aria-labelledby="assessment-title">
             <div class="assessment-head">
               <h3 id="assessment-title">全稿改编初评</h3>
@@ -315,6 +355,11 @@
 
       <section id="resources" data-pane="resources" class="shell resource-desk" aria-labelledby="resources-title" hidden>
         <header class="resource-title"><h1 id="resources-title">资料与工具</h1></header>
+        <div class="resource-collections">
+          <a href="#materials-hongguo"><img src="/study-media/qianjinmou-0006.webp" alt="" loading="lazy"><div><span>红果热门短剧</span><small>平台榜单与正片入口</small></div></a>
+          <a href="#materials-adaptations"><img src="/study-media/wash-0800.webp" alt="" loading="lazy"><div><span>盐言改编案例</span><small>原著、播出与改编证据</small></div></a>
+          <a href="#materials-originals"><img src="/study-media/zhibi-1532.webp" alt="" loading="lazy"><div><span>盐言原创试读</span><small>获奖作品与原站试读</small></div></a>
+        </div>
         <div class="resource-groups">
           <section><h2>选场参考</h2>
             <a href="#daily-research"><span>知乎每日线索</span><small>检索出处与核验状态</small></a>
@@ -331,6 +376,17 @@
         </div>
       </section>
       <nav class="shell back-resources" aria-label="当前位置" id="back-resources" hidden><a href="#resources">资料与工具</a><span aria-hidden="true"> / </span><strong id="desk-location" aria-current="page"></strong></nav>
+      <section id="materials" data-pane="materials" class="shell desk-section material-library" aria-label="素材库" aria-labelledby="materials-title" hidden>
+        <header class="desk-heading"><h1 id="materials-title">素材库</h1></header>
+        <nav id="materials-groups" class="library-nav" aria-label="素材分类"></nav>
+        <div class="material-tools">
+          <label class="sr-only" for="materials-search">按作品、作者或题材查找</label>
+          <input id="materials-search" type="search" placeholder="按作品、作者或题材查找">
+          <p id="materials-status" class="field-status" role="status"></p>
+        </div>
+        <ul id="materials-list" class="material-list"></ul>
+        <button id="materials-more" class="import-action" type="button" hidden>显示更多</button>
+      </section>
       <section id="reference-shelf" data-pane="reference-shelf" class="shell desk-section" aria-label="原著书架" hidden></section>
       <section class="shell case-library" id="case-library" data-pane="case-library" aria-labelledby="case-library-heading" hidden>
         <h2 id="case-library-heading">改编案例库</h2>
@@ -355,7 +411,17 @@
           <button type="button" class="import-action" data-project-action="new">存为项目</button>
         </div>
         <p class="field-status project-feedback" data-project-status role="status"></p>
-        <p class="panel-empty" id="coop-empty">完成稿件诊断后，可根据章节准备邀请函和采购推荐稿。 <a href="#workbench">前往审阅</a></p>
+        <div id="coop-empty" class="coop-empty">
+          <h2>选择提案来源</h2>
+          <div class="coop-empty-path">
+            <h3>已存项目</h3>
+            <a href="#projects">打开项目库</a>
+          </div>
+          <div class="coop-empty-path">
+            <h3>新稿件</h3>
+            <a href="#workbench">前往稿件审阅</a>
+          </div>
+        </div>
         <div id="coop-content" data-material-view="buyer" data-mobile-edit="false" hidden>
           <div class="coop-toolbar">
             <div class="coop-tabs" role="group" aria-label="材料类型"><button type="button" data-material="buyer" aria-pressed="true">采购推荐稿</button><button type="button" data-material="author" aria-pressed="false">作者邀请函</button></div>

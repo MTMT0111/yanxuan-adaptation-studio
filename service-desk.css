@@ -6,6 +6,12 @@
 .desk-heading h1 { margin: 4px 0 0; font-size: 28px; }
 .desk-heading a,.library-nav a { font-size: 13px; color: var(--link); }
 .panel-empty { padding-block: 22px; }
+.coop-empty { max-width: 630px; padding: 26px 0; border-block: 1px solid var(--line); }
+.coop-empty h2 { margin-bottom: 13px; font-size: 20px; line-height: 1.4; }
+.coop-empty-path { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: baseline; gap: 10px; padding-block: 13px; }
+.coop-empty-path + .coop-empty-path { border-top: 1px solid var(--line); }
+.coop-empty-path h3 { font-size: 15px; font-weight: 600; }
+.coop-empty-path a { color: var(--link); font-size: 14px; text-underline-offset: 3px; }
 .project-toolbar,.project-save-actions,.project-dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .project-toolbar { margin-block: 3px 12px; }
 .project-toolbar label,.project-save-actions { font-size: 13px; }
@@ -94,7 +100,7 @@
   body:has(#cooperation:not([hidden])) { background: white; color: var(--ink); }
   body:has(#cooperation:not([hidden])) > :not(main),
   main:has(#cooperation:not([hidden])) > :not(#cooperation),
-  #cooperation .desk-heading,#cooperation .project-toolbar,#cooperation .project-feedback,#cooperation .coop-fields,#cooperation .coop-toolbar,#cooperation .coop-foot,#cooperation .coop-delivery-meta { display: none !important; }
+  #cooperation .desk-heading,#cooperation .project-toolbar,#cooperation .project-feedback,#cooperation .coop-empty,#cooperation .coop-fields,#cooperation .coop-toolbar,#cooperation .coop-foot,#cooperation .coop-delivery-meta { display: none !important; }
   #cooperation .coop-desk { display: block !important; }
   #cooperation { page: coop-sheet; width: 100%; padding: 0; }
   #cooperation .coop-layout { display: block; }

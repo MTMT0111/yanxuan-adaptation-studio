@@ -92,7 +92,7 @@ function normaliseProject(record) {
   if (!Number.isSafeInteger(revision) || revision < 0) throw new TypeError('Invalid project revision.');
   return {
     id, name, title, text: record.text, sample: record.sample === true,
-    notes: jsonObject(record.notes, 'review notes'), plans, activePlanId, revision,
+    notes: jsonObject(record.notes, 'review notes'), spec:jsonObject(record.spec,'adaptation format'),plans, activePlanId, revision,
   };
 }
 

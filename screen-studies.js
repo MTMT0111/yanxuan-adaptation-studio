@@ -21,6 +21,8 @@ registerCopy({
   '并排看': 'Compare side by side',
   '收起对照': 'Close comparison',
   '选择时间点': 'Select a timecode',
+  '向前浏览': 'Scroll backward',
+  '向后浏览': 'Scroll forward',
   '重新加载': 'Reload',
   '镜头资料暂未载入。': 'Scene references could not be loaded.',
 });
@@ -70,6 +72,74 @@ function passageBlock(title, copy, extra) {
   return block;
 }
 
+function scrollable(track, controls = false) {
+  let pointer;
+  let dragged = false;
+  track.classList.add('screen-scrollable');
+  track.addEventListener('dragstart', event => event.preventDefault());
+  track.addEventListener('pointerdown', event => {
+    dragged = false;
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    pointer = {id:event.pointerId, x:event.clientX, left:track.scrollLeft};
+  });
+  track.addEventListener('pointermove', event => {
+    if (pointer?.id !== event.pointerId || !event.buttons) return;
+    const delta = event.clientX - pointer.x;
+    if (!dragged && (Math.abs(delta) < 7 || track.scrollWidth <= track.clientWidth)) return;
+    if (!dragged) {
+      dragged = true;
+      track.setPointerCapture(event.pointerId);
+      track.classList.add('is-dragging');
+    }
+    track.scrollLeft = pointer.left - delta;
+  });
+  function end(event) {
+    if (pointer?.id !== event.pointerId) return;
+    pointer = undefined;
+    track.classList.remove('is-dragging');
+  }
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) track.addEventListener(type, end);
+  track.addEventListener('pointerleave', event => { if (!dragged) end(event); });
+  track.addEventListener('click', event => {
+    if (!dragged || !event.detail) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  if (!controls) return track;
+
+  const rail = node('div', 'screen-reel-rail');
+  const actions = node('div', 'screen-reel-actions');
+  function advance(direction) {
+    track.scrollBy({left:direction * Math.max(150, track.clientWidth * .78),
+      behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+  }
+  const previous = control('', 'screen-reel-arrow', () => advance(-1), 'ChevronLeft');
+  const next = control('', 'screen-reel-arrow', () => advance(1), 'ChevronRight');
+  for (const [button,title] of [[previous,'向前浏览'],[next,'向后浏览']]) {
+    button.setAttribute('aria-label', title);
+    button.title = title;
+  }
+  function refresh() {
+    const end = track.scrollWidth - track.clientWidth;
+    actions.hidden = end <= 1;
+    previous.disabled = track.scrollLeft <= 1;
+    next.disabled = track.scrollLeft >= end - 1;
+  }
+  actions.append(previous,next);
+  rail.append(actions,track);
+  new ResizeObserver(refresh).observe(track);
+  track.addEventListener('scroll', refresh, {passive:true});
+  return rail;
+}
+
+function revealInTrack(track, button) {
+  if (!button) return;
+  const item = button.getBoundingClientRect();
+  const range = track.getBoundingClientRect();
+  if (item.left < range.left) track.scrollLeft += item.left - range.left - 10;
+  else if (item.right > range.right) track.scrollLeft += item.right - range.right + 10;
+}
+
 function display(studies) {
   // Start with a timed visual comparison. Keep textual studies available alongside it.
   const films = [...studies].sort((a, b) => Number(Boolean(b.frames.length)) - Number(Boolean(a.frames.length)));
@@ -114,9 +184,10 @@ function display(studies) {
   nav.setAttribute('role', 'group');
   nav.setAttribute('aria-label', '案例选片');
   const reel = node('div', 'screen-films screen-reel');
+  const rail = scrollable(reel, true);
   const textStudies = node('div', 'screen-films screen-text-studies');
   textStudies.append(node('span', 'screen-text-label', '文字对读'));
-  nav.append(reel, textStudies);
+  nav.append(rail, textStudies);
   const stage = node('div', 'screen-stage');
   const visual = node('section', 'screen-visual');
   const notes = node('section', 'screen-notes');
@@ -190,7 +261,7 @@ function display(studies) {
     }, 'Columns2');
     compare.setAttribute('aria-pressed', 'false');
     compare.hidden = film.frames.length < 2;
-    const strip = node('div', 'screen-strip');
+    const strip = scrollable(node('div', 'screen-strip'));
     strip.setAttribute('role', 'group');
     strip.setAttribute('aria-label', '选择时间点');
     function showFrame(index) {
@@ -212,6 +283,7 @@ function display(studies) {
       if (frame.reading) reading.append(document.createTextNode(frame.reading));
       reading.hidden = !reading.textContent;
       Array.from(strip.children).forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+      revealInTrack(strip, strip.children[index]);
     }
     for (const [index, frame] of film.frames.entries()) {
       const time = frame.caption.match(/\b\d{1,2}:\d{2}(?:\.\d+)?\b/u)?.[0];
@@ -238,14 +310,8 @@ function display(studies) {
   function select(next) {
     film = next;
     frameIndex = film.frames[film.coverFrame] ? film.coverFrame : 0;
-    for (const item of nav.querySelectorAll('button')) item.setAttribute('aria-pressed', String(item.dataset.film === film.id));
-    const active = reel.querySelector('button[aria-pressed="true"]');
-    if (active) {
-      const item = active.getBoundingClientRect();
-      const range = reel.getBoundingClientRect();
-      if (item.left < range.left) reel.scrollLeft += item.left - range.left - 10;
-      else if (item.right > range.right) reel.scrollLeft += item.right - range.right + 10;
-    }
+    for (const item of nav.querySelectorAll('button[data-film]')) item.setAttribute('aria-pressed', String(item.dataset.film === film.id));
+    revealInTrack(reel, reel.querySelector('button[aria-pressed="true"]'));
     const [name, ...subtitle] = film.title.split('｜');
     const medium = film.format || '';
     headings.replaceChildren(node('p', '', film.original + '  →  《' + name + '》' + (medium ? ' · ' + medium : '')), node('h4', '', subtitle.join('｜') || name));
@@ -274,7 +340,7 @@ function display(studies) {
     }
     button.dataset.film = item.id;
   }
-  reel.hidden = !reel.childElementCount;
+  rail.hidden = !reel.childElementCount;
   textStudies.hidden = textStudies.childElementCount === 1;
   function linkFromIndex() {
     for (const item of films) {
@@ -300,7 +366,8 @@ function display(studies) {
   }
   window.addEventListener('hashchange', fromHash);
   dialog.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('.screen-reel-actions')
+      || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     const step = event.key === 'ArrowRight' ? 1 : -1;
     if (event.target.closest('.screen-strip')) {
       const buttons = Array.from(visual.querySelectorAll('.screen-thumb'));

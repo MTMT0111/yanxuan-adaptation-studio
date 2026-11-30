@@ -35,12 +35,10 @@
     function setMotion() {
       const running = override ? override === 'on' : !reduced.matches;
       document.documentElement.dataset.ambientMotion = running ? 'on' : 'off';
-      toggle.setAttribute('aria-pressed', String(running));
-      toggle.title = running ? '暂停背景动效' : '播放背景动效';
-      toggle.querySelector('use').setAttribute('href', '/vendor/review-tools.svg#' + (running ? 'Pause' : 'Play'));
+      toggle.checked = running;
     }
-    toggle.addEventListener('click', () => {
-      override = document.documentElement.dataset.ambientMotion === 'on' ? 'off' : 'on';
+    toggle.addEventListener('change', () => {
+      override = toggle.checked ? 'on' : 'off';
       try { localStorage.setItem(motionKey, override); } catch {}
       setMotion();
     });
@@ -51,6 +49,16 @@
       setMotion();
     });
     setMotion();
+    const settings = document.getElementById('display-settings');
+    document.addEventListener('click', event => {
+      if (!settings.contains(event.target)) settings.open = false;
+    });
+    settings.addEventListener('keydown', event => {
+      if (settings.open && event.key === 'Escape') {
+        settings.open = false;
+        settings.querySelector('summary').focus();
+      }
+    });
   });
   document.addEventListener('desk:view', event => {
     const current = document.getElementById('desk-location');

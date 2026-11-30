@@ -6,6 +6,7 @@ import { assessmentLabels, readReviewFile } from './review-file.mjs';
 import { setupProjects } from './project-library.js';
 import { createSceneDialog } from './scene-dialog.js';
 import { setupDevelopment } from './development.js';
+import { setupAdaptationSpec } from './adaptation-spec.js';
 
 const samples = document.querySelector('#samples');
 const sampleStatus = document.querySelector('#sample-status');
@@ -15,6 +16,7 @@ const storyCount = document.querySelector('#story-count');
 const storyStatus = document.querySelector('#story-status');
 const analyze = document.querySelector('#analyze');
 const editor = document.querySelector('#manuscript-editor');
+const intakeState = document.querySelector('#intake-state');
 const manuscriptTitle = document.querySelector('#manuscript-title');
 const filePicker = document.querySelector('#manuscript-file');
 const importAction = document.querySelector('#import-action');
@@ -64,7 +66,7 @@ const assessmentLocate = document.querySelector('#assessment-locate');
 const chapterPageSize = 24;
 const maxManuscriptLength = 300_000;
 const localAnalysisStatus = '本机分析，手动保存才入库。';
-const importHelp = '支持拖放 DOCX、TXT、MD、Fountain';
+const importHelp = 'DOCX、TXT、Markdown、Fountain';
 const heatBinCount = 15;
 let sampleText = new Map();
 let currentReport;
@@ -78,7 +80,8 @@ let directoryIndices = [];
 let activeSampleId = '';
 let projectSampleText = '';
 const isSample = () => story.value === projectSampleText || Boolean(activeSampleId) || [...sampleText.values()].some(sample => sample.text === story.value);
-const cooperation = createCooperation(() => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes }), syncReviewProtection);
+const cooperation = createCooperation(() => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes, spec:adaptationSpec.snapshot() }), syncReviewProtection);
+const adaptationSpec = setupAdaptationSpec(syncReviewProtection, spec => cooperation.recommendChapter(chapterIndex, spec.medium));
 setupDevelopment(() => ({
   report: currentReport, text: story.value, title: manuscriptTitle.value.trim() || '未命名稿件',
   sample: isSample(),
@@ -99,7 +102,7 @@ const reviewTransfer = createReviewTransfer(
   },
 );
 const projects = setupProjects({
-  context: () => ({report:currentReport,text:story.value,title:manuscriptTitle.value.trim(),sample:isSample(),notes:chapterNotes}),
+  context: () => ({report:currentReport,text:story.value,title:manuscriptTitle.value.trim(),sample:isSample(),notes:chapterNotes,spec:adaptationSpec.snapshot()}),
   cooperation,
   async prepare(record) {
     const report = await fetchStoryReport(record.text);
@@ -113,6 +116,7 @@ const projects = setupProjects({
       invalidateReport();
       for (const [id,note] of notes) chapterNotes.set(id,note);
       setImportStatus('ready', t('已从项目库打开稿件','Opened from Projects'));
+      adaptationSpec.restore(record.spec);
       renderReport(report);
     };
   },
@@ -130,6 +134,12 @@ function formatValue(value, unit = '') {
 
 function showCount() {
   storyCount.textContent = formatValue(story.value.length) + t(' / 300,000 字符', ' / 300,000 characters');
+}
+
+function updateIntake() {
+  const ready = story.value.trim().length > 0;
+  editor.dataset.intake = ready ? 'ready' : 'empty';
+  intakeState.textContent = ready ? '稿件就绪' : '待导入';
 }
 
 function assessmentChapterEntry() {
@@ -190,7 +200,7 @@ function warnBeforeLeaving(event) {
 }
 
 function syncReviewProtection() {
-  const hasNotes = chapterNotes.size > 0 || cooperation.isDirty();
+  const hasNotes = chapterNotes.size > 0 || cooperation.isDirty() || Boolean(adaptationSpec.snapshot());
   reviewTransfer.update(chapterNotes.size);
   story.readOnly = hasNotes;
   editReviewedStory.hidden = !hasNotes;
@@ -204,11 +214,12 @@ function syncReviewProtection() {
 }
 
 function confirmReviewReset(action) {
-  return (!chapterNotes.size && !cooperation.isDirty()) || window.confirm(`${action}后会清除当前稿件的审阅记录和合作草稿。可先取消并导出材料。继续吗？`);
+  return (!chapterNotes.size && !cooperation.isDirty() && !adaptationSpec.snapshot()) || window.confirm(`${action}后会清除当前稿件的审阅记录和合作草稿。可先取消并导出材料。继续吗？`);
 }
 
 function invalidateReport() {
   reviewTransfer.reset();
+  adaptationSpec.reset();
   assessmentDetails.open = false;
   document.getElementById('structure-details').open = false;
   cooperation.clear();
@@ -219,6 +230,7 @@ function invalidateReport() {
   story.setCustomValidity('');
   storyStatus.dataset.state = '';
   showCount();
+  updateIntake();
   storyCount.dataset.state = story.value.length > maxManuscriptLength ? 'error' : '';
   evidence.hidden = true;
   reportResearch.hidden = true;
@@ -236,7 +248,7 @@ function invalidateReport() {
     reportEmpty.textContent = '原文已修改，重新诊断可生成当前版本的报告。';
     setReportState('stale', '原文已修改');
   } else {
-    reportEmpty.textContent = '导入稿件、选择样稿或粘贴正文，开始诊断。';
+    reportEmpty.textContent = '导入稿件或粘贴正文，开始分析。';
     setReportState('idle', '等待分析');
   }
   projects.sourceChanged();
@@ -579,6 +591,7 @@ async function importManuscript(file) {
     const text = await readManuscriptFile(file);
     if (version !== importVersion) return;
     if (typeof text !== 'string' || !text.trim()) throw new Error('文件没有可读取的正文。');
+    if (text.trim().length < story.minLength) throw new Error(t('正文不足 100 字，无法分析。','At least 100 characters are required.'));
     if (text.length > maxManuscriptLength) throw new Error('稿件超过 300,000 字符，请拆分后导入。');
     if (!confirmReviewReset('导入新稿')) {
       setImportStatus('', importHelp);
@@ -590,6 +603,7 @@ async function importManuscript(file) {
     activeSampleId = '';
     invalidateReport();
     setImportStatus('ready', `已导入 ${file.name}`);
+    await requestDiagnosis(true);
   } catch (error) {
     if (version !== importVersion) return;
     setImportStatus('error', error.message || '暂时无法读取该文件。');
@@ -755,6 +769,7 @@ function renderReport(report) {
   });
   const chapters = report.chapters ?? [];
   currentReport = { ...report, segments, chapters };
+  adaptationSpec.update(currentReport);
   selectedSegment = undefined;
   chapterIndex = 0;
   chapterPage = 0;
@@ -898,14 +913,6 @@ async function loadSamples() {
       option.value = sample.id;
       samples.append(option);
     }
-    if (!story.value.trim() && !importPending && data.samples.length) {
-      samples.value = data.samples[0].id;
-      activeSampleId = samples.value;
-      story.value = data.samples[0].text;
-      manuscriptTitle.value = data.samples[0].title;
-      invalidateReport();
-      requestDiagnosis(false);
-    }
   } catch {
     samples.disabled = true;
     sampleStatus.hidden = false;
@@ -925,6 +932,8 @@ samples.addEventListener('change', () => {
   story.value = sample.text;
   manuscriptTitle.value = sample.title;
   invalidateReport();
+  samples.closest('details').open = false;
+  requestDiagnosis(true);
 });
 
 story.addEventListener('input', () => {
@@ -983,7 +992,12 @@ form.addEventListener('submit', event => {
 document.getElementById('structure-details').addEventListener('toggle', event => {
   if (event.target.open) drawChart();
 });
-document.getElementById('chapter-propose').onclick = () => cooperation.recommendChapter(chapterIndex);
+document.getElementById('chapter-propose').onclick = () => cooperation.recommendChapter(chapterIndex, adaptationSpec.snapshot()?.medium);
+document.getElementById('report-cooperate').onclick = event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  cooperation.recommendChapter(chapterIndex, adaptationSpec.snapshot()?.medium);
+};
 for (const field of [assessmentDecision, assessmentChapter, assessmentReason, assessmentRisk]) field.addEventListener('input', updateAssessment);
 assessmentLocate.onclick = () => {
   const chapter = assessmentChapterEntry();
@@ -1066,3 +1080,4 @@ document.addEventListener('desk:language', () => {
   document.querySelector('#hook-count').textContent = currentReport.metrics.hookCount + t(' 处钩子',' hooks');
 });
 loadSamples();
+updateIntake();

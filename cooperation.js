@@ -1,5 +1,13 @@
 import { interfaceCopy } from './interface-copy.js';
-import { t } from './language.js';
+import { registerCopy, t } from './language.js';
+
+registerCopy({
+  '选择提案来源': 'Choose a proposal source',
+  '已存项目': 'Saved project',
+  '打开项目库': 'Open the project library',
+  '新稿件': 'New manuscript',
+  '前往稿件审阅': 'Go to manuscript review',
+});
 
 const $ = id => document.getElementById('coop-' + id);
 function value(id) { return $(id).value.trim(); }
@@ -44,6 +52,7 @@ async function hashManuscript(text) {
 export function createCooperation(getContext, onEdit) {
   let current;
   let documentText;
+  let opened = false;
   let material = 'buyer';
   let lines = [];
   let choices = [];
@@ -112,7 +121,7 @@ export function createCooperation(getContext, onEdit) {
   }
   function render() {
     const c = chapter();
-    if (!c) return;
+    if (!opened || !c) return;
     const context = getContext();
     const title = context.title || '未命名稿件';
     const quote = selected();
@@ -161,6 +170,11 @@ export function createCooperation(getContext, onEdit) {
       write('p', t('提请贵团队初评一部' + current.genre.label + '题材作品。建议从「' + c.title + '」试做' + target + '，以单场效果决定是否进入整稿评估。',
         'We recommend piloting “' + c.title + '” as a ' + format + ' before taking the full manuscript into evaluation.'));
     }
+    const spec = context.spec;
+    if (spec?.medium === target && Number.isFinite(spec.minutes) && spec.minutes > 0 && Number.isInteger(spec.episodes) && spec.episodes > 0) {
+      write('p', t('规划规格 · ' + spec.minutes + ' 分钟/集 × ' + spec.episodes + ' 集',
+        'Planned format · ' + spec.minutes + ' min per episode × ' + spec.episodes + ' episodes'));
+    }
     write('h3', author ? '我们想和您一起打磨的场面' : '选片依据与待验卖点');
     if (author || rights) write('blockquote', excerpt(quote), false);
     write('p', value('editor') || (invitedForAssessment ? t('全稿初评依据 · ', 'Editorial rationale · ') + assessment.reason
@@ -202,6 +216,7 @@ export function createCooperation(getContext, onEdit) {
   }
   function clear() {
     $('form').reset();
+    opened = false;
     $('empty').hidden = false;
     $('content').hidden = true;
     $('letter').replaceChildren();
@@ -237,9 +252,12 @@ export function createCooperation(getContext, onEdit) {
       else $('rights').value = 'pending';
       displayReply();
     }
+    render();
+  }
+  function showDraft() {
+    opened = true;
     $('empty').hidden = true;
     $('content').hidden = false;
-    render();
   }
   async function snapshot() {
     const {report, text} = getContext();
@@ -295,6 +313,7 @@ export function createCooperation(getContext, onEdit) {
     }
     clear();
     sync();
+    showDraft();
     if (data === null) {
       setMaterial('buyer');
       onEdit();
@@ -346,7 +365,7 @@ export function createCooperation(getContext, onEdit) {
     render();
   }
   for (const button of materialButtons) button.onclick = () => setMaterial(button.dataset.material);
-  function openChapter(index, type) {
+  function openChapter(index, type, format) {
     sync();
     if (!current?.chapters[index]) return;
     if ($('chapter').selectedIndex !== index) {
@@ -355,6 +374,14 @@ export function createCooperation(getContext, onEdit) {
       prepareChoices();
       displayReply();
     }
+    if (Object.hasOwn(plans, format) && value('format') !== format) {
+      $('format').value = format;
+      $('rights').value = 'pending';
+      displayReply();
+      dirty = true;
+      onEdit();
+    }
+    showDraft();
     setMaterial(type);
     editOnMobile(false);
     location.hash = 'cooperation';
@@ -403,7 +430,7 @@ export function createCooperation(getContext, onEdit) {
   });
   document.addEventListener('desk:view', e => { if (e.detail === 'cooperation') sync(); });
   document.addEventListener('desk:language', () => { if (current) render(); });
-  return {sync, clear, snapshot, restore, recommendChapter: index => openChapter(index, 'buyer'),
+  return {sync, clear, snapshot, restore, recommendChapter: (index, format) => openChapter(index, 'buyer', format),
     inviteAuthor: index => openChapter(index, 'author'), isDirty: () => dirty,
     markSaved() { dirty = false; onEdit(); }};
 }

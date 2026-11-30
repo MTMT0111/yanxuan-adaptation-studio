@@ -13,6 +13,13 @@
 .screen-films button:hover, .screen-tabs button:hover { color: var(--accent); }
 .screen-catalog .screen-films { align-items: start; }
 .screen-catalog .screen-reel { gap: 14px; padding-block: 5px 0; scroll-padding-inline: 18px; }
+.screen-scrollable { min-width: 0; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; }
+.screen-scrollable.is-dragging, .screen-scrollable.is-dragging button { cursor: grabbing; user-select: none; }
+.screen-reel-rail { min-width: 0; }
+.screen-reel-actions { display: flex; justify-content: flex-end; gap: 6px; padding: 0 18px 3px; }
+.screen-reel-arrow { display: grid; place-items: center; width: 30px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); }
+.screen-reel-arrow:not(:disabled):hover { background: var(--surface-alt); border-color: var(--field-line); }
+.screen-reel-arrow svg { width: 17px; height: 17px; }
 .screen-reel .screen-case {
   width: min(174px, 40vw);
   display: grid;
@@ -49,8 +56,8 @@
 .screen-compare { display: inline-flex; align-items: center; gap: 5px; flex: none; margin-top: 12px; padding: 7px; border: 1px solid #bbbabe; background: transparent; color: #e0dfe1; border-radius: 4px; font-size: 12px; }
 .screen-compare svg { width: 16px; height: 16px; }
 .screen-compare:hover, .screen-compare[aria-pressed='true'] { color: #fff; border-color: #fff; }
-.screen-strip { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
-.screen-thumb { display: grid; position: relative; width: min(27%, 96px); aspect-ratio: 16/9; padding: 0; border: 2px solid transparent; color: #fff; background: #29292c; }
+.screen-strip { display: flex; flex-wrap: nowrap; gap: 8px; padding: 12px 2px 4px; }
+.screen-thumb { display: grid; position: relative; flex: 0 0 clamp(54px, 26%, 96px); aspect-ratio: 16/9; padding: 0; border: 2px solid transparent; color: #fff; background: #29292c; }
 .screen-thumb img { width: 100%; height: 100%; object-fit: contain; opacity: .76; }
 .screen-thumb[aria-pressed='true'] { border-color: #fff; }
 .screen-thumb[aria-pressed='true'] img, .screen-thumb:hover img { opacity: 1; }

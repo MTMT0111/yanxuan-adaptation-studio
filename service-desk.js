@@ -1,10 +1,10 @@
-const destinations = new Set(['prompt-studio', 'craft-skills', 'cooperation', 'decisions', 'daily-research', 'workbench', 'case-library', 'resources', 'reference-shelf', 'projects']);
+const destinations = new Set(['prompt-studio', 'craft-skills', 'cooperation', 'decisions', 'daily-research', 'workbench', 'case-library', 'resources', 'reference-shelf', 'projects', 'materials']);
 let methodsRequested = false;
 function route() {
   let anchor = location.hash.slice(1);
   try { anchor = decodeURIComponent(anchor); } catch { anchor = ''; }
   const isCase = /^(?:case-|study-|screen-studies$|audience-|works-index$)/u.test(anchor);
-  const name = isCase ? 'case-library' : destinations.has(anchor) ? anchor : 'workbench';
+  const name = isCase ? 'case-library' : anchor.startsWith('materials-') ? 'materials' : destinations.has(anchor) ? anchor : 'workbench';
   for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== name;
   const primary = name === 'decisions' ? 'cooperation' : ['workbench', 'cooperation', 'projects'].includes(name) ? name : 'resources';
   document.querySelector('#back-resources').hidden = primary !== 'resources' || name === 'resources';
@@ -29,6 +29,7 @@ function route() {
   }
   if (anchor && anchor !== name && !['screen-studies','audience-library','works-index'].includes(anchor)) document.getElementById(anchor)?.scrollIntoView();
   else if (anchor) window.scrollTo(0, 0);
+  if (name === 'materials') window.scrollTo(0,0);
   document.dispatchEvent(new CustomEvent('desk:view', { detail: name }));
 }
 route();
