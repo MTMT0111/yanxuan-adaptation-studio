@@ -1,5 +1,6 @@
 import { createDirectionPanel } from './direction-panel.js';
 import { t } from './language.js';
+import { siteFetch } from './site-runtime.js';
 import { createCooperation } from './cooperation.js';
 import { createReviewTransfer } from './review-transfer.js';
 import { assessmentLabels, readReviewFile } from './review-file.mjs';
@@ -857,7 +858,7 @@ function showReportCaption(report) {
 }
 
 async function fetchStoryReport(text, signal) {
-  const response = await fetch('/api/story/analyze', {
+  const response = await siteFetch('/api/story/analyze', {
     method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text}), signal,
   });
   const data = await response.json();
@@ -904,7 +905,7 @@ async function requestDiagnosis(navigate) {
 
 async function loadSamples() {
   try {
-    const response = await fetch('/api/story/samples');
+    const response = await siteFetch('/api/story/samples');
     if (!response.ok) throw new Error();
     const data = await response.json();
     sampleText = new Map(data.samples.map(sample => [sample.id, sample]));

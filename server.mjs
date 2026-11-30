@@ -21,6 +21,7 @@ const staticFiles = new Map([
   ['/appearance.css', ['appearance.css', 'text/css; charset=utf-8']],
   ['/appearance.js', ['appearance.js', 'text/javascript; charset=utf-8']],
   ['/language.js', ['language.js', 'text/javascript; charset=utf-8']],
+  ['/site-runtime.js', ['site-runtime.js', 'text/javascript; charset=utf-8']],
   ['/interface-copy.js', ['interface-copy.js', 'text/javascript; charset=utf-8']],
   ['/reference-shelf.css', ['reference-shelf.css', 'text/css; charset=utf-8']],
   ['/reference-shelf.js', ['reference-shelf.js', 'text/javascript; charset=utf-8']],

@@ -67,6 +67,10 @@
 
 ## 本地启动
 
+[打开 GitHub Pages 在线版](https://mtmt0111.github.io/yanxuan-adaptation-studio/) 可在浏览器内分析稿件、查看素材、制作试改证据包和保存本机项目。这个地址的浏览器项目库与本机服务使用不同的存储空间。知乎实时检索、额度查询及远程模型试写需要服务端。
+
+`main` 推送后由 [Pages 工作流](.github/workflows/pages.yml) 构建并发布。也可以用 `node scripts/build-pages.mjs --output dist/pages` 构建到新的空目录。Vercel 可作为完整服务的部署目标，需要配置其 Node 入口、HTTPS 同源校验和服务端密钥。
+
 脱离网页也可以用原创稿验收同一场戏。在仓库根目录运行：
 
 ```sh

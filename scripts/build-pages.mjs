@@ -1,0 +1,105 @@
+import { mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
+import { dirname, extname, isAbsolute, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const { values } = parseArgs({ options: { base: { type: 'string' }, output: { type: 'string' } } });
+const base = values.base ?? '/yanxuan-adaptation-studio/';
+const output = resolve(values.output ?? resolve(root, 'dist/pages'));
+
+// The artifact is public. Only reviewed static assets and browser modules belong here.
+const browserFiles = [
+  'adaptation-spec.js', 'agent-panel.js', 'analysis.mjs', 'appearance.css', 'appearance.js',
+  'audience-library.css', 'audience-library.js', 'audience-library.json', 'case-library.css',
+  'case-library.js', 'cases.json', 'cooperation.js', 'cover.webp', 'development.css',
+  'development.js', 'diagnosis.css', 'diagnosis.js', 'direction-panel.css', 'direction-panel.js',
+  'import-manuscript.js', 'interface-copy.js', 'language.js', 'manuscript.mjs', 'material-library.js',
+  'material-library.json', 'project-library.js', 'project-store.js', 'prompt-revision.mjs',
+  'prompt-studio.css', 'prompt-studio.js', 'reference-shelf.css', 'reference-shelf.js',
+  'reference-shelf.json', 'review-file.mjs', 'review-transfer.js', 'samples.mjs', 'scene-core.mjs',
+  'scene-dialog.css', 'scene-dialog.js', 'screen-studies.css', 'screen-studies.js',
+  'screen-studies.json', 'service-desk.css', 'service-desk.js', 'site-runtime.js',
+  'style-directions.mjs', 'styles.css', 'workspace.css',
+  'docs/demo/scene-draft.json', 'reference-texts/a-small-incident.txt',
+  'reference-texts/biscuit.txt', 'reference-texts/kong-yiji.txt', 'research/review-sample.json',
+  'research/daily-sources.json', 'skills/index.json', 'skills/practitioner-sources.md',
+  'skills/worked-example.md', 'study-media/look-credits.json', 'vendor/Geist-1.8.0.woff2',
+  'vendor/Geist-OFL.txt', 'vendor/LICENSE-fflate.txt', 'vendor/LICENSE-lucide.txt',
+  'vendor/fflate-0.8.3.js', 'vendor/review-tools.svg',
+];
+const pages = [['diagnosis.html', 'index.html'], ['index.html', 'agent.html']];
+
+function references(value, pattern) {
+  if (typeof value === 'string') return pattern.test(value) ? [value.slice(1)] : [];
+  if (value && typeof value === 'object') return Object.values(value).flatMap(member => references(member, pattern));
+  return [];
+}
+
+function rewritePaths(text, routes) {
+  return text.replace(/(["'\x60])\/([a-zA-Z0-9_./-]*)(?=[?#"'\x60$])/gu, (match, quoted, name) => {
+    if (name === 'agent') return quoted + base + 'agent.html';
+    if (!name || routes.has(name) || name === 'study-media/look-') return quoted + base + name;
+    return match;
+  });
+}
+
+async function main() {
+  if (!/^\/(?:[0-9A-Za-z_-]+\/)*$/u.test(base)) throw new Error('Use a root-relative base ending in /, for example /yanxuan-adaptation-studio/.');
+  await mkdir(output, { recursive: true });
+  if ((await readdir(output)).length) throw new Error('Build output must be new or empty: ' + output);
+  const canonicalRoot = await realpath(root);
+  async function source(name) {
+    const path = await realpath(resolve(root, name));
+    const within = relative(canonicalRoot, path);
+    if (!within || within.startsWith('..') || isAbsolute(within)) throw new Error('Source is outside the repository: ' + name);
+    return readFile(path);
+  }
+  const json = async name => JSON.parse(await source(name));
+  const mediaPattern = /^\/study-media\/[a-z0-9][a-z0-9-]{0,75}\.webp$/u;
+  const media = [];
+  for (const filename of ['diagnosis.html', 'index.html', 'appearance.css']) {
+    const text = (await source(filename)).toString('utf8');
+    media.push(...Array.from(text.matchAll(/\/study-media\/[a-z0-9-]+\.webp/gu), found => found[0].slice(1)));
+  }
+  for (const filename of ['audience-library.json', 'material-library.json', 'screen-studies.json']) {
+    media.push(...references(await json(filename), mediaPattern));
+  }
+  for (const filename of Object.keys(await json('study-media/look-credits.json'))) {
+    if (!/^[a-z-]+$/u.test(filename)) throw new Error('Unexpected art-direction ID in the photo credits.');
+    media.push('study-media/look-' + filename + '.webp');
+  }
+  const methods = references(await json('skills/index.json'), /^\/skills\/[a-z][a-z0-9-]*\/SKILL\.md$/u);
+  const routes = new Set([...browserFiles, ...media, ...methods]);
+  const knownSecrets = /-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:github_pat_[A-Za-z0-9_]{30,}|gh[pousr]_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9_-]{26,})\b/u;
+  const artifacts = new Map();
+  for (const [input, destination] of [...Array.from(routes, file => [file, file]), ...pages]) {
+    const content = await source(input);
+    const type = extname(input);
+    if (['.webp', '.woff2'].includes(type)) {
+      artifacts.set(destination, content);
+      continue;
+    }
+    let text = content.toString('utf8');
+    if (knownSecrets.test(text)) throw new Error('Possible credential in public asset: ' + input);
+    if (input === 'research/daily-sources.json') {
+      const {version, items} = JSON.parse(text);
+      const fields = ['title', 'url', 'via', 'topic', 'foundAt', 'quoteMatched'];
+      text = JSON.stringify({version, items: items.map(item => Object.fromEntries(fields.map(field => [field, item[field]]))) });
+    }
+    if (input !== 'site-runtime.js' && ['.html', '.js', '.mjs', '.css', '.json'].includes(type)) text = rewritePaths(text, routes);
+    if (type === '.html') text = text.replace('<head>', '<head>\n    <meta name="deployment" content="pages">');
+    artifacts.set(destination, text);
+  }
+
+  artifacts.set('.nojekyll', '');
+  for (const [destination, content] of artifacts) {
+    const path = resolve(output, destination);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, content, { flag: 'wx' });
+  }
+  console.log('Built %d public files for %s at %s', artifacts.size, base, output);
+}
+
+try { await main(); }
+catch (error) { console.error(error.message); process.exitCode = 1; }

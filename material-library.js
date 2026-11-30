@@ -24,6 +24,7 @@ const list = document.getElementById('materials-list');
 const status = document.getElementById('materials-status');
 const search = document.getElementById('materials-search');
 const more = document.getElementById('materials-more');
+const mediaDirectory = new URL('./study-media/', import.meta.url);
 const pageSize = 12;
 let groups, pending, groupId, count = pageSize;
 
@@ -44,9 +45,11 @@ function external(label, target) {
 function card(item) {
   const li = node('li');
   li.className = 'material-entry';
-  if (/^\/study-media\/[a-z0-9-]+\.webp$/u.test(item.image || '')) {
+  const image = new URL(item.image || '.', mediaDirectory);
+  if (image.origin === mediaDirectory.origin && image.pathname.startsWith(mediaDirectory.pathname)
+    && /^[a-z0-9-]+\.webp$/u.test(image.pathname.slice(mediaDirectory.pathname.length))) {
     const picture = node('img');
-    picture.src = item.image; picture.alt = ''; picture.loading = 'lazy'; picture.decoding = 'async';
+    picture.src = image.href; picture.alt = ''; picture.loading = 'lazy'; picture.decoding = 'async';
     li.append(picture);
   }
   const text = node('div');

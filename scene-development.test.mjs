@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { samples } from './samples.mjs';
 import { generateScene, prepareScene, validateScene, sceneMarkdown } from './scene-development.mjs';
+import { prepareBrowserScene } from './scene-core.mjs';
 
 const text = samples[0].text;
 const sample = JSON.parse(await readFile(new URL('./docs/demo/scene-draft.json', import.meta.url)));
@@ -39,4 +40,19 @@ test('model outputs are never accepted if truncated or invalid, and missing conf
   await assert.rejects(generateScene(card,'deepseek',{apiKey:'fake-local-unit-key',model:'deepseek-flash'},async()=>Response.json({
     choices:[{finish_reason:'length',message:{content:JSON.stringify(sample)}}],
   })),/完整/);
+});
+test('browser and server produce the same evidence and fingerprint for a scene', async () => {
+  const input = {text,chapter:1,range:[11,126]};
+  const browserCard = await prepareBrowserScene(input);
+  assert.deepEqual(browserCard,card);
+  assert.equal(sceneMarkdown(validateScene(browserCard,sample)),sceneMarkdown(validateScene(card,sample)));
+
+  const replacements = {text:text.replace('两小时','两时📽'),chapter:1,range:[11,126]};
+  const other = await prepareBrowserScene(replacements);
+  assert.deepEqual(other,prepareScene(replacements));
+  assert.throws(()=>validateScene(other,sample),/指纹/);
+  await assert.rejects(prepareBrowserScene({...input,range:[0,9999]}),/范围|选段/);
+
+  const split = replacements.text.indexOf('📽') + 1;
+  await assert.rejects(prepareBrowserScene({...replacements,range:[split,split + 40]}),/UTF-16/);
 });

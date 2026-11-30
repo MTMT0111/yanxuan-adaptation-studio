@@ -13,3 +13,4 @@ test-results/
 .playwright-cli/
 /reference-media/
 /local-library/
+/dist/

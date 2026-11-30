@@ -1,5 +1,6 @@
 import { arkBody, chapterPassages, example, inspectPrompt, modes, revisePrompt } from './prompt-revision.mjs';
 import { registerCopy, t } from './language.js';
+import { siteFetch } from './site-runtime.js';
 
 registerCopy({
   '提示词修订台': 'Prompt studio',
@@ -300,7 +301,7 @@ function mount() {
   ui('provider').addEventListener('change', () => { status(''); showProvider(); });
   async function checkProvider() {
     try {
-      const response = await fetch('/api/prompt/providers');
+      const response = await siteFetch('/api/prompt/providers');
       if (response.ok) {
         providers = (await response.json()).providers;
         showProviderOptions();
@@ -320,7 +321,7 @@ function mount() {
     ui('provider').disabled = true;
     repaint();
     try {
-      const response = await fetch('/api/prompt/review?provider=' + encodeURIComponent(provider.id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const response = await siteFetch('/api/prompt/review?provider=' + encodeURIComponent(provider.id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await response.json();
       if (!response.ok || typeof data.revision !== 'string' || !data.revision.trim()) throw new Error(data?.error?.message || '模型复核暂未返回可用建议。');
       if (state !== revisionState()) { status('稿件已更改，旧版模型结果已忽略。'); return; }

@@ -90,7 +90,7 @@ async function loadMethods() {
         for (const path of paths) {
           const file = await fetch(path);
           if (!file.ok) throw new Error('skill');
-          entries[path.slice(1)] = new Uint8Array(await file.arrayBuffer());
+          entries[path.slice(path.lastIndexOf('/skills/') + 1)] = new Uint8Array(await file.arrayBuffer());
         }
         const url = URL.createObjectURL(new Blob([zipSync(entries)], {type:'application/zip'}));
         const anchor = document.createElement('a');

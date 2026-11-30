@@ -1,4 +1,11 @@
-import { t } from './language.js';
+import { t, registerCopy } from './language.js';
+import { siteFetch, staticPages } from './site-runtime.js';
+
+registerCopy({
+  '实时检索需要服务端':'Live search requires a server',
+  '此版本可查看工作台中的知乎每日线索与素材库。':'Open the daily Zhihu leads and materials in the studio.',
+  'Pages 版可在本机修订提示词。远程复核需要服务端。':'Edit prompts in the browser. Remote review requires a server.',
+});
 
 const form = document.querySelector('#topic-form');
 const topic = document.querySelector('#topic');
@@ -125,7 +132,7 @@ function renderSources(sources, findings) {
 
 async function checkAuthorization() {
   try {
-    const response = await fetch('/api/zhihu/status');
+    const response = await siteFetch('/api/zhihu/status');
     const data = await response.json();
     if (!response.ok || typeof data.configured !== 'boolean') throw new Error();
     if (connection.dataset.state !== 'checking') return;
@@ -185,7 +192,7 @@ form.addEventListener('submit', async (event) => {
   resultState.textContent = '正在检索题材资料…';
 
   try {
-    const response = await fetch('/api/zhihu/topic-context', {
+    const response = await siteFetch('/api/zhihu/topic-context', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ topic: value, mode }),
@@ -235,7 +242,7 @@ quotaQuery.addEventListener('click', async () => {
   quotaStatus.dataset.state = 'loading';
   quotaStatus.textContent = '正在查询…';
   try {
-    const response = await fetch('/api/zhihu/quota');
+    const response = await siteFetch('/api/zhihu/quota');
     const data = await response.json();
     if (!response.ok || !Array.isArray(data.items)) {
       throw new Error(data.error?.message || '暂时无法查询今日额度。');
@@ -270,4 +277,9 @@ quotaQuery.addEventListener('click', async () => {
   }
 });
 
-checkAuthorization();
+if (staticPages) {
+  setConnection('unavailable', '实时检索需要服务端');
+  resultState.textContent = '此版本可查看工作台中的知乎每日线索与素材库。';
+  submit.disabled = quotaQuery.disabled = topic.disabled = searchMode.disabled = true;
+  for (const button of form.querySelectorAll('[data-topic]')) button.disabled = true;
+} else checkAuthorization();

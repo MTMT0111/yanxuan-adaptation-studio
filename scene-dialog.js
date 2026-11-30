@@ -1,4 +1,5 @@
 import { registerCopy, t } from './language.js';
+import { siteFetch } from './site-runtime.js';
 
 registerCopy({
   '请选择 12 至 6,000 字符的连续范围。': 'Select a continuous range of 12 to 6,000 characters.',
@@ -61,7 +62,7 @@ export function createSceneDialog() {
     job = controller; update();
     get('status').textContent = action === 'generate' ? '模型正在试写当前选段…' : '正在核对证据…';
     try {
-      const r = await fetch('/api/scene/develop', {method:'POST', signal:controller.signal, headers:{'Content-Type':'application/json'},
+      const r = await siteFetch('/api/scene/develop', {method:'POST', signal:controller.signal, headers:{'Content-Type':'application/json'},
         body:JSON.stringify({action, text:context.text, chapter:context.number, range:range(), provider:get('provider').value, draft})});
       const data = await r.json();
       if (guard !== version) return;
@@ -139,7 +140,7 @@ export function createSceneDialog() {
   get('demo').ontoggle = async () => {
     if (!get('demo').open || get('demo-text').dataset.ready) return;
     try {
-      const r = await fetch('/api/scene/example');
+      const r = await siteFetch('/api/scene/example');
       if (!r.ok) throw new Error();
       const {report, markdown} = await r.json();
       get('demo-text').textContent = report.draft.heading + '\n\n' + markdown.split('\n## 试改场\n').at(-1).trim();
@@ -166,7 +167,7 @@ export function createSceneDialog() {
     get('start').value = first[0]; get('end').value = first[1]; get('custom').hidden = true;
     get('demo').open = false; update(); dialog.showModal();
     try {
-      const r = await fetch('/api/prompt/providers');
+      const r = await siteFetch('/api/prompt/providers');
       if (!r.ok) throw new Error();
       services = (await r.json()).providers;
       showProviders();
