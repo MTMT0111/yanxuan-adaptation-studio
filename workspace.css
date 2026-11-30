@@ -9,6 +9,21 @@
 .editor-actions .review-export:disabled { display: none; }
 .report-header { align-items: center; padding-bottom: 7px; }
 .report .review-files { order: 1; margin-top: 14px; }
+.assessment { margin-bottom: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.assessment-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.assessment-head h3 { font-size: 17px; }
+#assessment-state { color: var(--subtle); font-size: 13px; }
+.assessment details { margin-top: 7px; }
+.assessment summary { width: fit-content; cursor: pointer; color: var(--link); font-size: 13px; }
+.assessment-fields { display: grid; grid-template-columns: minmax(0,1fr); gap: 5px; margin-top: 13px; }
+.assessment-fields label { color: var(--ink); font-size: 13px; font-weight: 650; }
+.assessment-fields textarea { width: 100%; padding: 8px; border: 1px solid var(--field-line); border-radius: 5px; background: var(--surface); line-height: 1.6; resize: vertical; }
+.assessment-fields textarea,.assessment-fields select { margin-bottom: 6px; }
+.assessment-source { display: flex; gap: 8px; align-items: baseline; }
+#assessment-chapter { width: min(100% - 74px, 26em); min-height: 34px; }
+.assessment-excerpt { margin-bottom: 6px; padding-left: 9px; border-left: 2px solid var(--line); color: var(--subtle); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.assessment-next { margin-top: 9px; color: var(--subtle); font-size: 13px; line-height: 1.6; }
+.assessment-next .primary { margin-top: 8px; }
 .scene-picker { margin-top: 20px; }
 .scene-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; }
 .scene-picker h3 { font-size: 16px; }

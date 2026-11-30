@@ -67,7 +67,7 @@ export function createReviewTransfer(context, applyNotes) {
       for (const [id, note] of records) {
         const row = document.createElement('li');
         const verdict = {keep:'保留',rewrite:'建议试改',recheck:'待复核'}[note.verdict];
-        row.textContent = [id === null ? '全稿' : titles.get(id), verdict, note.text && '批注', note.direction?.label].filter(Boolean).join(' · ');
+        row.textContent = [id === null ? '全稿' : titles.get(id), note.assessment && '改编初评', verdict, note.text && '批注', note.direction?.label].filter(Boolean).join(' · ');
         list.append(row);
       }
       get('rows').replaceChildren(list);

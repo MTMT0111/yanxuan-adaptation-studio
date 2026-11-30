@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { makeReviewFile, readReviewFile, MAX_REVIEW_FILE_BYTES } from './review-file.mjs';
+import { assessmentLabels, makeReviewFile, readReviewFile, MAX_REVIEW_FILE_BYTES } from './review-file.mjs';
 import { suggestDirections } from './style-directions.mjs';
 
 const first = '第一章　同名章\n监控里的人穿过走廊。\n没有人找到那盏坏掉的灯。\n';
@@ -22,6 +22,7 @@ const notes = new Map([
 
 test('binds independent reviews and a selected-passage direction to the exact UTF-8 manuscript', async () => {
   const file = await makeReviewFile(text, chapters, notes);
+  assert.equal(file.version, 1);
   assert.equal(file.fingerprint, createHash('sha256').update(text).digest('hex'));
   const raw = JSON.stringify(file);
   for (const privateText of [first.trim(), '同名章', '坏掉的灯', picked.shots[0], '收银台']) {
@@ -30,6 +31,47 @@ test('binds independent reviews and a selected-passage direction to the exact UT
   assert.deepEqual(await readReviewFile('\uFEFF' + raw, text, chapters), notes);
   const altered = text.replace('监控', '门外');
   await assert.rejects(readReviewFile(raw, altered, chapters), /原稿版本不匹配/);
+});
+
+test('saves incomplete and complete manuscript assessments in version 2 alongside chapter notes', async () => {
+  assert.equal(assessmentLabels.pilot, '建议试改');
+  const empty = { decision: '', chapterId: '', reason: '', uncertainty: '' };
+  const edits = [
+    { chapterId: 'chapter-2' },
+    { uncertainty: '结尾是否留有续集空间？' },
+    { decision: 'pilot', chapterId: 'chapter-1', reason: '保留拒签动作。', uncertainty: '确认披露权。' },
+  ];
+  for (const edit of edits) {
+    const assessment = { ...empty, ...edit };
+    const file = await makeReviewFile(text, chapters, new Map([...notes, [null, { assessment }]]));
+    assert.equal(file.version, 2);
+    assert.deepEqual(file.entries.at(-1).assessment, assessment);
+    const restored = await readReviewFile(JSON.stringify(file), text, chapters);
+    assert.deepEqual(restored, new Map([...notes, [null, { verdict: '', text: '', assessment }]]));
+    await assert.rejects(readReviewFile(JSON.stringify(file), text.replace('监控', '门外'), chapters), /原稿版本不匹配/);
+  }
+});
+
+test('rejects malformed assessments, unknown chapters and hidden permission data in either format', async () => {
+  const assessment = { decision: 'revise', chapterId: 'chapter-1', reason: '', uncertainty: '待核对。' };
+  const file = await makeReviewFile(text, chapters, new Map([...notes, [null, { assessment }]]));
+  const invalid = [
+    f => { f.version = 1; },
+    f => { f.entries[0].assessment = f.entries[2].assessment; },
+    f => { f.entries[2].assessment.decision = '__proto__'; },
+    f => { f.entries[2].assessment.chapterId = 'missing'; },
+    f => { f.entries[2].assessment.reason = '字'.repeat(801); },
+    f => { f.entries[2].assessment.uncertainty = '字'.repeat(401); },
+    f => { f.entries[2].assessment.rights = 'approved'; },
+    f => { f.entries[2].assessment = { decision: '', chapterId: '', reason: ' ', uncertainty: '' }; },
+    f => { delete f.entries[2].assessment; f.entries.pop(); },
+  ];
+  for (const mutate of invalid) {
+    const damaged = structuredClone(file);
+    mutate(damaged);
+    await assert.rejects(readReviewFile(JSON.stringify(damaged), text, chapters));
+  }
+  await assert.rejects(makeReviewFile(text, chapters, new Map([['chapter-1', { assessment }]])), /全稿审阅格式/);
 });
 
 test('round-trips a manuscript direction and chapter verdicts without requiring source spans from older callers', async () => {

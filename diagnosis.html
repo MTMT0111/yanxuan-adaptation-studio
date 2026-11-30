@@ -107,9 +107,38 @@
           </div>
         </div>
         <div id="report-content" hidden>
+          <section class="assessment" aria-labelledby="assessment-title">
+            <div class="assessment-head">
+              <h3 id="assessment-title">全稿改编初评</h3>
+              <span id="assessment-state" role="status">待人工审阅</span>
+            </div>
+            <details id="assessment-details">
+              <summary>填写改编判断</summary>
+              <div class="assessment-fields">
+                <label for="assessment-decision">编辑结论</label>
+                <select id="assessment-decision">
+                  <option value="">待人工审阅</option><option value="pilot">建议试改</option><option value="revise">补证后复审</option><option value="hold">暂缓开发</option>
+                </select>
+                <label for="assessment-chapter">支撑章节</label>
+                <div class="assessment-source">
+                  <select id="assessment-chapter"></select>
+                  <button id="assessment-locate" type="button" class="source-button" disabled>核对原文</button>
+                </div>
+                <p class="assessment-excerpt" id="assessment-excerpt" hidden></p>
+                <label for="assessment-reason">改编依据</label>
+                <textarea id="assessment-reason" maxlength="800" rows="3" placeholder="开篇靠什么吸引观众？有哪些冲突能延续到下一集？哪个动作最适合拍出来？"></textarea>
+                <label for="assessment-risk">仍需验证</label>
+                <textarea id="assessment-risk" maxlength="400" rows="2" placeholder="例如观众能否理解人物动机，或制作成本是否符合预算。"></textarea>
+              </div>
+            </details>
+            <div class="assessment-next" id="assessment-next" hidden>
+              <p id="assessment-service"></p>
+              <button id="assessment-invite" type="button" class="primary" hidden>起草作者邀请 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowRight"></use></svg></button>
+            </div>
+          </section>
           <section class="summary panel" aria-labelledby="summary-title">
             <div class="score-box">
-              <h3 id="summary-title">结构适配分</h3>
+              <h3 id="summary-title">结构初筛分</h3>
               <p class="score-value"><strong id="score"></strong><span> / 100</span></p>
               <meter id="score-meter" min="0" max="100" aria-label="结构适配分"></meter>
               <p class="band" id="score-band"></p>

@@ -1,6 +1,11 @@
 import { listDirections, suggestDirections } from './style-directions.mjs';
 
 export const MAX_REVIEW_FILE_BYTES = 8 * 1024 * 1024;
+export const assessmentLabels = Object.freeze({
+  pilot: '建议试改',
+  revise: '补证后复审',
+  hold: '暂缓开发',
+});
 const format = 'story-adaptation-review';
 const encoder = new TextEncoder();
 const verdicts = new Set(['', 'keep', 'rewrite', 'recheck']);
@@ -22,11 +27,26 @@ function scopes(text, chapters) {
   return result;
 }
 
-function checkNote(id, verdict, text, direction) {
+function checkNote(id, verdict, text, direction, assessment) {
   if (!verdicts.has(verdict) || typeof text !== 'string' || text.length > 500
-    || (id === null && (verdict || text)) || (!verdict && !text.trim() && !direction)) {
+    || (id === null && (verdict || text)) || (!verdict && !text.trim() && !direction && !assessment)) {
     throw new Error('续审文件中的人工结论或批注无效。');
   }
+}
+
+function checkAssessment(value, chapterId, byId) {
+  if (chapterId !== null || !fields(value, ['decision', 'chapterId', 'reason', 'uncertainty'])) {
+    throw new Error('续审文件中的全稿审阅格式无效。');
+  }
+  const { decision, chapterId: evidenceChapter, reason, uncertainty } = value;
+  if (typeof decision !== 'string' || (decision && !Object.hasOwn(assessmentLabels, decision))
+    || typeof evidenceChapter !== 'string' || (evidenceChapter && !byId.has(evidenceChapter))
+    || typeof reason !== 'string' || reason.length > 800
+    || typeof uncertainty !== 'string' || uncertainty.length > 400
+    || !(decision || evidenceChapter || reason.trim() || uncertainty.trim())) {
+    throw new Error('续审文件中的全稿结论、依据章节或审阅内容无效。');
+  }
+  return { decision, chapterId: evidenceChapter, reason, uncertainty };
 }
 
 function checkDirection(item, scope) {
@@ -41,6 +61,7 @@ export async function makeReviewFile(text, chapters, notes) {
   if (!notes.size) throw new Error('当前稿件还没有可保存的审阅记录。');
   const byId = scopes(text, chapters);
   const entries = [];
+  let version = 1;
   for (const [chapterId, note] of notes) {
     const scope = byId.get(chapterId);
     if (!scope) throw new Error('审阅记录与当前章节目录不匹配。');
@@ -53,10 +74,16 @@ export async function makeReviewFile(text, chapters, notes) {
       direction = { id, start: useScope ? scope.start : sourceStart, end: useScope ? scope.end : sourceEnd };
       checkDirection(direction, scope);
     }
-    checkNote(chapterId, verdict, comment, direction);
-    entries.push({ chapterId, start: scope.start, end: scope.end, verdict, text: comment, direction });
+    const assessment = note.assessment === undefined ? undefined : checkAssessment(note.assessment, chapterId, byId);
+    checkNote(chapterId, verdict, comment, direction, assessment);
+    const entry = { chapterId, start: scope.start, end: scope.end, verdict, text: comment, direction };
+    if (assessment) {
+      entry.assessment = assessment;
+      version = 2;
+    }
+    entries.push(entry);
   }
-  return { format, version: 1, length: text.length, fingerprint: await fingerprint(text), entries };
+  return { format, version, length: text.length, fingerprint: await fingerprint(text), entries };
 }
 
 export async function readReviewFile(raw, text, chapters) {
@@ -69,7 +96,7 @@ export async function readReviewFile(raw, text, chapters) {
   } catch {
     throw new Error('无法解析续审文件，请检查文件是否完整。');
   }
-  if (!file || file.format !== format || file.version !== 1) throw new Error('不支持此续审文件格式或版本。');
+  if (!file || file.format !== format || ![1, 2].includes(file.version)) throw new Error('不支持此续审文件格式或版本。');
   if (!fields(file, ['format', 'version', 'length', 'fingerprint', 'entries'])
     || !Number.isSafeInteger(file.length) || typeof file.fingerprint !== 'string' || !/^[a-f0-9]{64}$/u.test(file.fingerprint)
     || !Array.isArray(file.entries) || !file.entries.length) {
@@ -82,7 +109,9 @@ export async function readReviewFile(raw, text, chapters) {
   if (file.entries.length > byId.size) throw new Error('续审记录数量超过当前稿件范围。');
   const restored = new Map();
   for (const entry of file.entries) {
-    if (!fields(entry, ['chapterId', 'start', 'end', 'verdict', 'text', 'direction'])) {
+    const keys = ['chapterId', 'start', 'end', 'verdict', 'text', 'direction'];
+    if (file.version === 2 && entry && Object.hasOwn(entry, 'assessment')) keys.push('assessment');
+    if (!fields(entry, keys)) {
       throw new Error('续审文件中的记录格式无效。');
     }
     const { chapterId, start, end, verdict, text: comment, direction } = entry;
@@ -90,8 +119,10 @@ export async function readReviewFile(raw, text, chapters) {
     if (!scope || start !== scope.start || end !== scope.end || restored.has(chapterId)) {
       throw new Error('续审记录与章节位置不匹配，或包含重复章节。');
     }
-    checkNote(chapterId, verdict, comment, direction);
+    const assessment = Object.hasOwn(entry, 'assessment') ? checkAssessment(entry.assessment, chapterId, byId) : undefined;
+    checkNote(chapterId, verdict, comment, direction, assessment);
     const note = { verdict, text: comment };
+    if (assessment) note.assessment = assessment;
     if (direction !== null) {
       checkDirection(direction, scope);
       const excerpt = text.slice(direction.start, direction.end);
@@ -100,5 +131,6 @@ export async function readReviewFile(raw, text, chapters) {
     }
     restored.set(chapterId, note);
   }
+  if (file.version === 2 && !restored.get(null)?.assessment) throw new Error('续审文件缺少全稿审阅记录。');
   return restored;
 }

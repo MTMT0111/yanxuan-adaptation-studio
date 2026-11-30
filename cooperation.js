@@ -80,6 +80,8 @@ export function createCooperation(getContext, onEdit) {
     $('scope').textContent = author ? '附试读选段' : rights ? '已确认可附选段' : '仅附编辑意见';
     $('note').textContent = '';
     const note = context.notes.get(c.id);
+    const assessment = context.notes.get(null)?.assessment;
+    const invitedForAssessment = author && assessment?.decision === 'pilot' && assessment.chapterId === c.id && assessment.reason.trim();
     const direction = note?.direction || context.notes.get(null)?.direction;
     const target = value('format');
     const draft = $('letter');
@@ -99,13 +101,15 @@ export function createCooperation(getContext, onEdit) {
     }
     write('h3', author ? '我们想和您一起打磨的场面' : '选片依据与待验卖点');
     if (author || rights) write('blockquote', excerpt(quote));
-    write('p', value('editor') || ('本章审阅意见为「' + (c.recommendations?.[0]?.title || '复核人物动作') + '」。' + (c.recommendations?.[0]?.detail || '先从一个能看见结果的动作开始试读。')));
+    write('p', value('editor') || (invitedForAssessment ? '全稿初评依据 · ' + assessment.reason
+      : '结构初筛提示 · ' + (c.recommendations?.[0]?.detail || '先从一个能看见结果的动作开始试读。')));
     if (note?.text) write('p', '编辑批注 · ' + note.text);
     if (!author) {
       write('p', (value('audience') ? '受众假设 · ' + value('audience') : '受众待验证 · ' + (prompts[current.genre.label] || '让试读者复述主角目标、阻力和这一场的变化。')));
       write('p', '结构规则初筛为 ' + current.score + '/100。成本待按演员、场景、镜头返工和授权范围询价。');
     }
     write('h3', author ? '第一轮会交付什么' : '试做与验收');
+    if (invitedForAssessment) write('p', '我们可提供单场试改剧本、真人与 AIGC 的试做条件，并请您核对最希望保留的情节。您确认可分享的范围后，我们再商议是否向制作方或播出平台推荐。');
     write('p', plans[target]);
     const candidate = sceneDrafts.get(c.id);
     const selectedRange = choices[Number(value('quote'))];
@@ -148,12 +152,16 @@ export function createCooperation(getContext, onEdit) {
     if (documentText !== text) clear();
     if (current !== report) {
       const previousId = chapter()?.id;
+      const previousQuote = choices[Number(value('quote'))];
       current = report;
       documentText = text;
       $('chapter').replaceChildren(...report.chapters.map((c,i) => new Option(c.title, i)));
       const index = report.chapters.findIndex(c => c.id === previousId);
       $('chapter').selectedIndex = Math.max(0, index);
       prepareChoices();
+      const match = index < 0 || !previousQuote ? -1 : choices.findIndex(q => q.start === previousQuote.start && q.end === previousQuote.end);
+      if (match >= 0) $('quote').selectedIndex = match;
+      else $('rights').value = 'pending';
     }
     $('empty').hidden = true;
     $('content').hidden = false;
@@ -177,7 +185,7 @@ export function createCooperation(getContext, onEdit) {
     render();
   }
   for (const button of materialButtons) button.onclick = () => setMaterial(button.dataset.material);
-  function recommendChapter(index) {
+  function openChapter(index, type) {
     sync();
     if (!current?.chapters[index]) return;
     if ($('chapter').selectedIndex !== index) {
@@ -185,7 +193,7 @@ export function createCooperation(getContext, onEdit) {
       $('rights').value = 'pending';
       prepareChoices();
     }
-    setMaterial('buyer');
+    setMaterial(type);
     editOnMobile(false);
     location.hash = 'cooperation';
   }
@@ -229,5 +237,6 @@ export function createCooperation(getContext, onEdit) {
     recommendChapter(index);
   });
   document.addEventListener('desk:view', e => { if (e.detail === 'cooperation') sync(); });
-  return {sync, clear, recommendChapter, isDirty: () => dirty};
+  return {sync, clear, recommendChapter: index => openChapter(index, 'buyer'),
+    inviteAuthor: index => openChapter(index, 'author'), isDirty: () => dirty};
 }

@@ -1,6 +1,7 @@
 import { createDirectionPanel } from './direction-panel.js';
 import { createCooperation } from './cooperation.js';
 import { createReviewTransfer } from './review-transfer.js';
+import { assessmentLabels } from './review-file.mjs';
 import { createSceneDialog } from './scene-dialog.js';
 import { setupDevelopment } from './development.js';
 
@@ -51,6 +52,13 @@ const hookTypes = { conflict: '冲突', reversal: '反转', suspense: '悬念' }
 const chapterKinds = { chapter: '章', episode: '集', scene: '场', section: '节', prologue: '序章', range: '无标题分段' };
 const verdictLabels = { keep: '保留', rewrite: '建议试改', recheck: '待复核' };
 const chapterNotes = new Map();
+const assessmentDecision = document.querySelector('#assessment-decision');
+const assessmentChapter = document.querySelector('#assessment-chapter');
+const assessmentReason = document.querySelector('#assessment-reason');
+const assessmentRisk = document.querySelector('#assessment-risk');
+const assessmentDetails = document.querySelector('#assessment-details');
+const assessmentInvite = document.querySelector('#assessment-invite');
+const assessmentLocate = document.querySelector('#assessment-locate');
 const chapterPageSize = 24;
 const maxManuscriptLength = 300_000;
 const localAnalysisStatus = '本机分析，原文不存储。';
@@ -79,6 +87,7 @@ const reviewTransfer = createReviewTransfer(
     for (const [id, note] of records) chapterNotes.set(id, note);
     syncReviewProtection();
     showSavedDirection('direction-overview-saved', null);
+    showAssessment(true);
     filterChapterDirectory();
     selectChapter(chapterIndex);
     showChapterProgress();
@@ -94,6 +103,53 @@ function element(tag, text) {
 
 function formatValue(value, unit = '') {
   return Number.isFinite(value) ? `${numberFormat.format(value)}${unit}` : '—';
+}
+
+function assessmentChapterEntry() {
+  return currentReport?.chapters.find(chapter => chapter.id === assessmentChapter.value);
+}
+
+function canInvite() {
+  return assessmentDecision.value === 'pilot' && assessmentReason.value.trim() && assessmentChapterEntry();
+}
+
+function showAssessment(loadFields = false) {
+  const draft = chapterNotes.get(null)?.assessment;
+  if (loadFields) {
+    assessmentDecision.value = draft?.decision || '';
+    assessmentChapter.value = draft?.chapterId || '';
+    assessmentReason.value = draft?.reason || '';
+    assessmentRisk.value = draft?.uncertainty || '';
+  }
+  const chapter = assessmentChapterEntry();
+  const item = chapter?.plot?.[0];
+  const preview = document.querySelector('#assessment-excerpt');
+  preview.textContent = item?.text || '';
+  preview.hidden = !item?.text;
+  assessmentLocate.disabled = !chapter;
+  const complete = !!(draft?.decision && draft.reason.trim() && chapter);
+  document.querySelector('#assessment-state').textContent = complete ? assessmentLabels[draft.decision] : draft ? '初评草稿' : '待人工审阅';
+  const service = {
+    pilot: '先和作者确认保留的情节及试改范围，再做单场剧本和小样验证。取得分享许可后，可整理平台或制作方送审材料。',
+    revise: '先补齐原文依据或验证条件，再复审。',
+    hold: '记录暂缓依据，留待复审。',
+  }[draft?.decision] || '';
+  document.querySelector('#assessment-next').hidden = !service;
+  document.querySelector('#assessment-service').textContent = service;
+  assessmentInvite.hidden = !canInvite();
+}
+
+function updateAssessment() {
+  const assessment = {decision:assessmentDecision.value,chapterId:assessmentChapter.value,
+    reason:assessmentReason.value.trim(),uncertainty:assessmentRisk.value.trim()};
+  const overall = { ...chapterNotes.get(null) };
+  if (Object.values(assessment).some(Boolean)) overall.assessment = assessment;
+  else delete overall.assessment;
+  if (overall.assessment || overall.direction) chapterNotes.set(null, overall);
+  else chapterNotes.delete(null);
+  syncReviewProtection();
+  showAssessment();
+  cooperation.sync();
 }
 
 function setReportState(state, label) {
@@ -126,6 +182,7 @@ function confirmReviewReset(action) {
 
 function invalidateReport() {
   reviewTransfer.reset();
+  assessmentDetails.open = false;
   document.getElementById('structure-details').open = false;
   cooperation.clear();
   document.querySelector('#report-cooperate').hidden = true;
@@ -220,7 +277,7 @@ function showSavedDirection(nodeId, chapterId) {
 
 function saveDirection(chapterId, direction) {
   const note = { ...chapterNotes.get(chapterId), direction };
-  if (direction || note.verdict || note.text?.trim()) chapterNotes.set(chapterId, note);
+  if (direction || note.assessment || note.verdict || note.text?.trim()) chapterNotes.set(chapterId, note);
   else chapterNotes.delete(chapterId);
   syncReviewProtection();
   showSavedDirection('direction-overview-saved', null);
@@ -407,6 +464,16 @@ function exportReview() {
     `- 规则版本：${markdownText(modelVersion)}`, '',
     markdownText(summary), '',
   ];
+  const assessment = chapterNotes.get(null)?.assessment;
+  if (assessment) {
+    const basis = chapters.find(chapter => chapter.id === assessment.chapterId);
+    const complete = assessment.decision && assessment.reason && basis;
+    lines.push('## 全稿改编初评（人工）', '',
+      '- 结论：' + (complete ? assessmentLabels[assessment.decision] : '初评草稿'),
+      '- 支撑章节：' + (basis ? markdownText(basis.title) : '待选'),
+      '- 改编依据：' + (markdownText(assessment.reason) || '待补'),
+      '- 仍需验证：' + (markdownText(assessment.uncertainty) || '待补'), '');
+  }
   appendSavedDirection(lines, chapterNotes.get(null)?.direction);
 
   for (const chapter of chapters) {
@@ -667,13 +734,13 @@ function renderReport(report) {
   const band = document.querySelector('#score-band');
   if (score >= 75) {
     band.dataset.band = 'high';
-    band.textContent = '建议进入试改';
+    band.textContent = '结构线索较强';
   } else if (score >= 55) {
     band.dataset.band = 'middle';
-    band.textContent = '先调整关键段落';
+    band.textContent = '可复核结构线索';
   } else {
     band.dataset.band = 'low';
-    band.textContent = '建议先调整结构';
+    band.textContent = '结构线索较弱';
   }
 
   document.querySelector('#genre').textContent = `题材 · ${genre.label}`;
@@ -682,7 +749,7 @@ function renderReport(report) {
   reportResearch.href = `/agent?${researchTopic}`;
   reportResearch.hidden = false;
   document.querySelector('#summary-text').textContent = summary;
-  document.querySelector('#calibration').textContent = `规则原型 ${modelVersion} · 题材参照与分档未用播出表现校准。`;
+  document.querySelector('#calibration').textContent = `规则初筛 ${modelVersion} · 分档尚未用播出表现校准。`;
   renderMetrics(report);
   renderHooks(currentReport);
   renderRecommendations(currentReport);
@@ -691,6 +758,8 @@ function renderReport(report) {
   document.querySelector('#chapter-count').textContent = formatValue(chapters.length);
   document.querySelector('#chapter-directory-count').textContent = `${formatValue(chapters.length)} 段`;
   updateDocumentTitle();
+  assessmentChapter.replaceChildren(new Option('选择章节', ''), ...chapters.map(chapter => new Option(chapter.title,chapter.id)));
+  showAssessment(true);
   showSavedDirection('direction-overview-saved', null);
   reviewTools.hidden = false;
   const picks = document.getElementById('scene-picks');
@@ -870,6 +939,15 @@ document.getElementById('structure-details').addEventListener('toggle', event =>
   if (event.target.open) drawChart();
 });
 document.getElementById('chapter-propose').onclick = () => cooperation.recommendChapter(chapterIndex);
+for (const field of [assessmentDecision, assessmentChapter, assessmentReason, assessmentRisk]) field.addEventListener('input', updateAssessment);
+assessmentLocate.onclick = () => {
+  const chapter = assessmentChapterEntry();
+  if (chapter) locate(chapter.plot?.[0] || chapter);
+};
+assessmentInvite.onclick = () => {
+  const chapter = canInvite();
+  if (chapter) cooperation.inviteAuthor(currentReport.chapters.indexOf(chapter));
+};
 const openSceneDialog = createSceneDialog();
 document.getElementById('chapter-develop').onclick = () => {
   const chapter = currentReport?.chapters[chapterIndex];
