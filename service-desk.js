@@ -1,4 +1,4 @@
-const destinations = new Set(['prompt-studio', 'craft-skills', 'cooperation', 'workbench', 'case-library', 'resources', 'reference-shelf']);
+const destinations = new Set(['prompt-studio', 'craft-skills', 'cooperation', 'decisions', 'daily-research', 'workbench', 'case-library', 'resources', 'reference-shelf']);
 let methodsRequested = false;
 function route() {
   let anchor = location.hash.slice(1);
@@ -6,7 +6,7 @@ function route() {
   const isCase = /^(?:case-|study-|screen-studies$|audience-|works-index$)/u.test(anchor);
   const name = isCase ? 'case-library' : destinations.has(anchor) ? anchor : 'workbench';
   for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== name;
-  const primary = ['workbench', 'cooperation'].includes(name) ? name : 'resources';
+  const primary = name === 'decisions' ? 'cooperation' : ['workbench', 'cooperation'].includes(name) ? name : 'resources';
   document.querySelector('#back-resources').hidden = primary !== 'resources' || name === 'resources';
   if (name === 'case-library') {
     const area = anchor === 'works-index' || (anchor.startsWith('case-') && anchor !== 'case-library')

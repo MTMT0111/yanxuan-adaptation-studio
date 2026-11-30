@@ -3,9 +3,11 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light">
+    <meta name="color-scheme" content="light dark">
+    <script src="/appearance.js"></script>
     <title>盐选改编潜力诊断器</title>
     <link rel="stylesheet" href="/diagnosis.css">
+    <link rel="stylesheet" href="/scene-dialog.css">
     <link rel="stylesheet" href="/case-library.css">
     <link rel="stylesheet" href="/screen-studies.css">
     <link rel="stylesheet" href="/direction-panel.css">
@@ -13,7 +15,9 @@
     <link rel="stylesheet" href="/prompt-studio.css">
     <link rel="stylesheet" href="/audience-library.css">
     <link rel="stylesheet" href="/workspace.css">
+    <link rel="stylesheet" href="/development.css">
     <link rel="stylesheet" href="/reference-shelf.css">
+    <link rel="stylesheet" href="/appearance.css">
     <script type="module" src="/service-desk.js"></script>
     <script type="module" src="/diagnosis.js"></script>
   </head>
@@ -26,6 +30,7 @@
           <a class="nav-link" href="#cooperation">采购提案</a>
           <a class="nav-link" href="#resources">资料与工具</a>
         </nav>
+        <select id="appearance" aria-label="显示模式" title="显示模式"><option value="system">随系统</option><option value="light">日间</option><option value="dark">夜间</option></select>
       </div>
     </header>
 
@@ -33,8 +38,8 @@
       <section class="cover-band" data-pane="workbench" aria-labelledby="cover-title">
         <img src="/cover.webp" class="cover-image" alt="" fetchpriority="high">
         <div class="shell cover-content">
-          <p>短剧开发 · 编辑工作台</p>
           <h1 id="cover-title">盐选改编潜力诊断器</h1>
+          <p>从来稿中选一场戏，交给制片人决定是否试拍。</p>
         </div>
       </section>
 
@@ -226,6 +231,7 @@
               <label class="sr-only" for="chapter-note">本章批注</label>
               <textarea id="chapter-note" maxlength="500" rows="3" placeholder="本章批注"></textarea>
               <button id="chapter-propose" class="primary" type="button">推荐本章 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowRight"></use></svg></button>
+              <button id="chapter-develop" class="import-action" type="button">本章试改剧本</button>
             </div>
           </section>
         </section>
@@ -236,6 +242,7 @@
         <header class="resource-title"><h1 id="resources-title">资料与工具</h1></header>
         <div class="resource-groups">
           <section><h2>选场参考</h2>
+            <a href="#daily-research"><span>知乎每日线索</span><small>检索出处与核验状态</small></a>
             <a href="#reference-shelf"><span>原著书架</span><small>试读与可导入稿件</small></a>
             <a href="#screen-studies"><span>原著与镜头对照</span><small>选段、剧照与时间点</small></a>
             <a href="#audience-library"><span>观众与制作资料</span><small>观众意见与主创披露</small></a>
@@ -248,7 +255,7 @@
           </section>
         </div>
       </section>
-      <nav class="shell back-resources" aria-label="资料导航" id="back-resources" hidden><a href="#resources">‹ 资料与工具</a></nav>
+      <nav class="shell back-resources" aria-label="当前位置" id="back-resources" hidden><a href="#resources">资料与工具</a><span aria-hidden="true"> / </span><strong id="desk-location" aria-current="page"></strong></nav>
       <section id="reference-shelf" data-pane="reference-shelf" class="shell desk-section" aria-label="原著书架" hidden></section>
       <section class="shell case-library" id="case-library" data-pane="case-library" aria-labelledby="case-library-heading" hidden>
         <h2 id="case-library-heading">改编案例库</h2>
@@ -259,7 +266,7 @@
       </section>
       <section id="prompt-studio" data-pane="prompt-studio" class="shell desk-section" aria-label="提示词修订" hidden></section>
       <section id="cooperation" data-pane="cooperation" class="shell desk-section" aria-labelledby="cooperation-title" hidden>
-        <header class="desk-heading"><div><h1 id="cooperation-title">采购提案</h1></div><a href="#workbench">返回稿件审阅</a></header>
+        <header class="desk-heading"><div><h1 id="cooperation-title">采购提案</h1></div><a href="#decisions">送审与试改记录</a><a href="#workbench">返回稿件审阅</a></header>
         <p class="panel-empty" id="coop-empty">完成稿件诊断后，可根据章节准备邀请函和采购推荐稿。 <a href="#workbench">前往审阅</a></p>
         <div id="coop-content" data-material-view="buyer" data-mobile-edit="false" hidden>
           <div class="coop-toolbar">
@@ -289,10 +296,29 @@
             <div class="coop-desk">
               <div class="coop-delivery-meta"><span id="coop-recipient"></span><span id="coop-scope"></span></div>
               <article id="coop-letter" class="coop-paper" aria-label="合作草稿" tabindex="-1"></article>
-              <footer class="coop-foot"><button type="button" id="coop-prompt">用本段修订提示词 <span aria-hidden="true">↗</span></button><span id="coop-note" role="status"></span></footer>
+              <footer class="coop-foot"><a href="#decisions">登记送审与制片反馈 →</a><button type="button" id="coop-prompt">用本段修订提示词 <span aria-hidden="true">↗</span></button><span id="coop-note" role="status"></span></footer>
             </div>
           </div>
         </div>
+      </section>
+      <section id="decisions" data-pane="decisions" class="shell desk-section dev-desk" aria-labelledby="decision-heading" hidden>
+        <header class="desk-heading"><h1 id="decision-heading">送审与试改</h1><a href="#cooperation">返回采购提案</a></header>
+        <div class="dev-section"><h2>本机送审记录</h2><label>送审范围 <select id="decision-period"><option value="all">全部</option><option value="week">近七天送审</option></select></label><button id="decision-export" type="button" disabled>导出反馈记录</button><p id="decision-metric" aria-live="polite"></p>
+          <p class="field-status">按首次登记的稿件版本计数，每版一次。只有制片方实际启动试改才计入转化。</p></div>
+        <div class="dev-section"><h2>登记当前提案</h2><p id="decision-current"></p>
+          <p class="field-status">主动登记后，本机保存稿名、版本指纹、章节序号、媒介和反馈。演练记录单列。</p>
+          <label><input type="checkbox" id="decision-practice" checked> 演练</label>
+          <button type="button" id="decision-register">确认已送审</button>
+        </div>
+        <div class="dev-section"><h2>制片反馈</h2><div id="decision-list"></div></div>
+        <p class="field-status" role="status" id="decision-status"></p>
+      </section>
+      <section id="daily-research" data-pane="daily-research" class="shell desk-section dev-desk" aria-labelledby="daily-heading" hidden>
+        <header class="desk-heading"><h1 id="daily-heading">知乎每日线索</h1></header>
+        <label for="daily-search">查找题材或来源标题</label><input type="search" id="daily-search">
+        <p class="field-status" id="daily-count" role="status"></p>
+        <ol id="daily-list"></ol>
+        <button type="button" id="daily-more" hidden>显示更多</button>
       </section>
       <section id="craft-skills" data-pane="craft-skills" class="shell desk-section" aria-labelledby="craft-heading" hidden>
         <header class="desk-heading"><div><p>制作研究</p><h1 id="craft-heading">制作方法库</h1></div><a href="#prompt-studio">进入提示词修订 ↗</a></header>
@@ -305,6 +331,18 @@
     <script type="module" src="/audience-library.js"></script>
     <script type="module" src="/reference-shelf.js"></script>
 
+    <dialog id="scene-dialog" aria-labelledby="scene-heading">
+      <header><div><small id="scene-chapter"></small><h2 id="scene-heading">单场试改剧本</h2></div><form method="dialog"><button class="import-action">返回审阅</button></form></header>
+      <div class="scene-range"><label for="scene-choice">原文选段</label><select id="scene-choice"></select></div>
+      <div class="scene-range" id="scene-custom" hidden><label>起点 <input type="number" min="0" id="scene-start"></label><label>终点（不含） <input type="number" min="1" id="scene-end"></label></div>
+      <pre id="scene-excerpt" aria-label="本次所选原文"></pre>
+      <div class="scene-tools"><button id="scene-prepare" class="import-action" type="button">制取证据包</button><button id="scene-import" class="import-action" type="button">导入试写稿</button><input type="file" id="scene-file" accept=".json" hidden></div>
+      <details><summary>模型试写</summary><div class="scene-tools"><select id="scene-provider" aria-label="试写服务"></select><button type="button" id="scene-generate" class="primary">发送选段试写</button></div><p id="scene-provider-note" class="field-status"></p></details>
+      <details id="scene-demo"><summary>查看《末场放映》原创试写样例</summary><pre id="scene-demo-text"></pre></details>
+      <p class="field-status" id="scene-status" role="status"></p>
+      <section id="scene-result" hidden><h3 id="scene-result-title"></h3><pre id="scene-body"></pre><div class="scene-tools"><button type="button" id="scene-attach" class="primary" hidden>带到本章采购稿</button><button type="button" id="scene-json" class="import-action">下载 JSON</button><button type="button" id="scene-md" class="import-action">下载 Markdown</button><button type="button" id="scene-print" class="import-action">打印 / PDF</button></div></section>
+    </dialog>
+    <article id="scene-print-sheet" aria-label="试改稿打印版"></article>
     <dialog id="resume-preview" aria-labelledby="resume-heading">
       <h2 id="resume-heading">确认恢复审阅记录</h2>
       <p id="resume-summary"></p>

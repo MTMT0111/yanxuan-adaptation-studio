@@ -3,26 +3,29 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light">
+    <meta name="color-scheme" content="light dark">
+    <script src="/appearance.js"></script>
     <title>知乎题材资料 · 盐选改编潜力诊断器</title>
     <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="/appearance.css">
     <script type="module" src="./agent-panel.js"></script>
   </head>
   <body>
     <header class="topbar">
       <div class="shell topbar-inner">
+        <a class="product-name" href="/">选片工作台</a>
         <nav aria-label="工作台导航">
-          <a class="product-name" href="/">选片工作台</a>
           <a class="nav-link" href="/#workbench">稿件审阅</a>
           <a class="nav-link" href="/#cooperation">采购提案</a>
           <a class="nav-link" href="/#resources" aria-current="location">资料与工具</a>
         </nav>
-        <span class="connection" id="connection" data-state="checking" role="status">检查授权中</span>
+        <select id="appearance" aria-label="显示模式" title="显示模式"><option value="system">随系统</option><option value="light">日间</option><option value="dark">夜间</option></select>
       </div>
     </header>
 
     <main class="shell workspace">
-      <h1>知乎题材资料</h1>
+      <nav class="agent-crumb" aria-label="当前位置"><a href="/#resources">资料与工具</a> / <strong aria-current="page">知乎题材检索</strong></nav>
+      <div class="agent-heading"><h1>知乎题材资料</h1><span class="connection" id="connection" data-state="checking" role="status">检查授权中</span></div>
       <div class="workbench">
         <section class="query" aria-labelledby="query-title">
           <h2 id="query-title">查询公开资料</h2>

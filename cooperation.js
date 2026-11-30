@@ -30,6 +30,7 @@ export function createCooperation(getContext, onEdit) {
   let lines = [];
   let choices = [];
   const deliveries = new Map();
+  const sceneDrafts = new Map();
   const memos = new Map();
   let dirty = false;
   function editOnMobile(open) {
@@ -54,8 +55,15 @@ export function createCooperation(getContext, onEdit) {
     const entry = chapter();
     if (!entry) return;
     const text = getContext().text;
-    choices = (entry.plot || []).map(f => ({ label: f.label, text: text.slice(f.start, f.end) })).filter(q => q.text.trim());
-    if (!choices.length) choices = [{ label: '本章开头', text: excerpt(text.slice(entry.start, entry.end), 220) }];
+    choices = (entry.plot || []).map(f => ({ label:f.label, start:f.start, end:f.end, text:text.slice(f.start, f.end) })).filter(q => q.text.trim());
+    if (!choices.length) {
+      const end = Math.min(entry.end, entry.start + 220);
+      choices = [{ label:'本章开头', start:entry.start, end, text:text.slice(entry.start,end) }];
+    }
+    const scene = sceneDrafts.get(entry.id)?.source;
+    if (scene && !choices.some(q => q.start === scene.start && q.end === scene.end)) {
+      choices.push({label:'试改剧本选段', start:scene.start, end:scene.end, text:text.slice(scene.start,scene.end)});
+    }
     $('quote').replaceChildren(...choices.map((c, i) => new Option(c.label + ' · ' + excerpt(c.text, 24), i)));
     displayMemo();
   }
@@ -99,6 +107,14 @@ export function createCooperation(getContext, onEdit) {
     }
     write('h3', author ? '第一轮会交付什么' : '试做与验收');
     write('p', plans[target]);
+    const candidate = sceneDrafts.get(c.id);
+    const selectedRange = choices[Number(value('quote'))];
+    const scene = candidate?.source.start === selectedRange?.start && candidate?.source.end === selectedRange?.end ? candidate?.draft : null;
+    const plan = target === '真人竖屏短剧' ? scene?.live : target === 'AIGC 竖屏短剧' ? scene?.aigc : null;
+    if (!author && scene) {
+      write('p', '本章已附试改计划 · 待编辑复核。');
+      if (plan) write('p', rights ? '看片问题 · ' + excerpt(plan.test, 160) : '可在确认材料分享范围后附上试改验收问题。');
+    }
     if (direction) write('p', '已选艺术方向 · ' + direction.label + '。' + direction.tradeoff);
     const delivery = deliveries.get(quote);
     if (delivery) {
@@ -121,6 +137,7 @@ export function createCooperation(getContext, onEdit) {
     dirty = false;
     current = documentText = undefined;
     deliveries.clear();
+    sceneDrafts.clear();
     editOnMobile(false);
     choices = []; lines = [];
     memos.clear();
@@ -194,6 +211,22 @@ export function createCooperation(getContext, onEdit) {
     if (!current || !data?.source || !documentText.includes(data.source)) return;
     deliveries.set(data.source, data);
     render();
+  });
+  document.addEventListener('scene:attach', event => {
+    const {report, index, text} = event.detail;
+    const context = getContext();
+    const chapter = context.report?.chapters[index];
+    if (!chapter || text !== context.text || report.source.start < chapter.start || report.source.end > chapter.end) return;
+    sync();
+    const oldRange = Number(value('chapter')) === index ? choices[Number(value('quote'))] : null;
+    sceneDrafts.set(chapter.id, {source:report.source, draft:report.draft});
+    if (oldRange?.start !== report.source.start || oldRange?.end !== report.source.end) $('rights').value = 'pending';
+    $('chapter').selectedIndex = index;
+    prepareChoices();
+    $('quote').selectedIndex = choices.findIndex(q => q.start === report.source.start && q.end === report.source.end);
+    dirty = true;
+    onEdit();
+    recommendChapter(index);
   });
   document.addEventListener('desk:view', e => { if (e.detail === 'cooperation') sync(); });
   return {sync, clear, recommendChapter, isDirty: () => dirty};

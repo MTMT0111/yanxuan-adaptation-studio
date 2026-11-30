@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { generateScene, prepareScene, sceneMarkdown, validateScene } from './scene-development.mjs';
 import { createServer } from 'node:http';
 import { analyzeManuscript, ManuscriptStructureError } from './manuscript.mjs';
 import { samples } from './samples.mjs';
@@ -10,12 +11,18 @@ const staticFiles = new Map([
   ['/', ['diagnosis.html', 'text/html; charset=utf-8']],
   ['/diagnosis.css', ['diagnosis.css', 'text/css; charset=utf-8']],
   ['/workspace.css', ['workspace.css', 'text/css; charset=utf-8']],
+  ['/development.css', ['development.css', 'text/css; charset=utf-8']],
+  ['/development.js', ['development.js', 'text/javascript; charset=utf-8']],
+  ['/appearance.css', ['appearance.css', 'text/css; charset=utf-8']],
+  ['/appearance.js', ['appearance.js', 'text/javascript; charset=utf-8']],
   ['/reference-shelf.css', ['reference-shelf.css', 'text/css; charset=utf-8']],
   ['/reference-shelf.js', ['reference-shelf.js', 'text/javascript; charset=utf-8']],
   ['/reference-shelf.json', ['reference-shelf.json', 'application/json; charset=utf-8']],
   ['/reference-texts/kong-yiji.txt', ['reference-texts/kong-yiji.txt', 'text/plain; charset=utf-8']],
   ['/reference-texts/a-small-incident.txt', ['reference-texts/a-small-incident.txt', 'text/plain; charset=utf-8']],
   ['/diagnosis.js', ['diagnosis.js', 'text/javascript; charset=utf-8']],
+  ['/scene-dialog.js', ['scene-dialog.js', 'text/javascript; charset=utf-8']],
+  ['/scene-dialog.css', ['scene-dialog.css', 'text/css; charset=utf-8']],
   ['/review-transfer.js', ['review-transfer.js', 'text/javascript; charset=utf-8']],
   ['/review-file.mjs', ['review-file.mjs', 'text/javascript; charset=utf-8']],
   ['/import-manuscript.js', ['import-manuscript.js', 'text/javascript; charset=utf-8']],
@@ -46,6 +53,7 @@ const staticFiles = new Map([
   ['/audience-library.json', ['audience-library.json', 'application/json; charset=utf-8']],
   ['/skills/index.json', ['skills/index.json', 'application/json; charset=utf-8']],
   ['/research/review-sample.json', ['research/review-sample.json', 'application/json; charset=utf-8']],
+  ['/research/daily-sources.json', ['research/daily-sources.json', 'application/json; charset=utf-8']],
   ['/skills/worked-example.md', ['skills/worked-example.md', 'text/plain; charset=utf-8']],
   ['/skills/practitioner-sources.md', ['skills/practitioner-sources.md', 'text/plain; charset=utf-8']],
 ]);
@@ -134,8 +142,43 @@ const server = createServer(async (request, response) => {
       sendJson(response, 200, analyzeManuscript(text));
       return;
     }
+    if (request.method === 'GET' && pathname === '/api/scene/example') {
+      const card = prepareScene({text:samples[0].text, chapter:1, range:[11,126]});
+      const sample = JSON.parse(await readFile(new URL('./docs/demo/scene-draft.json', import.meta.url), 'utf8'));
+      const report = validateScene(card, sample, 'Codex 会话试写 · 《末场放映》原创演示');
+      sendJson(response, 200, {report, markdown:sceneMarkdown(report)});
+      return;
+    }
+    if (request.method === 'POST' && pathname === '/api/scene/develop') {
+      const body = await readJson(request, 2_000_000, '稿件或试写内容超过本次上限。');
+      if (!body || !['prepare','import','generate'].includes(body.action) || !Array.isArray(body.range) || body.range.length !== 2) {
+        throw new AgentError(400,'SCENE_INPUT_INVALID','请选择动作和章节范围。');
+      }
+      let report;
+      try {
+        report = prepareScene({text:body.text, chapter:body.chapter, range:body.range});
+        if (body.action === 'import') report = validateScene(report,body.draft);
+      } catch (error) { throw new AgentError(400,'SCENE_INPUT_INVALID',error.message); }
+      if (body.action === 'generate') {
+        const provider = body.provider;
+        if (!Object.hasOwn(reviewSettings, provider)) throw new AgentError(400,'UNKNOWN_MODEL_PROVIDER','请选择模型服务。');
+        const status = reviewProviderStatus(provider, reviewSettings[provider]);
+        if (!status.configured) throw new AgentError(503,'MODEL_NOT_CONFIGURED',status.hint);
+        try { report = await generateScene(report,provider,reviewSettings[provider]); }
+        catch { throw new AgentError(502,'SCENE_MODEL_FAILURE','模型请求或草稿核验失败。可重试或导出证据包继续试写。'); }
+      }
+      sendJson(response, 200, {report, markdown:sceneMarkdown(report)});
+      return;
+    }
     if (request.method === 'GET' && pathname === '/api/zhihu/status') {
       sendJson(response, 200, { configured: Boolean(secret) });
+      return;
+    }
+    if (request.method === 'POST' && pathname === '/api/zhihu/discovery') {
+      if (!secret) throw missingSecret();
+      const body = await readJson(request, 4096, '题材词过长。');
+      const { discover } = await import('./research/daily-discovery.mjs');
+      sendJson(response, 200, await discover(body, secret));
       return;
     }
     if (request.method === 'GET' && pathname === '/api/prompt/provider') {

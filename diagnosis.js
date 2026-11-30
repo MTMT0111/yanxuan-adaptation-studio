@@ -1,6 +1,8 @@
 import { createDirectionPanel } from './direction-panel.js';
 import { createCooperation } from './cooperation.js';
 import { createReviewTransfer } from './review-transfer.js';
+import { createSceneDialog } from './scene-dialog.js';
+import { setupDevelopment } from './development.js';
 
 const samples = document.querySelector('#samples');
 const sampleStatus = document.querySelector('#sample-status');
@@ -65,6 +67,12 @@ let chapterPage = 0;
 let directoryIndices = [];
 let activeSampleId = '';
 const cooperation = createCooperation(() => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes }), syncReviewProtection);
+setupDevelopment(() => ({
+  report: currentReport, text: story.value, title: manuscriptTitle.value.trim() || '未命名稿件',
+  sample: Boolean(activeSampleId) || [...sampleText.values()].some(sample => sample.text === story.value),
+  chapter: document.querySelector('#coop-chapter').selectedIndex,
+  medium: document.querySelector('#coop-format').value,
+}));
 const reviewTransfer = createReviewTransfer(
   () => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes }),
   records => {
@@ -718,6 +726,7 @@ function renderReport(report) {
   switchReviewView(false);
   cooperation.sync();
   document.querySelector('#report-cooperate').hidden = !chapters.length;
+  document.dispatchEvent(new Event('development:report'));
 }
 
 async function requestDiagnosis(navigate) {
@@ -861,6 +870,11 @@ document.getElementById('structure-details').addEventListener('toggle', event =>
   if (event.target.open) drawChart();
 });
 document.getElementById('chapter-propose').onclick = () => cooperation.recommendChapter(chapterIndex);
+const openSceneDialog = createSceneDialog();
+document.getElementById('chapter-develop').onclick = () => {
+  const chapter = currentReport?.chapters[chapterIndex];
+  if (chapter) openSceneDialog({text:story.value, chapter, number:chapterIndex + 1, selection:[story.selectionStart,story.selectionEnd]});
+};
 document.addEventListener('reference:open', event => {
   const {title, text} = event.detail || {};
   if (typeof title !== 'string' || typeof text !== 'string' || text.trim().length < 100 || text.length > maxManuscriptLength) return;
@@ -916,4 +930,5 @@ directionChapter.addEventListener('click', () => {
 });
 
 new ResizeObserver(drawChart).observe(chart);
+document.addEventListener('desk:appearance', drawChart);
 loadSamples();

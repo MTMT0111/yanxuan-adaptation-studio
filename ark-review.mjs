@@ -6,6 +6,23 @@ const providers = {
 };
 const deepseekModels = new Set(['deepseek-flash', 'deepseek-v4-pro']);
 
+export async function requestSceneJSON(id, settings, instruction, input, fetchImpl = fetch) {
+  const { label, configured, hint } = reviewProviderStatus(id, settings);
+  if (!configured) throw new Error(hint);
+  const result = await fetchImpl(providers[id].endpoint, {
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(60_000),
+    headers: { Authorization: 'Bearer ' + settings.apiKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: settings.model, messages: [{role:'system', content:instruction}, {role:'user', content:JSON.stringify(input)}],
+      response_format:{type:'json_object'}, thinking:{type:'disabled'}, max_tokens:5000 }),
+  });
+  if (!result.ok) throw new Error(`${label}试写失败（HTTP ${result.status}）。`);
+  const choice = (await result.json())?.choices?.[0];
+  if (choice?.finish_reason !== 'stop' || !boundedText(choice.message?.content, 40_000) || choice.message.content.includes(settings.apiKey)) {
+    throw new Error(`${label}没有返回完整的单场草稿。`);
+  }
+  return JSON.parse(choice.message.content);
+}
+
 export function reviewProviderSettings(env) {
   return {
     ark: { apiKey: env.ARK_API_KEY?.trim(), model: env.ARK_TEXT_MODEL?.trim() },

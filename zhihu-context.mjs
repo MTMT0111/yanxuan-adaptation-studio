@@ -86,7 +86,7 @@ async function readResult(response) {
   return result;
 }
 
-export async function queryZhihu(topic, secret, { fetchImpl = fetch, mode = 'agent' } = {}) {
+export async function queryZhihu(topic, secret, { fetchImpl = fetch, mode = 'agent', strict = false } = {}) {
   const headers = () => ({
     Authorization: `Bearer ${secret}`,
     'X-Request-Timestamp': String(Math.floor(Date.now() / 1000)),
@@ -125,7 +125,11 @@ export async function queryZhihu(topic, secret, { fetchImpl = fetch, mode = 'age
       notice: '摘录已与对应搜索摘要逐字核对；摘要是检索线索，不代表其中的观点或数据已经事实核验。',
     };
     return { ...base, status: 'search_only', notice: '直答未返回可逐字核对的相关摘录。本次仅展示知乎搜索摘要，不生成题材结论。' };
-  } catch {
+  } catch (error) {
+    if (strict && error?.status === 429) return {
+      ...base, status: 'agent_limited', notice: '直答限流，本次搜索来源已保留。',
+    };
+    if (strict) throw error;
     return { ...base, status: 'search_only', notice: '直答摘录暂不可用。本次仅展示已取得的知乎搜索摘要，不生成题材结论。' };
   }
 }

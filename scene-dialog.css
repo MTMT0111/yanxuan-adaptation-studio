@@ -1,0 +1,21 @@
+#scene-dialog { width: min(92vw, 760px); max-height: 87dvh; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 22px; overflow-y: auto; }
+#scene-dialog::backdrop { background: rgb(12 12 15 / 62%); }
+#scene-dialog header, .scene-range, .scene-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+#scene-dialog header { justify-content: space-between; border-bottom: 1px solid var(--line); margin-bottom: 14px; padding-bottom: 12px; }
+#scene-dialog header small, .scene-range { color: var(--subtle); font-size: 12px; }
+.scene-range input { max-width: 68px; border: 1px solid var(--line); color: var(--ink); background: var(--surface); padding: 5px; }
+#scene-choice { flex: 1; width: auto; min-height: 36px; text-overflow: ellipsis; }
+#scene-custom { margin-top: 8px; }
+#scene-dialog pre { max-height: 44vh; overflow: auto; padding: 12px; background: var(--surface-alt); color: var(--ink); font-family: inherit; font-size: 14px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+#scene-dialog #scene-excerpt { max-height: 16vh; }
+#scene-dialog details,#scene-result { border-top: 1px solid var(--line); margin-top: 13px; padding-top: 10px; }
+#scene-dialog summary { cursor: pointer; font-size: 14px; }
+#scene-dialog .scene-tools { margin: 8px 0; }
+@media(max-width: 560px) { #scene-dialog { padding: 14px; } .scene-range { gap: 7px; } }
+#scene-print-sheet { display: none; }
+@media print {
+  body[data-scene-print] > :not(#scene-print-sheet) { display: none !important; }
+  body[data-scene-print] #scene-print-sheet { display: block; color: black; background: white; font-size: 11pt; overflow-wrap: anywhere; }
+  #scene-print-sheet h2 { margin: 4mm 0 1mm; font-size: 13pt; break-after: avoid; }
+  #scene-print-sheet p { margin: 1mm 0; line-height: 1.55; }
+}

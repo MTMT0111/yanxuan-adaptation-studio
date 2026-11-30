@@ -108,5 +108,16 @@
       }
     ],
     "path": "/skills/acquisition-scene-brief/SKILL.md"
+  },
+  {
+    "id": "develop-adaptation-scene",
+    "title": "把选段写成可试排的单场剧本",
+    "role": "改编编剧",
+    "input": "授权原稿、章内范围与证据编号",
+    "output": "带来源标记的动作和对白、真人排演与 AIGC 预演条件",
+    "check": "逐字台词能否复核，新增动作是否经得起试排？",
+    "lesson": "用同一选段指纹把编剧输出交回本机校验；将真人和 AIGC 的制作风险分别交给对应团队。",
+    "sources": [{"label":"当前工作台的原创试写样例（JSON）","url":"/api/scene/example","evidence":"《末场放映》第一章拒签场的 E1、E2 两段、编剧新增与试做条件。"}],
+    "path": "/skills/develop-adaptation-scene/SKILL.md"
   }
 ]
