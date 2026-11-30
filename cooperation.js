@@ -42,6 +42,8 @@ export function createCooperation(getContext, onEdit) {
   const deliveries = new Map();
   const sceneDrafts = new Map();
   const memos = new Map();
+  const replies = new Map();
+  const replyFields = ['decision', 'preserve', 'scope', 'recipient', 'reference'];
   let dirty = false;
   function editOnMobile(open) {
     $('content').dataset.mobileEdit = String(open);
@@ -55,6 +57,29 @@ export function createCooperation(getContext, onEdit) {
   };
   function chapter() { return current?.chapters[Number(value('chapter'))]; }
   function selected() { return choices[Number(value('quote'))]?.text || ''; }
+  function replyKey() {
+    const range = choices[Number(value('quote'))];
+    return JSON.stringify([chapter()?.id, range?.start, range?.end, value('format'), value('author')]);
+  }
+  function displayReply() {
+    const reply = replies.get(replyKey());
+    for (const field of replyFields) $('reply-' + field).value = reply?.[field] || '';
+  }
+  function recordReply() {
+    const reply = Object.fromEntries(replyFields.map(field => [field, value('reply-' + field)]));
+    const key = replyKey();
+    if (Object.values(reply).some(Boolean)) replies.set(key, reply);
+    else replies.delete(key);
+  }
+  function replyStatus(reply, buyer) {
+    if (!reply) return '本次选段尚无作者回复。';
+    if (!reply.decision || !reply.reference) return '补齐结论及出处后核对展示范围。';
+    if (reply.decision === 'pilot' && !reply.scope) return '同意试改后填写具体范围。';
+    return canShareReply(reply, buyer) ? '回复对象与采购接收方一致，可核对选段分享。' : '已记录。本次材料限内部。';
+  }
+  function canShareReply(reply, buyer) {
+    return Boolean(reply.decision === 'pilot' && reply.scope && reply.reference && buyer && reply.recipient === buyer);
+  }
   function memoKey() { return chapter()?.id || ''; }
   function displayMemo() {
     const memo = memos.get(memoKey());
@@ -83,8 +108,14 @@ export function createCooperation(getContext, onEdit) {
     const context = getContext();
     const title = context.title || '未命名稿件';
     const quote = selected();
+    const reply = replies.get(replyKey());
+    const buyer = value('buyer');
+    const blocked = reply && !canShareReply(reply, buyer);
+    if (blocked) $('rights').value = 'pending';
+    $('rights').disabled = Boolean(blocked);
     const rights = value('rights') === 'approved';
     const author = material === 'author';
+    const pausePilot = !author && (reply?.decision === 'hold' || reply?.decision === 'revise');
     $('content').dataset.materialView = material;
     const recipient = author ? value('author') || t('作者老师', 'the author') : value('buyer') || t('内容采购团队', 'the acquisitions team');
     $('recipient').textContent = t('致 ', 'To ') + recipient;
@@ -96,6 +127,9 @@ export function createCooperation(getContext, onEdit) {
     const direction = note?.direction || context.notes.get(null)?.direction;
     const target = value('format');
     const format = t(target, interfaceCopy[target] || target);
+    const range = choices[Number(value('quote'))];
+    $('reply-context').textContent = [c.title, format, range && excerpt(range.text, 30)].filter(Boolean).join(' · ');
+    $('reply-status').textContent = replyStatus(reply, buyer);
     const draft = $('letter');
     draft.replaceChildren();
     lines = [];
@@ -113,6 +147,8 @@ export function createCooperation(getContext, onEdit) {
     if (author) {
       write('p', t('我们读了您的作品，想邀请您一起讨论能否把「' + c.title + '」试改成一场' + target + '。先从这一场看改编效果，再由您决定是否继续。',
         'We would like to explore adapting “' + c.title + '” as a ' + format + ' pilot. You can decide whether to continue after reviewing the scene.'));
+    } else if (pausePilot) {
+      write('p', t('当前仅供内部复核，待与作者确认下一步。', 'Internal review only while the next step is confirmed with the author.'));
     } else {
       write('p', t('提请贵团队初评一部' + current.genre.label + '题材作品。建议从「' + c.title + '」试做' + target + '，以单场效果决定是否进入整稿评估。',
         'We recommend piloting “' + c.title + '” as a ' + format + ' before taking the full manuscript into evaluation.'));
@@ -129,22 +165,27 @@ export function createCooperation(getContext, onEdit) {
     write('h3', author ? '第一轮会交付什么' : '试做与验收');
     if (invitedForAssessment) write('p', t('我们可提供单场试改剧本、真人与 AIGC 的试做条件，并请您核对最希望保留的情节。您确认可分享的范围后，我们再商议是否向制作方或播出平台推荐。',
       'We can draft the scene and define a live-action and AI pilot. Please tell us what the adaptation should preserve. After you confirm sharing permission, we can discuss a producer or platform pitch.'));
-    write('p', t(plans[target], englishPlans[target]));
+    if (!pausePilot) write('p', t(plans[target], englishPlans[target]));
+    if (!author && rights && reply) {
+      write('p', t('已同意的试改范围 · ', 'Agreed pilot scope · ') + reply.scope, false);
+      if (reply.preserve) write('p', t('作者希望保留 · ', 'Preserve at the author’s request · ') + reply.preserve, false);
+    }
     const candidate = sceneDrafts.get(c.id);
     const selectedRange = choices[Number(value('quote'))];
     const scene = candidate?.source.start === selectedRange?.start && candidate?.source.end === selectedRange?.end ? candidate?.draft : null;
     const plan = target === '真人竖屏短剧' ? scene?.live : target === 'AIGC 竖屏短剧' ? scene?.aigc : null;
-    if (!author && scene) {
+    if (!author && scene && !pausePilot) {
       write('p', t('本章已附试改计划 · 待编辑复核。', 'Pilot plan attached for editorial review.'));
       if (plan) write('p', rights ? t('看片问题 · ', 'Screening question · ') + excerpt(plan.test, 160) : t('可在确认材料分享范围后附上试改验收问题。', 'Confirm sharing permission to include the screening question.'));
     }
     if (direction) write('p', t('已选艺术方向 · ', 'Art direction · ') + direction.label + '。' + direction.tradeoff);
     const delivery = deliveries.get(quote);
-    if (delivery) {
+    if (delivery && !pausePilot) {
       write('p', t('已整理试做提示词 · ', 'Pilot prompt · ') + delivery.modeLabel + ' · ' + (author || rights ? excerpt(delivery.prompt, 200) : t('可在确认材料分享范围后提供。', 'Available once sharing permission is confirmed.')));
     }
     write('h3', '下一步沟通');
     write('p', author ? t('如您愿意试读，请告诉我们最希望保留的情节、希望参与的环节，以及可以向谁展示试做材料。我们据此约一次选段讨论。', 'Please tell us which story elements you want to preserve, how you would like to participate, and who may see the pilot materials.')
+      : pausePilot ? t('编辑复核作者意见后，再决定是否调整试改方案。', 'Review the reply before revising the pilot plan.')
       : t('建议安排一次选片会，先核对故事受众、试做预算和可评审的时间，再决定是否联系权利方推进授权。', 'Discuss the audience, pilot budget and review date before approaching the rights holder.'));
     const stage = value('stage');
     write('p', t('当前进展 · ' + stage + '。选段对外展示 · ' + (rights ? '编辑已确认本次接收范围' : '待权利方确认') + '。',
@@ -163,6 +204,9 @@ export function createCooperation(getContext, onEdit) {
     current = documentText = undefined;
     deliveries.clear();
     sceneDrafts.clear();
+    replies.clear();
+    $('reply').open = false;
+    $('rights').disabled = false;
     editOnMobile(false);
     choices = []; lines = [];
     memos.clear();
@@ -183,6 +227,7 @@ export function createCooperation(getContext, onEdit) {
       const match = index < 0 || !previousQuote ? -1 : choices.findIndex(q => q.start === previousQuote.start && q.end === previousQuote.end);
       if (match >= 0) $('quote').selectedIndex = match;
       else $('rights').value = 'pending';
+      displayReply();
     }
     $('empty').hidden = true;
     $('content').hidden = false;
@@ -192,11 +237,13 @@ export function createCooperation(getContext, onEdit) {
   $('form').addEventListener('input', e => {
     dirty = true;
     onEdit();
-    if ([$('chapter'), $('quote'), $('buyer')].includes(e.target)) $('rights').value = 'pending';
+    if ([$('chapter'), $('quote'), $('buyer'), $('format'), $('author')].includes(e.target) || e.target.closest('#coop-reply')) $('rights').value = 'pending';
     if (e.target === $('chapter')) prepareChoices();
     else if (e.target === $('editor') || e.target === $('audience')) {
       memos.set(memoKey(), {editor: value('editor'), audience: value('audience')});
     }
+    if ([$('chapter'),$('quote'),$('format'),$('author')].includes(e.target)) displayReply();
+    else if (e.target.closest('#coop-reply')) recordReply();
     render();
   });
   const materialButtons = document.querySelectorAll('[data-material]');
@@ -213,6 +260,7 @@ export function createCooperation(getContext, onEdit) {
       $('chapter').selectedIndex = index;
       $('rights').value = 'pending';
       prepareChoices();
+      displayReply();
     }
     setMaterial(type);
     editOnMobile(false);
@@ -253,6 +301,7 @@ export function createCooperation(getContext, onEdit) {
     $('chapter').selectedIndex = index;
     prepareChoices();
     $('quote').selectedIndex = choices.findIndex(q => q.start === report.source.start && q.end === report.source.end);
+    displayReply();
     dirty = true;
     onEdit();
     recommendChapter(index);

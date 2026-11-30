@@ -41,12 +41,12 @@
 @media screen {
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --paper: #121212;
-    --surface: #121212;
-    --surface-alt: #1c1c1c;
+    --paper: #202020;
+    --surface: #262626;
+    --surface-alt: #2e2e2e;
     --ink: #f5f5f5;
     --subtle: #aaa;
-    --line: #333;
+    --line: #474747;
     --field-line: #717171;
     --accent-hover: #d8d8d8;
     --inverse: #121212;
@@ -70,7 +70,7 @@
     opacity: .17;
     animation: ambient-drift 42s ease-in-out infinite alternate paused;
   }
-  :root[data-theme="dark"] body::before { opacity: .24; }
+  :root[data-theme="dark"] body::before { opacity: .19; }
   :root[data-ambient-motion="on"] body::before { animation-play-state: running; }
   body:has(:is(#case-library,#reference-shelf,#resources):not([hidden])) {
     --ambient-image: url('/study-media/biscuit-0041.webp');

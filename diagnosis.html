@@ -318,9 +318,20 @@
               </fieldset>
               <fieldset><legend>接洽信息</legend>
                 <div class="coop-pair"><label class="coop-author-field">作者称呼<input id="coop-author" maxlength="80" placeholder="作者老师"></label><label class="coop-buyer-field">采购接收方<input id="coop-buyer" maxlength="100" placeholder="采购编辑或团队"></label><label>提案署名<input id="coop-team" maxlength="80" placeholder="项目开发组"></label></div>
-                <div class="coop-buyer-field"><label for="coop-rights">选段对外分享</label><select id="coop-rights"><option value="pending">待作者或权利方确认</option><option value="approved">编辑已确认可向接收方展示此选段</option></select></div>
+                <div class="coop-buyer-field"><label for="coop-rights">选段及试改摘要对外分享</label><select id="coop-rights"><option value="pending">待作者或权利方确认</option><option value="approved">已确认当前接收方可查看</option></select></div>
                 <label for="coop-stage">接洽进展 <small>手工记录</small></label><select id="coop-stage"><option>准备首次沟通</option><option>已取得作者回复</option><option>正在确认试做范围</option><option>已安排采购会谈</option></select>
               </fieldset>
+              <details class="coop-reply" id="coop-reply">
+                <summary>作者回复与试改范围</summary>
+                <p class="field-status" id="coop-reply-context"></p>
+                <label for="coop-reply-decision">回复结论</label>
+                <select id="coop-reply-decision"><option value="">待确认</option><option value="pilot">同意试改</option><option value="revise">需要调整</option><option value="hold">暂不推进</option></select>
+                <label for="coop-reply-preserve">作者希望保留</label><textarea id="coop-reply-preserve" rows="2" maxlength="280"></textarea>
+                <label for="coop-reply-scope">同意的试改范围</label><textarea id="coop-reply-scope" rows="2" maxlength="280"></textarea>
+                <label for="coop-reply-recipient">作者同意的展示对象</label><input id="coop-reply-recipient" maxlength="100" placeholder="未填写时仅供内部审阅">
+                <label for="coop-reply-reference">回复出处 <small>仅内部</small></label><input id="coop-reply-reference" maxlength="180" placeholder="例如回复日期和邮件主题">
+                <p class="field-status" id="coop-reply-status" role="status"></p>
+              </details>
               <button type="button" id="coop-show-preview" class="coop-mobile-only">查看成稿 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowRight"></use></svg></button>
             </form>
             <div class="coop-desk">
