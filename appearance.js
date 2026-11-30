@@ -27,6 +27,30 @@
       try { localStorage.setItem(key, preference); } catch {}
       apply();
     });
+    const motionKey = 'story-diagnosis.ambient-motion';
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const toggle = document.getElementById('ambient-motion');
+    let override;
+    try { override = localStorage.getItem(motionKey); } catch {}
+    function setMotion() {
+      const running = override ? override === 'on' : !reduced.matches;
+      document.documentElement.dataset.ambientMotion = running ? 'on' : 'off';
+      toggle.setAttribute('aria-pressed', String(running));
+      toggle.title = running ? '暂停背景动效' : '播放背景动效';
+      toggle.querySelector('use').setAttribute('href', '/vendor/review-tools.svg#' + (running ? 'Pause' : 'Play'));
+    }
+    toggle.addEventListener('click', () => {
+      override = document.documentElement.dataset.ambientMotion === 'on' ? 'off' : 'on';
+      try { localStorage.setItem(motionKey, override); } catch {}
+      setMotion();
+    });
+    reduced.addEventListener('change', setMotion);
+    window.addEventListener('storage', event => {
+      if (event.key !== motionKey && event.key !== null) return;
+      override = event.newValue;
+      setMotion();
+    });
+    setMotion();
   });
   document.addEventListener('desk:view', event => {
     const current = document.getElementById('desk-location');

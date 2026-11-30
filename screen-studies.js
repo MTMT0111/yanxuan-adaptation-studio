@@ -6,6 +6,7 @@ registerCopy({
   '退出放映': 'Exit screening',
   '客户放映': 'Screening mode',
   '案例选片': 'Select a case',
+  '文字对读': 'Text studies',
   '对照内容': 'Comparison views',
   '原著线索': 'Source passage',
   '分镜试写 · 项目创作': 'Storyboard draft · created for this project',
@@ -109,9 +110,13 @@ function display(studies) {
   });
   header.append(title, present);
 
-  const nav = node('div', 'screen-films');
+  const nav = node('div', 'screen-catalog');
   nav.setAttribute('role', 'group');
   nav.setAttribute('aria-label', '案例选片');
+  const reel = node('div', 'screen-films screen-reel');
+  const textStudies = node('div', 'screen-films screen-text-studies');
+  textStudies.append(node('span', 'screen-text-label', '文字对读'));
+  nav.append(reel, textStudies);
   const stage = node('div', 'screen-stage');
   const visual = node('section', 'screen-visual');
   const notes = node('section', 'screen-notes');
@@ -222,13 +227,25 @@ function display(studies) {
     const tools = node('div', 'screen-shot-tools');
     tools.append(strip, compare);
     visual.append(screens, tools, reading);
+    if (film.credit) {
+      const credit = reference(film.credit);
+      credit.classList.add('screen-credit');
+      visual.append(credit);
+    }
     showFrame(frameIndex);
   }
 
   function select(next) {
     film = next;
     frameIndex = film.frames[film.coverFrame] ? film.coverFrame : 0;
-    for (const item of nav.children) item.setAttribute('aria-pressed', String(item.dataset.film === film.id));
+    for (const item of nav.querySelectorAll('button')) item.setAttribute('aria-pressed', String(item.dataset.film === film.id));
+    const active = reel.querySelector('button[aria-pressed="true"]');
+    if (active) {
+      const item = active.getBoundingClientRect();
+      const range = reel.getBoundingClientRect();
+      if (item.left < range.left) reel.scrollLeft += item.left - range.left - 10;
+      else if (item.right > range.right) reel.scrollLeft += item.right - range.right + 10;
+    }
     const [name, ...subtitle] = film.title.split('｜');
     const medium = film.format || '';
     headings.replaceChildren(node('p', '', film.original + '  →  《' + name + '》' + (medium ? ' · ' + medium : '')), node('h4', '', subtitle.join('｜') || name));
@@ -237,18 +254,28 @@ function display(studies) {
     drawDetail();
   }
   for (const item of films) {
-    const button = control(menuLabel(item), '', () => select(item));
+    const button = control('', 'screen-case', () => select(item));
     const frame = item.frames[item.coverFrame] || item.frames[0];
     if (frame) {
-      const image = node('img');
+      const image = node('img', 'screen-case-image');
       image.src = frame.src;
       image.alt = '';
       image.loading = 'lazy';
-      button.prepend(image);
+      image.decoding = 'async';
+      const time = frame.caption.match(/\b\d{1,2}:\d{2}(?:\.\d+)?\b/u)?.[0];
+      const still = node('span', 'screen-case-still');
+      still.append(image);
+      if (time) still.append(node('span', 'screen-case-time', time));
+      button.append(still, node('span', 'screen-case-name', menuLabel(item)));
+      reel.append(button);
+    } else {
+      button.textContent = menuLabel(item);
+      textStudies.append(button);
     }
     button.dataset.film = item.id;
-    nav.append(button);
   }
+  reel.hidden = !reel.childElementCount;
+  textStudies.hidden = textStudies.childElementCount === 1;
   function linkFromIndex() {
     for (const item of films) {
       const row = document.getElementById('case-' + item.title.split('｜')[0]);

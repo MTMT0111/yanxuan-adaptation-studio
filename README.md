@@ -50,7 +50,7 @@
 
 知乎黑客松版名为「盐选改编潜力诊断器」。盐选、盐言故事的已播改编是首批研究案例，审阅入口也接受作者自投或制作方取得授权的其他来源稿件。知乎接入用于编辑主动提交的公开题材检索，搜索摘要和来源可回看，账号额度可按需查询。[赛事资源核查](赛事资源核查.md)
 
-作品索引有 19 项，放映页有 7 组镜头研究和 15 张带时码的画面。《为有暗香来》的婚日醒转，可从《洗铅华》首章试读对到优酷首集；《千金谋》的村头救人，原著侧依据为《文艺报》的情节转述。《Biscuit》可从完整制作剧本、原始提示词对到 60 秒竖屏成片。[案例研究](改编案例研究.md) · [场面对照与出处](screen-studies.json) · [剧本筛选与镜头提示词资料](research/剧本与镜头资料.md)
+作品索引有 19 项，放映页有 7 组镜头研究和 17 张带时码的画面。点击剧照可打开同一案例的原著、画面和试拍建议。《为有暗香来》的婚日醒转，可从《洗铅华》首章试读对到优酷首集；《千金谋》的村头救人，原著侧依据为《文艺报》的情节转述。《Biscuit》可从完整制作剧本、原始提示词对到 60 秒竖屏成片。[案例研究](改编案例研究.md) · [场面对照与出处](screen-studies.json) · [剧本筛选与镜头提示词资料](research/剧本与镜头资料.md)
 
 「原著书架」共有 10 条资料。《孔乙己》《一件小事》和开放许可竖屏短片《Biscuit》的完整制作剧本可以直接导入，下载的 TXT 附底本与署名。盐言故事可从原站打开公开试读。[原著书架与来源](reference-shelf.json) · [本机授权素材入库](research/授权素材入库.md)
 
@@ -109,6 +109,6 @@ npm start
 
 ![比赛版工作台全览，左侧为稿件，右侧为全稿结构与节奏](docs/demo/workbench.webp)
 
-工作台实拍使用项目原创样稿。界面封面摄影为 Martin Lopez，艺术参考按原出处署名。[封面原图](https://www.pexels.com/photo/man-holding-clapper-board-1117132/) · [摄影许可](https://www.pexels.com/license/) · [艺术参考图署名](study-media/look-credits.json)
+工作台实拍使用项目原创样稿。首页横幅为 Martin Lopez 的黑白摄影。资料页的虚化背景取自 *Biscuit by The Studio (thestudio.io), CC BY 4.0* 的时码画面。可用顶栏按钮暂停背景动效，系统选择减少动态时默认静止。艺术指导的八种方向均附摄影参考及署名。[封面原图](https://www.pexels.com/photo/man-holding-clapper-board-1117132/) · [Biscuit 作者与许可](https://www.thestudio.io/osvideo/) · [艺术参考图署名](study-media/look-credits.json)
 
 </details>

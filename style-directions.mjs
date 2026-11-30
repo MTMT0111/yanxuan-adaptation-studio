@@ -127,6 +127,72 @@ const directions = [
       [1, /青石板|门扇|柱子|影壁|祖训|雕花|丝绸/iu],
     ],
   },
+  {
+    id: 'noir-hard-light',
+    label: '黑白硬光',
+    reference: '《第三人》 · 卡罗尔·里德／罗伯特·克拉斯克',
+    benefit: '用一道清楚的明暗边界表现对峙。观众能从人物走进光里、退回暗处或留住手中的物件，看到谁改变了决定。',
+    opening: cue => `先以固定中景建立「${cue}」所在的空间，只保留一条可见的光线边界。`,
+    palette: ['#0B0C0D', '#313236', '#67686D', '#B3B3B3', '#F1F0ED'],
+    shots: [
+      '在争执开始前交代双方站位，让主动的人跨过一道侧光。动作发生后，再切留在暗处的人的反应。',
+      '采用单侧硬光，试拍时同步看黑白监视画面。道具需要辨认时补小块反光，让轮廓和手部动作分得开。',
+    ],
+    tradeoff: '黑白会丢失颜色作为线索的能力。若情节依赖红印、不同车票或其他色差，要用形状和位置补足信息。',
+    resources: [
+      { label: 'BFI ·《第三人》摄影与制作资料', url: 'https://www.bfi.org.uk/features/third-man-behind-scenes-carol-reed-angela-allen', kind: 'reference' },
+      tools.kdenlive, tools.blender, skills.board,
+    ],
+    cues: [
+      [6, /百叶窗|硬光|黑白胶片|条纹影子|venetian blinds|hard light/iu],
+      [4, /逼他签|逼她签|索要签名|擦掉签名|撤回承诺|递上辞职信|逼问|声明|对峙|ultimatum|interrogation/iu],
+      [3, /敲桌|按住纸|攥着纸|推开文件|撕碎合同|门脸只剩|带着影子/iu],
+    ],
+  },
+  {
+    id: 'warm-interior',
+    label: '室内暖光',
+    reference: '《花样年华》 · 王家卫／杜可风／李屏宾',
+    benefit: '用人物之间的距离和物件的摆放表现亲密关系。把一次递、收或避让留在同一镜里，观众能先看到关系变化。',
+    opening: cue => `让「${cue}」先出现在两人共享的空间里，然后拍清谁先靠近或把物件移到谁面前。`,
+    palette: ['#2A2020', '#733E3B', '#A36C49', '#CA9F68', '#E8D6B7'],
+    shots: [
+      '用同一中景记录两轮对话。第二轮只改变椅子、杯子或人物手的位置，让观众能指出关系变化。',
+      '让桌灯提供暖色主光，留一点窗边中性亮度分出人物。反打保持光源方向一致，留住接过物件前的停顿。',
+    ],
+    tradeoff: '暖光容易把所有动作读成和解。若一方在掩饰目的，保持可见的间距或回避视线，并用静音回看来核对。',
+    resources: [
+      { label: 'Criterion ·《花样年华》', url: 'https://www.criterion.com/films/198-in-the-mood-for-love', kind: 'reference' },
+      tools.blender, tools.kdenlive, skills.board,
+    ],
+    cues: [
+      [6, /餐桌对面|台灯亮着|关了顶灯|围桌|隔着餐桌|面对面坐下|across the dinner table|lamp-lit/iu],
+      [4, /分给他|分给她|递过茶杯|换座位|挪开椅子|让出座位|搬过凳子|把杯子推|两只杯子/iu],
+      [3, /同住|道歉|和好|隔桌|坐近一点|把手收回|替他夹菜|替她夹菜|未曾说出口/iu],
+    ],
+  },
+  {
+    id: 'sci-fi-geometry',
+    label: '近未来几何空间',
+    reference: '《2001太空漫游》 · 斯坦利·库布里克',
+    benefit: '用重复的空间和操作流程建立世界规则。一处门锁、指示灯或机器回复开始出错时，观众能看见规则被打破。',
+    opening: cue => `先用一个稳定的镜头交代「${cue}」怎样正常运转，再从同一轴线展示出现偏差的地方。`,
+    palette: ['#1D2227', '#64717B', '#A4B0B4', '#E1E6E5', '#A34741'],
+    shots: [
+      '用中心透视交代人物到目标设备的路径，在相同构图下重复一次操作，第二次让一个门、灯或回应发生变化。',
+      '用大面积漫射光交代几何空间，只给状态变化的位置留小块高饱和颜色。补拍手部和设备响应，核对动作顺序。',
+    ],
+    tradeoff: '空间奇观容易拉长铺垫。第二次操作要让规则改变或人物付出代价，竖屏画面里也要看清状态和动作。',
+    resources: [
+      { label: 'BFI ·《2001太空漫游》', url: 'https://www.bfi.org.uk/film/cefccdb2-b558-5623-9c17-72b4be7bd4c1/2001-a-space-odyssey', kind: 'reference' },
+      tools.blender, skills.motion,
+    ],
+    cues: [
+      [6, /气闸|休眠舱|太空舱|宇航服|空间站|合成人|机械臂|量子舱|airlock|space station|robotic arm/iu],
+      [4, /人工智能|终端报错|权限被收回|生物识别|协议失效|应答灯|舱门|故障指示灯|biometric|system failure/iu],
+      [3, /启动程序|校验失败|重复操作|状态灯|退出程序|接管系统|轨道站|倒计时|countdown/iu],
+    ],
+  },
 ];
 
 function inspect(direction, source) {

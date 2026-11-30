@@ -21,6 +21,9 @@ registerCopy({
   '悬疑冷光': 'Cool suspense lighting',
   '日常水彩手绘': 'Everyday watercolour',
   '古装空间调度': 'Period staging',
+  '黑白硬光': 'Hard-light monochrome',
+  '室内暖光': 'Warm interiors',
+  '近未来几何空间': 'Near-future geometry',
 });
 
 const dialog = document.querySelector('#direction-dialog');

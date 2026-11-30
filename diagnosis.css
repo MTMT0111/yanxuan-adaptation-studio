@@ -30,11 +30,13 @@ button:disabled { cursor: wait; opacity: .72; }
 .nav-link:hover, .nav-link.is-current { color: var(--ink); border-bottom-color: var(--accent); }
 .nav-link span { padding-left: 3px; }
 
-.cover-image { display: none; }
-.cover-content { padding-block: 32px 22px; border-bottom: 1px solid var(--line); }
-.cover-content p { margin-top: 8px; color: var(--subtle); font-size: 14px; line-height: 1.6; }
-.cover-content h1 { color: var(--ink); font-size: 30px; line-height: 1.2; font-weight: 680; }
-.workspace { display: grid; grid-template-columns: minmax(285px, 1fr) minmax(0, 1.58fr); gap: 32px; align-items: start; padding-block: 26px 43px; scroll-margin-top: 8px; }
+.cover-band { position: relative; display: grid; min-height: 118px; align-items: end; isolation: isolate; overflow: hidden; background: #171717; border-bottom: 1px solid var(--line); }
+.cover-image { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 49%; filter: grayscale(1); }
+.cover-band::before { content: ''; position: absolute; z-index: -1; inset: 0; background: rgb(0 0 0 / 56%); }
+.cover-content { padding-block: 23px; }
+.cover-content h1 { color: #fff; font-size: 34px; line-height: 1.2; font-weight: 680; }
+.cover-content p { margin-top: 6px; color: #fff; font-size: 13px; line-height: 1.6; }
+.workspace { display: grid; grid-template-columns: minmax(285px, .89fr) minmax(0, 1.61fr); gap: 24px; align-items: start; padding-block: 24px 43px; scroll-margin-top: 8px; }
 .case-library { padding-block: 11px 64px; scroll-margin-top: 8px; }
 .case-library h2 { font-size: 23px; }
 .panel { border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
@@ -202,8 +204,10 @@ canvas { display: block; width: 100%; height: 155px; margin-top: 7px; }
   .topbar nav { gap: 12px; }
   .nav-link { min-height: 53px; }
   .topbar-inner { min-height: 53px; }
-  .cover-content { padding-block: 22px 16px; }
-  .cover-content h1 { font-size: 23px; }
+  .cover-band { min-height: 92px; }
+  .cover-image { object-position: 62% 51%; }
+  .cover-content { padding-block: 14px; }
+  .cover-content h1 { font-size: 24px; }
   .workspace { display: flex; flex-direction: column; gap: 21px; padding-top: 16px; }
   .editor, .report { width: 100%; }
   .editor { position: static; }

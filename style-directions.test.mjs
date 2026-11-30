@@ -8,14 +8,17 @@ const examples = [
   ['suspense-cold', '监控里少了一段时间，抽屉上的指纹不对，走廊传来陌生号码的铃声。'],
   ['watercolor-daily', '晨光扫过厨房。外婆揭开锅盖，煮粥的蒸汽轻轻拂到脸上。'],
   ['period-blocking', '宫女捧着圣旨停在回廊。太子从屏风后出来，府门三声鼓响。'],
+  ['noir-hard-light', '百叶窗投下条纹。他按住纸，逼她签字。'],
+  ['warm-interior', '台灯亮着。她把杯子推过去，给他让出座位。'],
+  ['sci-fi-geometry', '她在空间站启动程序，舱门的故障指示灯亮起。'],
 ];
 
-test('the selected words lead to five distinct directions and anchored reasons', () => {
+test('the selected words lead to distinct directions and anchored reasons', () => {
   for (const [id, text] of examples) {
     const recommendations = suggestDirections(text);
     const [featured] = recommendations;
     assert.equal(featured.id, id);
-    assert.equal(recommendations.length, 5);
+    assert.equal(recommendations.length, examples.length);
     assert.ok(featured.matched.length > 1);
     for (const signal of featured.matched) {
       assert.ok(text.includes(signal));
@@ -30,7 +33,7 @@ test('ambiguous material gets a starting point and keeps all manual alternatives
     const recommendations = suggestDirections(passage);
     assert.equal(recommendations[0].id, 'urban-documentary');
     assert.match(recommendations[0].reason, /证据有限/u);
-    assert.equal(new Set(recommendations.map(({ id }) => id)).size, 5);
+    assert.equal(new Set(recommendations.map(({ id }) => id)).size, examples.length);
   }
 });
 
