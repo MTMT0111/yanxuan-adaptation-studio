@@ -6,6 +6,22 @@
 .desk-heading h1 { margin: 4px 0 0; font-size: 28px; }
 .desk-heading a,.library-nav a { font-size: 13px; color: var(--link); }
 .panel-empty { padding-block: 22px; }
+.project-toolbar,.project-save-actions,.project-dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.project-toolbar { margin-block: 3px 12px; }
+.project-toolbar label,.project-save-actions { font-size: 13px; }
+.project-toolbar select { width: min(21ch,100%); min-height: 34px; }
+.project-save-actions { margin-top: 10px; }
+.project-feedback:not(:empty) { margin-bottom: 12px; }
+.project-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.project-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.project-list strong { display: block; font-size: 15px; }
+.project-list .field-status { margin-top: 4px; }
+#project-dialog { width: min(440px, calc(100% - 30px)); padding: 20px; background: var(--surface); color: var(--ink); border: 1px solid var(--field-line); border-radius: var(--radius); }
+#project-dialog::backdrop { background: rgb(0 0 0 / 50%); }
+#project-dialog h2 { margin-bottom: 13px; font-size: 19px; }
+#project-dialog label { display: block; font-size: 13px; }
+#project-name { display: block; width: 100%; margin: 5px 0 8px; padding: 8px; color: var(--ink); background: var(--surface); border: 1px solid var(--field-line); }
+.project-dialog-actions { justify-content: flex-end; margin-top: 12px; }
 .coop-layout { display: grid; grid-template-columns: minmax(238px,.52fr) minmax(0,1.48fr); gap: 24px; align-items: start; }
 .coop-fields { min-width: 0; padding: 14px 16px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-alt); }
 .coop-fields fieldset { min-width: 0; padding: 14px 0; margin: 0; border: 0; border-top: 1px solid var(--line); }
@@ -78,7 +94,7 @@
   body:has(#cooperation:not([hidden])) { background: white; color: var(--ink); }
   body:has(#cooperation:not([hidden])) > :not(main),
   main:has(#cooperation:not([hidden])) > :not(#cooperation),
-  #cooperation .desk-heading,#cooperation .coop-fields,#cooperation .coop-toolbar,#cooperation .coop-foot,#cooperation .coop-delivery-meta { display: none !important; }
+  #cooperation .desk-heading,#cooperation .project-toolbar,#cooperation .project-feedback,#cooperation .coop-fields,#cooperation .coop-toolbar,#cooperation .coop-foot,#cooperation .coop-delivery-meta { display: none !important; }
   #cooperation .coop-desk { display: block !important; }
   #cooperation { page: coop-sheet; width: 100%; padding: 0; }
   #cooperation .coop-layout { display: block; }

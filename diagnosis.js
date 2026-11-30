@@ -2,7 +2,8 @@ import { createDirectionPanel } from './direction-panel.js';
 import { t } from './language.js';
 import { createCooperation } from './cooperation.js';
 import { createReviewTransfer } from './review-transfer.js';
-import { assessmentLabels } from './review-file.mjs';
+import { assessmentLabels, readReviewFile } from './review-file.mjs';
+import { setupProjects } from './project-library.js';
 import { createSceneDialog } from './scene-dialog.js';
 import { setupDevelopment } from './development.js';
 
@@ -62,7 +63,7 @@ const assessmentInvite = document.querySelector('#assessment-invite');
 const assessmentLocate = document.querySelector('#assessment-locate');
 const chapterPageSize = 24;
 const maxManuscriptLength = 300_000;
-const localAnalysisStatus = '本机分析，原文不存储。';
+const localAnalysisStatus = '本机分析，手动保存才入库。';
 const importHelp = '支持拖放 DOCX、TXT、MD、Fountain';
 const heatBinCount = 15;
 let sampleText = new Map();
@@ -75,10 +76,12 @@ let chapterIndex = 0;
 let chapterPage = 0;
 let directoryIndices = [];
 let activeSampleId = '';
+let projectSampleText = '';
+const isSample = () => story.value === projectSampleText || Boolean(activeSampleId) || [...sampleText.values()].some(sample => sample.text === story.value);
 const cooperation = createCooperation(() => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes }), syncReviewProtection);
 setupDevelopment(() => ({
   report: currentReport, text: story.value, title: manuscriptTitle.value.trim() || '未命名稿件',
-  sample: Boolean(activeSampleId) || [...sampleText.values()].some(sample => sample.text === story.value),
+  sample: isSample(),
   chapter: document.querySelector('#coop-chapter').selectedIndex,
   medium: document.querySelector('#coop-format').value,
 }));
@@ -95,6 +98,25 @@ const reviewTransfer = createReviewTransfer(
     cooperation.sync();
   },
 );
+const projects = setupProjects({
+  context: () => ({report:currentReport,text:story.value,title:manuscriptTitle.value.trim(),sample:isSample(),notes:chapterNotes}),
+  cooperation,
+  async prepare(record) {
+    const report = await fetchStoryReport(record.text);
+    const notes = record.notes ? await readReviewFile(JSON.stringify(record.notes),record.text,report.chapters) : new Map();
+    return () => {
+      cancelImport();
+      samples.value = activeSampleId = '';
+      story.value = record.text;
+      manuscriptTitle.value = record.title;
+      projectSampleText = record.sample ? record.text : '';
+      invalidateReport();
+      for (const [id,note] of notes) chapterNotes.set(id,note);
+      setImportStatus('ready', t('已从项目库打开稿件','Opened from Projects'));
+      renderReport(report);
+    };
+  },
+});
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -217,6 +239,7 @@ function invalidateReport() {
     reportEmpty.textContent = '导入稿件、选择样稿或粘贴正文，开始诊断。';
     setReportState('idle', '等待分析');
   }
+  projects.sourceChanged();
 }
 
 function sourceSpan(source) {
@@ -801,6 +824,7 @@ function renderReport(report) {
   document.getElementById('review-files').hidden = false;
   switchReviewView(false);
   cooperation.sync();
+  projects.update();
   document.querySelector('#report-cooperate').hidden = !chapters.length;
   document.dispatchEvent(new Event('development:report'));
 }
@@ -815,6 +839,15 @@ function showReportCaption(report) {
   document.querySelector('#calibration').textContent = t(
     '规则初筛 ' + modelVersion + ' · 分档尚未用播出表现校准。', 'Rule-based screen ' + modelVersion + ' · No release-performance calibration yet.');
   document.querySelector('#chapter-directory-count').textContent = formatValue(chapters.length) + t(' 段', ' chapters');
+}
+
+async function fetchStoryReport(text, signal) {
+  const response = await fetch('/api/story/analyze', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text}), signal,
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error?.message || '分析暂时无法完成。');
+  return data;
 }
 
 async function requestDiagnosis(navigate) {
@@ -834,14 +867,7 @@ async function requestDiagnosis(navigate) {
   reportEmpty.textContent = '正在分析原文…';
   setReportState('loading', '正在分析');
   try {
-    const response = await fetch('/api/story/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text }),
-      signal: request.signal,
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error?.message || '分析暂时无法完成。');
+    const data = await fetchStoryReport(text, request.signal);
     if (activeRequest !== request) return;
     renderReport(data);
     if (navigate && window.matchMedia('(max-width: 680px)').matches) {

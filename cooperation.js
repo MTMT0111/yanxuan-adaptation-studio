@@ -32,6 +32,14 @@ const prompts = {
   '甜宠': '观众能否仅凭两人的举动，说出关系在这场戏前后有什么变化？',
   '现实': '观众是否理解角色当下能做的选择，并相信这个选择在现实中成立？',
 };
+const savedFieldIds = ['author', 'buyer', 'team', 'stage'];
+const textWithin = (text, limit) => typeof text === 'string' && text.length <= limit;
+const inChapter = (range, entry) => entry && Number.isInteger(range?.start) && Number.isInteger(range?.end)
+  && range.start >= entry.start && range.end <= entry.end && range.start < range.end;
+async function hashManuscript(text) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
 
 export function createCooperation(getContext, onEdit) {
   let current;
@@ -233,6 +241,91 @@ export function createCooperation(getContext, onEdit) {
     $('content').hidden = false;
     render();
   }
+  async function snapshot() {
+    const {report, text} = getContext();
+    if (!report?.chapters?.length) return null;
+    if (current !== report || documentText !== text) sync();
+    const passage = choices[Number(value('quote'))];
+    const content = structuredClone({
+      version: 1, material, chapterId: chapter()?.id,
+      passage: passage ? {start: passage.start, end: passage.end} : null,
+      format: value('format'),
+      fields: Object.fromEntries(savedFieldIds.map(id => [id, value(id)])),
+      memos: Array.from(memos), replies: Array.from(replies),
+      sceneDrafts: Array.from(sceneDrafts), deliveries: Array.from(deliveries),
+    });
+    return {...content, manuscript: await hashManuscript(text)};
+  }
+  function validPayload(data, chapters, text) {
+    const byId = new Map(chapters.map(entry => [entry.id, entry]));
+    const stage = Array.from($('stage').options, option => option.value);
+    const dataFields = data.fields;
+    if (!dataFields || !['buyer','author'].includes(data.material) || !Object.hasOwn(plans, data.format)
+      || !byId.has(data.chapterId) || (data.passage !== null && !inChapter(data.passage, byId.get(data.chapterId)))
+      || !stage.includes(dataFields.stage) || !textWithin(dataFields.author, 80)
+      || !textWithin(dataFields.buyer, 100) || !textWithin(dataFields.team, 80)) return false;
+    function entries(items, valid) {
+      return Array.isArray(items) && items.every(item => Array.isArray(item) && item.length === 2 && valid(...item))
+        && new Set(items.map(([key]) => key)).size === items.length;
+    }
+    return entries(data.memos, (key, item) => byId.has(key) && textWithin(item?.editor, 600) && textWithin(item?.audience, 400))
+      && entries(data.replies, (key, item) => {
+        if (!item || typeof key !== 'string' || !['','pilot','revise','hold'].includes(item.decision)
+          || !textWithin(item.preserve, 280) || !textWithin(item.scope, 280)
+          || !textWithin(item.recipient, 100) || !textWithin(item.reference, 180)) return false;
+        try {
+          const [id, start, end, kind, author] = JSON.parse(key);
+          return key === JSON.stringify([id, start, end, kind, author])
+            && inChapter({start,end}, byId.get(id)) && Object.hasOwn(plans, kind) && textWithin(author, 80);
+        } catch { return false; }
+      })
+      && entries(data.sceneDrafts, (key, item) => inChapter(item?.source, byId.get(key))
+        && item.source.manuscriptSha256 === data.manuscript
+        && ['live','aigc'].every(kind => textWithin(item.draft?.[kind]?.test, 650)))
+      && entries(data.deliveries, (key, item) => textWithin(key, 3000) && key && text.includes(key)
+        && key === item?.source && textWithin(item.prompt, 10_000) && textWithin(item.modeLabel, 100));
+  }
+  async function restore(data) {
+    const {report, text} = getContext();
+    if (!report?.chapters?.length) return false;
+    if (data !== null) {
+      if (data?.version !== 1 || data.manuscript !== await hashManuscript(text)
+        || getContext().report !== report || getContext().text !== text
+        || !validPayload(data, report.chapters, text)) return false;
+    }
+    clear();
+    sync();
+    if (data === null) {
+      setMaterial('buyer');
+      onEdit();
+      return true;
+    }
+    for (const id of savedFieldIds) $(id).value = data.fields[id];
+    for (const [key,item] of data.memos) memos.set(key, item);
+    for (const [key,item] of data.replies) replies.set(key, item);
+    for (const [key,item] of data.sceneDrafts) sceneDrafts.set(key, item);
+    for (const [key,item] of data.deliveries) deliveries.set(key, item);
+    $('chapter').selectedIndex = report.chapters.findIndex(entry => entry.id === data.chapterId);
+    $('format').value = data.format;
+    prepareChoices();
+    if (data.passage) {
+      const {start,end} = data.passage;
+      let index = choices.findIndex(choice => choice.start === start && choice.end === end);
+      if (index < 0) {
+        index = choices.length;
+        const source = text.slice(start,end);
+        const label = t('已保存选段', 'Saved passage');
+        choices.push({label, start, end, text:source});
+        $('quote').add(new Option(label + ' · ' + excerpt(source, 24), index));
+      }
+      $('quote').selectedIndex = index;
+    }
+    $('rights').value = 'pending';
+    displayReply();
+    setMaterial(data.material);
+    onEdit();
+    return true;
+  }
   $('form').addEventListener('submit', e => e.preventDefault());
   $('form').addEventListener('input', e => {
     dirty = true;
@@ -287,6 +380,8 @@ export function createCooperation(getContext, onEdit) {
     const data = e.detail;
     if (!current || !data?.source || !documentText.includes(data.source)) return;
     deliveries.set(data.source, data);
+    dirty = true;
+    onEdit();
     render();
   });
   document.addEventListener('scene:attach', event => {
@@ -304,10 +399,11 @@ export function createCooperation(getContext, onEdit) {
     displayReply();
     dirty = true;
     onEdit();
-    recommendChapter(index);
+    openChapter(index, 'buyer');
   });
   document.addEventListener('desk:view', e => { if (e.detail === 'cooperation') sync(); });
   document.addEventListener('desk:language', () => { if (current) render(); });
-  return {sync, clear, recommendChapter: index => openChapter(index, 'buyer'),
-    inviteAuthor: index => openChapter(index, 'author'), isDirty: () => dirty};
+  return {sync, clear, snapshot, restore, recommendChapter: index => openChapter(index, 'buyer'),
+    inviteAuthor: index => openChapter(index, 'author'), isDirty: () => dirty,
+    markSaved() { dirty = false; onEdit(); }};
 }

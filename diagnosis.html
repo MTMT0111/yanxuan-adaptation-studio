@@ -28,6 +28,7 @@
         <a class="wordmark" href="#workbench">选片工作台</a>
         <nav aria-label="工作台导航">
           <a class="nav-link is-current" href="#workbench">稿件审阅</a>
+          <a class="nav-link" href="#projects">项目库</a>
           <a class="nav-link" href="#cooperation">采购提案</a>
           <a class="nav-link" href="#resources">资料与工具</a>
         </nav>
@@ -42,6 +43,45 @@
           <h1 id="cover-title">盐选改编潜力诊断器</h1>
           <p>从来稿中选一场戏，交给制片人决定是否试拍。</p>
         </div>
+      </section>
+
+      <section class="shell adaptation-reel" data-pane="workbench" aria-labelledby="adaptation-reel-title">
+        <div class="adaptation-reel-heading">
+          <h2 id="adaptation-reel-title">盐言故事 · 从原著到成片</h2>
+          <a href="#screen-studies">全部镜头对照 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowRight"></use></svg></a>
+        </div>
+        <ul class="adaptation-reel-track">
+          <li>
+            <a class="adaptation-reel-entry" href="#study-qianjinmou-rescue-reframed">
+              <img src="/study-media/qianjinmou-0006.webp" alt="" width="160" height="90">
+              <span class="adaptation-reel-copy">
+                <small>红果 · 第 1 集 00:06</small>
+                <strong>《锁金宫》<span aria-hidden="true"> → </span>《千金谋》</strong>
+                <span>原著转述与村头救人</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a class="adaptation-reel-entry" href="#study-scent-of-time-wedding">
+              <img src="/study-media/wash-0800.webp" alt="" width="160" height="90">
+              <span class="adaptation-reel-copy">
+                <small>优酷 · 第 1 集 08:00</small>
+                <strong>《洗铅华》<span aria-hidden="true"> → </span>《为有暗香来》</strong>
+                <span>首章试读与大婚日醒转</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a class="adaptation-reel-entry" href="#study-zhibi-visible-agency">
+              <img src="/study-media/zhibi-1532.webp" alt="" width="160" height="90">
+              <span class="adaptation-reel-copy">
+                <small>WeTV · 第 1 集 15:32</small>
+                <strong>《执笔者》<span aria-hidden="true"> → </span>《执笔》</strong>
+                <span>原作者访谈与正片取帧</span>
+              </span>
+            </a>
+          </li>
+        </ul>
       </section>
 
       <div class="shell workspace" id="workbench" data-pane="workbench">
@@ -72,7 +112,12 @@
               <span class="field-status count" id="story-count">0 / 300,000 字符</span>
             </div>
           </div>
-          <p class="field-status" id="story-status" role="status">本机分析，原文不存储。</p>
+        <p class="field-status" id="story-status" role="status">本机分析，手动保存才入库。</p>
+        <div class="project-save-actions">
+          <button type="button" class="review-export" data-project-action="new">存为项目</button>
+          <button type="button" class="review-export" data-project-action="save" hidden>保存项目</button>
+          <span class="field-status" data-project-status role="status"></span>
+        </div>
         </form>
         <aside class="evidence" id="evidence" aria-labelledby="evidence-title" hidden>
           <h3 id="evidence-title">原文定位</h3>
@@ -294,9 +339,22 @@
         <div id="audience-library"></div>
         <div id="works-index"></div>
       </section>
+      <section id="projects" data-pane="projects" class="shell desk-section" aria-labelledby="projects-heading" hidden>
+        <header class="desk-heading"><h1 id="projects-heading">项目库</h1><button type="button" class="import-action" data-project-action="new">存为项目</button></header>
+        <ul class="project-list" id="project-list"></ul>
+        <p class="field-status" data-project-status role="status"></p>
+      </section>
       <section id="prompt-studio" data-pane="prompt-studio" class="shell desk-section" aria-label="提示词修订" hidden></section>
       <section id="cooperation" data-pane="cooperation" class="shell desk-section" aria-labelledby="cooperation-title" hidden>
         <header class="desk-heading"><div><h1 id="cooperation-title">采购提案</h1></div><a href="#decisions">送审与试改记录</a><a href="#workbench">返回稿件审阅</a></header>
+        <div class="project-toolbar">
+          <label for="project-select">项目</label><select id="project-select"></select>
+          <label for="project-plan">方案</label><select id="project-plan"></select>
+          <button type="button" class="import-action" data-project-action="plan" hidden>新增方案</button>
+          <button type="button" class="import-action" data-project-action="save" hidden>保存项目</button>
+          <button type="button" class="import-action" data-project-action="new">存为项目</button>
+        </div>
+        <p class="field-status project-feedback" data-project-status role="status"></p>
         <p class="panel-empty" id="coop-empty">完成稿件诊断后，可根据章节准备邀请函和采购推荐稿。 <a href="#workbench">前往审阅</a></p>
         <div id="coop-content" data-material-view="buyer" data-mobile-edit="false" hidden>
           <div class="coop-toolbar">
@@ -372,6 +430,15 @@
     <script type="module" src="/audience-library.js"></script>
     <script type="module" src="/reference-shelf.js"></script>
 
+    <dialog id="project-dialog" aria-labelledby="project-dialog-title">
+      <form method="dialog">
+        <h2 id="project-dialog-title">存为项目</h2>
+        <label for="project-name">名称</label>
+        <input id="project-name" maxlength="100" required autocomplete="off">
+        <p id="project-dialog-status" class="field-status" role="status"></p>
+        <div class="project-dialog-actions"><button type="button" class="import-action" id="project-cancel">取消</button><button type="submit" class="primary">确认保存</button></div>
+      </form>
+    </dialog>
     <dialog id="scene-dialog" aria-labelledby="scene-heading">
       <header><div><small id="scene-chapter"></small><h2 id="scene-heading">单场试改剧本</h2></div><form method="dialog"><button class="import-action">返回审阅</button></form></header>
       <div class="scene-range"><label for="scene-choice">原文选段</label><select id="scene-choice"></select></div>

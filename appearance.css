@@ -8,28 +8,29 @@
 
 :root {
   color-scheme: light;
-  --paper: #fff;
+  --paper: #fcfbf7;
   --surface: #fff;
-  --surface-alt: #f6f6f6;
-  --ink: #171717;
-  --subtle: #626262;
-  --line: #dedede;
-  --field-line: #929292;
-  --accent-hover: #363636;
+  --surface-alt: #f5f4ed;
+  --ink: #17191a;
+  --subtle: #555b61;
+  --line: #dbd8ce;
+  --field-line: #898578;
+  --primary-hover: #ffcf8a;
   --inverse: #fff;
-  --chart-intensity: #737373;
-  --chart-line: #e7e7e7;
-  --chart-midline: #9b9b9b;
-  --heat-1: #bdbdbd;
-  --heat-2: #727272;
-  --heat-3: #292929;
+  --chart-intensity: #976022;
+  --chart-line: #e6e0d3;
+  --chart-midline: #979083;
+  --heat-1: #f7dbaf;
+  --heat-2: #ce995a;
+  --heat-3: #89501b;
   --panel: var(--surface);
   --border: var(--line);
   --muted: var(--subtle);
-  --accent: var(--ink);
-  --accent-soft: var(--surface-alt);
-  --link: var(--ink);
-  --primary: var(--ink);
+  --accent: #82501c;
+  --accent-soft: #f9ebd6;
+  --link: #176657;
+  --primary: #f6bb69;
+  --on-primary: #21170e;
   --blue: var(--link);
   --warning: var(--ink);
   --radius: 4px;
@@ -41,21 +42,23 @@
 @media screen {
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --paper: #202020;
-    --surface: #262626;
-    --surface-alt: #2e2e2e;
-    --ink: #f5f5f5;
-    --subtle: #aaa;
-    --line: #474747;
-    --field-line: #717171;
-    --accent-hover: #d8d8d8;
-    --inverse: #121212;
-    --chart-intensity: #a5a5a5;
-    --chart-line: #303030;
-    --chart-midline: #747474;
-    --heat-1: #525252;
-    --heat-2: #939393;
-    --heat-3: #e1e1e1;
+    --paper: #090b0e;
+    --surface: #14171c;
+    --surface-alt: #1b2026;
+    --ink: #f9f5ed;
+    --subtle: #b9c2c9;
+    --line: #3b434b;
+    --field-line: #697884;
+    --inverse: #0b0c0e;
+    --accent: #f9c575;
+    --accent-soft: #2e241a;
+    --link: #91e6ce;
+    --chart-intensity: #ffc174;
+    --chart-line: #333940;
+    --chart-midline: #646f79;
+    --heat-1: #61482d;
+    --heat-2: #ad7b44;
+    --heat-3: #fac87e;
   }
 
   body { isolation: isolate; }
@@ -66,11 +69,11 @@
     inset: -8vmax;
     pointer-events: none;
     background: var(--ambient-image, url('/cover.webp')) center / cover no-repeat;
-    filter: grayscale(1) blur(26px);
-    opacity: .17;
+    filter: saturate(.9) blur(26px);
+    opacity: .09;
     animation: ambient-drift 42s ease-in-out infinite alternate paused;
   }
-  :root[data-theme="dark"] body::before { opacity: .19; }
+  :root[data-theme="dark"] body::before { opacity: .15; }
   :root[data-ambient-motion="on"] body::before { animation-play-state: running; }
   body:has(:is(#case-library,#reference-shelf,#resources):not([hidden])) {
     --ambient-image: url('/study-media/biscuit-0041.webp');
@@ -84,7 +87,7 @@
 .topbar-inner { justify-content: flex-start; flex-wrap: nowrap; gap: 20px; }
 .topbar-inner > nav { margin-inline-start: auto; }
 .topbar-inner :is(.wordmark,.product-name) { padding-left: 15px; }
-.topbar-inner :is(.wordmark,.product-name)::before { inset: .2em auto .2em 0; width: 7px; border-width: 0 1px; border-color: var(--ink); }
+.topbar-inner :is(.wordmark,.product-name)::before { inset: .2em auto .2em 0; width: 7px; border-width: 0 1px; border-color: var(--accent); }
 .desk-preferences { display: inline-flex; align-items: center; gap: 4px; }
 .desk-preferences :is(#appearance,#language,#ambient-motion) {
   flex: none;
@@ -118,15 +121,15 @@
 :where(button, a, input, select, summary, textarea):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 :is(button,input,select,textarea):disabled { cursor: default; }
 :is(.primary,.submit,.screen-mode,.coop-actions #coop-print,#coop-show-preview) {
-  background: var(--ink);
-  color: var(--inverse);
-  border: 1px solid var(--ink);
+  background: var(--primary);
+  color: var(--on-primary);
+  border: 1px solid var(--primary);
   border-radius: var(--radius);
   font-weight: 590;
 }
 :is(.primary,.submit,.screen-mode,.coop-actions #coop-print,#coop-show-preview):hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
 }
 :is(.import-action,.review-export,.chapter-pager button,.direction-icon-button,.coop-toolbar button:not(#coop-print),.coop-foot button,.shelf-actions button,.dev-section button,#daily-more,.samples button,.quota button,#prompt-studio button:not(.primary)) {
   min-height: 34px;
@@ -158,7 +161,7 @@
 }
 :is(.view-tabs,.coop-tabs) button[aria-pressed='true']:not(#coop-print) {
   background: transparent;
-  border-bottom-color: var(--ink);
+  border-bottom-color: var(--accent);
   color: var(--ink);
   font-weight: 650;
 }
