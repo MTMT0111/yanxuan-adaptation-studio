@@ -141,7 +141,7 @@ export function createDirectionPanel(onAdopt) {
   }
 
   adoptButton.addEventListener('click', () => {
-    onAdopt(context.chapterId, selected);
+    onAdopt(context.chapterId, { ...selected, sourceStart: context.sourceStart, sourceEnd: context.sourceEnd });
     context.adopted = selected;
     refreshAdoption();
     removeButton.focus({ preventScroll: true });

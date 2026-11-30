@@ -1,5 +1,6 @@
 import { createDirectionPanel } from './direction-panel.js';
 import { createCooperation } from './cooperation.js';
+import { createReviewTransfer } from './review-transfer.js';
 
 const samples = document.querySelector('#samples');
 const sampleStatus = document.querySelector('#sample-status');
@@ -64,6 +65,18 @@ let chapterPage = 0;
 let directoryIndices = [];
 let activeSampleId = '';
 const cooperation = createCooperation(() => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes }), syncReviewProtection);
+const reviewTransfer = createReviewTransfer(
+  () => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes }),
+  records => {
+    for (const [id, note] of records) chapterNotes.set(id, note);
+    syncReviewProtection();
+    showSavedDirection('direction-overview-saved', null);
+    filterChapterDirectory();
+    selectChapter(chapterIndex);
+    showChapterProgress();
+    cooperation.sync();
+  },
+);
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -87,6 +100,7 @@ function warnBeforeLeaving(event) {
 
 function syncReviewProtection() {
   const hasNotes = chapterNotes.size > 0 || cooperation.isDirty();
+  reviewTransfer.update(chapterNotes.size);
   story.readOnly = hasNotes;
   editReviewedStory.hidden = !hasNotes;
   if (hasNotes) {
@@ -103,6 +117,7 @@ function confirmReviewReset(action) {
 }
 
 function invalidateReport() {
+  reviewTransfer.reset();
   cooperation.clear();
   document.querySelector('#report-cooperate').hidden = true;
   activeRequest?.abort();
@@ -183,8 +198,8 @@ function updateDirectionSelection() {
   directionSelection.disabled = !story.value.slice(story.selectionStart, story.selectionEnd).trim();
 }
 
-function openDirection(origin, { text, label, chapterId = null }) {
-  directionPanel.open({ origin, text, label, chapterId, adopted: chapterNotes.get(chapterId)?.direction });
+function openDirection(origin, { text, label, start = 0, chapterId = null }) {
+  directionPanel.open({ origin, text, label, chapterId, sourceStart: start, sourceEnd: start + text.length, adopted: chapterNotes.get(chapterId)?.direction });
 }
 
 function showSavedDirection(nodeId, chapterId) {
@@ -277,7 +292,7 @@ function renderFindings(listId, emptyId, entries, directionContext = null) {
         button.type = 'button';
         button.className = 'direction-trigger';
         button.addEventListener('click', () => openDirection(button, {
-          text: story.value.slice(span.start, span.end), chapterId: directionContext.id,
+          text: story.value.slice(span.start, span.end), start: span.start, chapterId: directionContext.id,
           label: `${directionContext.title} · ${entry.label || entry.title}`,
         }));
         actions.append(button);
@@ -672,6 +687,7 @@ function renderReport(report) {
   reviewExport.hidden = false;
   syncReviewProtection();
   setReportState('success', '分析完成');
+  document.getElementById('review-files').hidden = false;
   switchReviewView(false);
   cooperation.sync();
   document.querySelector('#report-cooperate').hidden = !chapters.length;
@@ -837,7 +853,7 @@ directionSelection.addEventListener('click', () => {
   const end = story.selectionEnd;
   const chapter = currentReport?.chapters.find(part => start >= part.start && end <= part.end);
   openDirection(directionSelection, {
-    text: story.value.slice(start, end), label: chapter ? `${chapter.title} · 原文选段` : '原文选段',
+    text: story.value.slice(start, end), start, label: chapter ? `${chapter.title} · 原文选段` : '原文选段',
     chapterId: chapter?.id,
   });
 });
@@ -850,7 +866,7 @@ directionChapter.addEventListener('click', () => {
   const chapter = currentReport?.chapters[chapterIndex];
   if (!chapter) return;
   openDirection(directionChapter, {
-    text: story.value.slice(chapter.start, chapter.end), chapterId: chapter.id, label: chapter.title,
+    text: story.value.slice(chapter.start, chapter.end), start: chapter.start, chapterId: chapter.id, label: chapter.title,
   });
 });
 
