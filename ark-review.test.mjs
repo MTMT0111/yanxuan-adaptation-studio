@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reviewPromptWithArk } from './ark-review.mjs';
+import { reviewPromptWithArk, reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus } from './ark-review.mjs';
 
 const input = { source: '她把票根放在桌上。', prompt: '两人面对面坐着。', mode: 'live' };
 const options = { apiKey: 'test-only-server-secret', model: 'configured-endpoint' };
@@ -62,4 +62,48 @@ test('keeps deadline while waiting for the response body', async t => {
     },
   });
   await assert.rejects(reviewPromptWithArk(input, { ...options, fetchImpl }), { code: 'ARK_TIMEOUT', status: 504 });
+});
+
+test('DeepSeek uses its own server key and model, and exposes only public configuration', async () => {
+  const settings = reviewProviderSettings({ DEEPSEEK_API_KEY: 'test-only-deepseek' });
+  assert.equal(settings.deepseek.model, 'deepseek-flash');
+  assert.equal(reviewProviderStatus('ark', settings.ark).configured, false);
+  const view = reviewProviderStatus('deepseek', settings.deepseek);
+  assert.equal(view.configured, true);
+  assert(!JSON.stringify(view).includes(settings.deepseek.apiKey));
+  for (const model of ['deepseek-flash', 'deepseek-v4-pro']) {
+    const result = await reviewPromptWithModel('deepseek', input, { ...settings.deepseek, model, fetchImpl: async (url, init) => {
+      assert.equal(url, 'https://api.deepseek.com/chat/completions');
+      assert.equal(init.headers.Authorization, 'Bearer test-only-deepseek');
+      assert.equal(init.redirect, 'error');
+      const request = JSON.parse(init.body);
+      assert.equal(request.model, model);
+      assert.deepEqual(request.thinking, { type: 'disabled' });
+      assert.deepEqual(JSON.parse(request.messages[1].content), { ...input, mode: '真人短剧拍摄', goal: '' });
+      return responseWith(JSON.stringify(revision));
+    } });
+    assert.deepEqual(result, { ...revision, provider: 'DeepSeek' });
+  }
+});
+
+test('unknown services, unconfigured keys, model overrides and unsupported ids never send manuscript data', async () => {
+  const fetchImpl = () => assert.fail('unexpected request');
+  assert.throws(() => reviewProviderStatus('__proto__', {}), { code: 'UNKNOWN_MODEL_PROVIDER' });
+  assert.equal(reviewProviderStatus('deepseek', { apiKey:'test', model: 'other' }).configured, false);
+  for (const settings of [{ apiKey: 'test', model: 'other' }, { apiKey: '', model: 'deepseek-flash' }]) {
+    await assert.rejects(reviewPromptWithModel('deepseek', input, { ...settings, fetchImpl }), { code: 'DEEPSEEK_NOT_CONFIGURED' });
+  }
+  await assert.rejects(reviewPromptWithModel('deepseek', { ...input, model: 'deepseek-v4-pro' },
+    { apiKey: 'test', model: 'deepseek-flash', fetchImpl }), { code: 'DEEPSEEK_INVALID_INPUT' });
+});
+
+test('DeepSeek distinguishes blocked quota, authorization, truncated and blank JSON output', async () => {
+  const settings = { ...options, model: 'deepseek-flash' };
+  for (const status of [402, 429, 401]) {
+    await assert.rejects(reviewPromptWithModel('deepseek', input, { ...settings, fetchImpl: async () => new Response('', { status }) }),
+      { code: status === 401 ? 'DEEPSEEK_ACCESS_DENIED' : 'DEEPSEEK_LIMITED' });
+  }
+  for (const response of [responseWith('    '), responseWith(JSON.stringify(revision), 'length')]) {
+    await assert.rejects(reviewPromptWithModel('deepseek', input, { ...settings, fetchImpl: async () => response }), { code: 'DEEPSEEK_INVALID_RESULT' });
+  }
 });

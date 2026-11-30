@@ -26,12 +26,13 @@ function mount() {
           <button type="button" id="prompt-round">用作下一稿</button></div></section>
     </div>
     <details class="prompt-checks" open><summary>本地规则复核与修订记录</summary><div id="prompt-check-grid"></div><ul id="prompt-changes"></ul></details>
-    <details class="prompt-provider"><summary>方舟文本模型复核</summary>
-      <div><p id="prompt-provider-status" role="status">正在读取连接状态。</p>
-      <button type="button" id="prompt-provider-run" disabled>发送至方舟复核</button></div>
-      <section id="prompt-proposal" hidden><label for="prompt-proposed">方舟建议稿</label>
+    <details class="prompt-provider"><summary>模型复核</summary>
+      <div><label for="prompt-provider">复核服务</label><select id="prompt-provider" disabled></select>
+      <button type="button" id="prompt-provider-run" disabled>发送选段</button></div>
+      <p id="prompt-provider-status" role="status">正在读取服务端配置。</p>
+      <section id="prompt-proposal" hidden><label for="prompt-proposed" id="prompt-proposal-label">模型建议稿</label>
       <textarea id="prompt-proposed" readonly rows="4"></textarea><ul id="prompt-model-notes"></ul>
-      <button id="prompt-adopt-model" type="button">采用方舟建议稿</button></section></details>
+      <button id="prompt-adopt-model" type="button">采用建议稿</button></section></details>
     <div class="prompt-handoff"><a href="https://jimeng.jianying.com/ai-tool/home" target="_blank" rel="noopener noreferrer">前往即梦试做 ↗</a>
       <a href="https://hongguoduanju.com/" target="_blank" rel="noopener noreferrer">红果播出案例 ↗</a>
       <details><summary>方舟视频 API 请求体</summary><div><label for="prompt-model">已开通的模型或接入点 ID</label>
@@ -54,12 +55,13 @@ function mount() {
   let dirty = false;
   let editedOutput = false;
   let snapshot;
-  let providerAvailable = false;
+  let providers = [];
+  const selectedProvider = () => providers.find(item => item.id === ui('provider').value);
   let pendingReview = false;
   let proposal;
   const values = () => ({ draft: before.value, source: source.value, mode, goal: goal.value });
   const current = () => snapshot === JSON.stringify(values());
-  const revisionState = () => JSON.stringify([values(), after.value]);
+  const revisionState = () => JSON.stringify([values(), after.value, ui('provider').value]);
 
   function repaint() {
     const ready = Boolean(after.value.trim()) && current();
@@ -88,8 +90,9 @@ function mount() {
       ui('proposed').value = '';
     }
     const outgoing = ready ? after.value : before.value;
-    ui('provider-run').disabled = !providerAvailable || pendingReview || !source.value.trim() || !outgoing.trim() || outgoing.length > 10000;
-    ui('provider-run').textContent = pendingReview ? '等待方舟回复…' : '发送选段与' + (ready ? '定稿' : '初稿') + '至方舟';
+    const provider = selectedProvider();
+    ui('provider-run').disabled = !provider?.configured || pendingReview || !source.value.trim() || !outgoing.trim() || outgoing.length > 10000;
+    ui('provider-run').textContent = pendingReview ? '等待回复…' : provider ? '发送至' + provider.label : '发送选段';
   }
   function setHistory(changes) {
     ui('changes').replaceChildren(...changes.map(change => {
@@ -200,27 +203,37 @@ function mount() {
   });
   after.addEventListener('input', () => { editedOutput = dirty = true; repaint(); status('定稿已手动编辑。'); });
   ui('revise').addEventListener('click', () => revise(true));
-  async function checkProvider() {
-    try {
-      const response = await fetch('/api/prompt/provider');
-      const data = response.ok ? await response.json() : {};
-      providerAvailable = data.configured === true;
-    } catch { providerAvailable = false; }
-    ui('provider-status').textContent = providerAvailable
-      ? '点击发送后，火山方舟将收到当前选段、镜头目的、制作形式及提示词。'
-      : '未连接。服务端配置 ARK_API_KEY 与 ARK_TEXT_MODEL 后可使用模型复核。';
+  function showProvider() {
+    const provider = selectedProvider();
+    ui('provider-status').textContent = !provider ? '无法读取复核服务状态。'
+      : provider.configured ? '已配置。发送内容为当前选段、镜头目的、制作形式和提示词。' : provider.hint;
     repaint();
   }
+  ui('provider').addEventListener('change', () => { status(''); showProvider(); });
+  async function checkProvider() {
+    try {
+      const response = await fetch('/api/prompt/providers');
+      if (response.ok) {
+        providers = (await response.json()).providers;
+        for (const item of providers) ui('provider').add(new Option([item.label, item.model, !item.configured && '未配置'].filter(Boolean).join(' · '), item.id));
+        ui('provider').disabled = false;
+        ui('provider').value = (providers.find(item => item.configured) ?? providers[0]).id;
+      }
+    } catch { providers = []; }
+    showProvider();
+  }
   ui('provider-run').addEventListener('click', async () => {
-    if (!providerAvailable || pendingReview) return;
+    const provider = selectedProvider();
+    if (!provider?.configured || pendingReview) return;
     const state = revisionState();
     const payload = { source: source.value, prompt: current() && after.value.trim() ? after.value : before.value, mode, goal: goal.value };
     proposal = undefined;
     ui('proposal').hidden = true;
     pendingReview = true;
+    ui('provider').disabled = true;
     repaint();
     try {
-      const response = await fetch('/api/prompt/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const response = await fetch('/api/prompt/review?provider=' + encodeURIComponent(provider.id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await response.json();
       if (!response.ok || typeof data.revision !== 'string' || !data.revision.trim()) throw new Error(data?.error?.message || '模型复核暂未返回可用建议。');
       if (state !== revisionState()) { status('稿件已更改，旧版模型结果已忽略。'); return; }
@@ -232,21 +245,23 @@ function mount() {
         return li;
       }));
       ui('proposal').hidden = false;
-      status('方舟建议稿已返回，可对照并选择采用。');
-    } catch (error) { status(error.message); }
-    finally { pendingReview = false; repaint(); }
+      ui('proposal-label').textContent = provider.label + '建议稿';
+      ui('provider-status').textContent = provider.label + '已返回建议稿。';
+    } catch (error) { ui('provider-status').textContent = error.message; }
+    finally { pendingReview = false; ui('provider').disabled = false; repaint(); }
   });
   ui('adopt-model').addEventListener('click', () => {
     if (!proposal || proposal.state !== revisionState()) return;
     after.value = proposal.text;
     snapshot = JSON.stringify(values());
-    setHistory(proposal.notes.map(note => ({ label: '方舟复核', text: note })));
+    const provider = selectedProvider();
+    setHistory(proposal.notes.map(note => ({ label: provider.label + '复核', text: note })));
     editedOutput = dirty = true;
     proposal = undefined;
     ui('proposal').hidden = true;
     ui('proposed').value = '';
     repaint();
-    status('已采用方舟建议稿，可继续编辑或导出。');
+    status('已采用' + provider.label + '建议稿，可继续编辑或导出。');
   });
   ui('round').addEventListener('click', () => {
     before.value = after.value;

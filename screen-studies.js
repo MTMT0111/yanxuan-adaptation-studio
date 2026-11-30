@@ -267,7 +267,6 @@ async function load() {
     const studies = await response.json();
     if (!studies.length) throw new Error('empty');
     display(studies);
-    if (location.hash === '#screen-studies') mount.scrollIntoView();
   } catch {
     const retry = control('重新加载', 'screen-mode', load);
     mount.replaceChildren(node('p', '', '镜头资料暂未载入。'), retry);

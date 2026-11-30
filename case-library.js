@@ -92,12 +92,10 @@ async function loadLibrary() {
   category.addEventListener('change', filter);
   window.addEventListener('hashchange', revealLinkedCase);
   const indexHeading = element('h3', '作品索引', 'study-index-heading');
-  indexHeading.id = 'works-index';
-  library.append(indexHeading, controls, group);
-  if (location.hash === '#works-index') indexHeading.scrollIntoView();
+  document.getElementById('works-index').append(indexHeading, controls, group);
   library.dispatchEvent(new Event('case-index-ready'));
   filter();
   revealLinkedCase();
 }
 
-if (library) loadLibrary().catch(() => library.append(element('p', '案例资料暂时无法读取，请刷新后再试。')));
+if (library) loadLibrary().catch(() => document.getElementById('works-index').append(element('p', '作品索引暂时无法读取，请刷新后再试。')));

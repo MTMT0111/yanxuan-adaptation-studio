@@ -26,7 +26,7 @@ const prompts = {
 export function createCooperation(getContext, onEdit) {
   let current;
   let documentText;
-  let material = 'author';
+  let material = 'buyer';
   let lines = [];
   let choices = [];
   const deliveries = new Map();
@@ -153,12 +153,24 @@ export function createCooperation(getContext, onEdit) {
     }
     render();
   });
-  for (const button of document.querySelectorAll('[data-material]')) {
-    button.onclick = () => {
-      material = button.dataset.material;
-      for (const b of document.querySelectorAll('[data-material]')) b.setAttribute('aria-pressed', String(b === button));
-      render();
-    };
+  const materialButtons = document.querySelectorAll('[data-material]');
+  function setMaterial(type) {
+    material = type;
+    for (const button of materialButtons) button.setAttribute('aria-pressed', String(button.dataset.material === type));
+    render();
+  }
+  for (const button of materialButtons) button.onclick = () => setMaterial(button.dataset.material);
+  function recommendChapter(index) {
+    sync();
+    if (!current?.chapters[index]) return;
+    if ($('chapter').selectedIndex !== index) {
+      $('chapter').selectedIndex = index;
+      $('rights').value = 'pending';
+      prepareChoices();
+    }
+    setMaterial('buyer');
+    editOnMobile(false);
+    location.hash = 'cooperation';
   }
   $('export').onclick = () => {
     if (!chapter()) return;
@@ -184,5 +196,5 @@ export function createCooperation(getContext, onEdit) {
     render();
   });
   document.addEventListener('desk:view', e => { if (e.detail === 'cooperation') sync(); });
-  return {sync, clear, isDirty: () => dirty};
+  return {sync, clear, recommendChapter, isDirty: () => dirty};
 }

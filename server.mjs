@@ -4,11 +4,17 @@ import { analyzeManuscript, ManuscriptStructureError } from './manuscript.mjs';
 import { samples } from './samples.mjs';
 import { AgentError, queryZhihu } from './zhihu-context.mjs';
 import { queryQuota } from './quota.mjs';
-import { reviewPromptWithArk } from './ark-review.mjs';
+import { reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus } from './ark-review.mjs';
 
 const staticFiles = new Map([
   ['/', ['diagnosis.html', 'text/html; charset=utf-8']],
   ['/diagnosis.css', ['diagnosis.css', 'text/css; charset=utf-8']],
+  ['/workspace.css', ['workspace.css', 'text/css; charset=utf-8']],
+  ['/reference-shelf.css', ['reference-shelf.css', 'text/css; charset=utf-8']],
+  ['/reference-shelf.js', ['reference-shelf.js', 'text/javascript; charset=utf-8']],
+  ['/reference-shelf.json', ['reference-shelf.json', 'application/json; charset=utf-8']],
+  ['/reference-texts/kong-yiji.txt', ['reference-texts/kong-yiji.txt', 'text/plain; charset=utf-8']],
+  ['/reference-texts/a-small-incident.txt', ['reference-texts/a-small-incident.txt', 'text/plain; charset=utf-8']],
   ['/diagnosis.js', ['diagnosis.js', 'text/javascript; charset=utf-8']],
   ['/review-transfer.js', ['review-transfer.js', 'text/javascript; charset=utf-8']],
   ['/review-file.mjs', ['review-file.mjs', 'text/javascript; charset=utf-8']],
@@ -107,7 +113,7 @@ async function readStory(request) {
 const port = Number(process.env.STORY_DIAGNOSIS_PORT || 4175);
 const host = `127.0.0.1:${port}`;
 const secret = process.env.ZHIHU_ACCESS_SECRET?.trim();
-const ark = { apiKey: process.env.ARK_API_KEY?.trim(), model: process.env.ARK_TEXT_MODEL?.trim() };
+const reviewSettings = reviewProviderSettings(process.env);
 
 const server = createServer(async (request, response) => {
   response.setHeader('X-Content-Type-Options', 'nosniff');
@@ -118,7 +124,7 @@ const server = createServer(async (request, response) => {
   }
 
   try {
-    const pathname = new URL(request.url, `http://${host}`).pathname;
+    const { pathname, searchParams } = new URL(request.url, `http://${host}`);
     if (request.method === 'GET' && pathname === '/api/story/samples') {
       sendJson(response, 200, { samples });
       return;
@@ -133,12 +139,19 @@ const server = createServer(async (request, response) => {
       return;
     }
     if (request.method === 'GET' && pathname === '/api/prompt/provider') {
-      sendJson(response, 200, { configured: Boolean(ark.apiKey && ark.model), provider: '火山方舟' });
+      const ark = reviewProviderStatus('ark', reviewSettings.ark);
+      sendJson(response, 200, { configured: ark.configured, provider: ark.label });
+      return;
+    }
+    if (request.method === 'GET' && pathname === '/api/prompt/providers') {
+      const providers = Object.entries(reviewSettings).map(([id, settings]) => reviewProviderStatus(id, settings));
+      sendJson(response, 200, { providers });
       return;
     }
     if (request.method === 'POST' && pathname === '/api/prompt/review') {
       const body = await readJson(request, 85_000, '选段和提示词超过单次复核上限。');
-      sendJson(response, 200, await reviewPromptWithArk(body, ark));
+      const id = searchParams.get('provider') ?? 'ark';
+      sendJson(response, 200, await reviewPromptWithModel(id, body, Object.hasOwn(reviewSettings, id) ? reviewSettings[id] : {}));
       return;
     }
     if (request.method === 'GET' && pathname === '/api/zhihu/quota') {

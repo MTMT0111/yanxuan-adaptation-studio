@@ -118,6 +118,7 @@ function confirmReviewReset(action) {
 
 function invalidateReport() {
   reviewTransfer.reset();
+  document.getElementById('structure-details').open = false;
   cooperation.clear();
   document.querySelector('#report-cooperate').hidden = true;
   activeRequest?.abort();
@@ -684,6 +685,32 @@ function renderReport(report) {
   updateDocumentTitle();
   showSavedDirection('direction-overview-saved', null);
   reviewTools.hidden = false;
+  const picks = document.getElementById('scene-picks');
+  picks.replaceChildren();
+  for (const [index, chapter] of chapters.slice(0, 3).entries()) {
+    const button = element('button', '');
+    button.type = 'button';
+    const clue = chapter.plot?.find(item => Number.isInteger(item.start) && item.end > item.start);
+    const label = element('strong', chapter.title);
+    const sample = clue && story.value.slice(clue.start, clue.end).trim();
+    const description = element('small', sample || (chapter.characterCount + ' 字符'));
+    const arrow = element('span', '›');
+    arrow.setAttribute('aria-hidden', 'true');
+    button.append(label, description, arrow);
+    button.onclick = () => {
+      chapterIndex = index;
+      switchReviewView(true);
+      chapterTitle.focus();
+    };
+    picks.append(button);
+  }
+  if (chapters.length > 3) {
+    const all = element('button', '查看全部 ' + chapters.length + ' 章');
+    all.type = 'button';
+    all.className = 'all-chapters';
+    all.onclick = () => { switchReviewView(true); chapterSearch.focus(); };
+    picks.append(all);
+  }
   reviewExport.hidden = false;
   syncReviewProtection();
   setReportState('success', '分析完成');
@@ -828,6 +855,24 @@ editor.addEventListener('drop', event => {
 form.addEventListener('submit', event => {
   event.preventDefault();
   requestDiagnosis(true);
+});
+
+document.getElementById('structure-details').addEventListener('toggle', event => {
+  if (event.target.open) drawChart();
+});
+document.getElementById('chapter-propose').onclick = () => cooperation.recommendChapter(chapterIndex);
+document.addEventListener('reference:open', event => {
+  const {title, text} = event.detail || {};
+  if (typeof title !== 'string' || typeof text !== 'string' || text.trim().length < 100 || text.length > maxManuscriptLength) return;
+  if (!confirmReviewReset('从书架打开新稿')) return;
+  cancelImport();
+  samples.value = activeSampleId = '';
+  story.value = text;
+  manuscriptTitle.value = title.slice(0, 160);
+  invalidateReport();
+  setImportStatus('ready', '已从原著书架导入');
+  location.hash = 'workbench';
+  requestDiagnosis(false);
 });
 
 overviewView.addEventListener('click', () => switchReviewView(false));

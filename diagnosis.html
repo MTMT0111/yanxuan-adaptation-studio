@@ -12,20 +12,19 @@
     <link rel="stylesheet" href="/service-desk.css">
     <link rel="stylesheet" href="/prompt-studio.css">
     <link rel="stylesheet" href="/audience-library.css">
+    <link rel="stylesheet" href="/workspace.css">
+    <link rel="stylesheet" href="/reference-shelf.css">
     <script type="module" src="/service-desk.js"></script>
     <script type="module" src="/diagnosis.js"></script>
   </head>
   <body>
     <header class="topbar">
       <div class="shell topbar-inner">
-        <a class="wordmark" href="/">选片工作台</a>
+        <a class="wordmark" href="#workbench">选片工作台</a>
         <nav aria-label="工作台导航">
           <a class="nav-link is-current" href="#workbench">稿件审阅</a>
-          <a class="nav-link" href="#prompt-studio">提示词修订</a>
-          <a class="nav-link" href="#case-library">案例研究</a>
-          <a class="nav-link" href="#cooperation">合作提案</a>
-          <a class="nav-link" href="#craft-skills">制作方法</a>
-          <a class="nav-link" href="/agent" target="_blank" rel="noopener noreferrer" aria-label="题材资料（新标签页）">题材资料 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowUpRight"></use></svg></a>
+          <a class="nav-link" href="#cooperation">采购提案</a>
+          <a class="nav-link" href="#resources">资料与工具</a>
         </nav>
       </div>
     </header>
@@ -34,7 +33,7 @@
       <section class="cover-band" data-pane="workbench" aria-labelledby="cover-title">
         <img src="/cover.webp" class="cover-image" alt="" fetchpriority="high">
         <div class="shell cover-content">
-          <p>短剧改编初筛</p>
+          <p>短剧开发 · 编辑工作台</p>
           <h1 id="cover-title">盐选改编潜力诊断器</h1>
         </div>
       </section>
@@ -42,7 +41,7 @@
       <div class="shell workspace" id="workbench" data-pane="workbench">
       <section class="editor panel" id="manuscript-editor" aria-labelledby="editor-title">
         <div class="panel-header editor-header">
-          <h2 id="editor-title">稿件</h2>
+          <h2 id="editor-title">原稿</h2>
           <label class="sample-label" for="samples">原创样稿</label>
           <select id="samples" aria-describedby="sample-status">
             <option value="">选择样稿</option>
@@ -78,21 +77,20 @@
 
       <section class="report" id="report" aria-labelledby="report-title">
         <div class="report-header">
-          <h2 id="report-title" tabindex="-1">诊断报告</h2>
+          <h2 id="report-title" tabindex="-1">改编初评</h2>
           <div class="report-actions">
             <span class="report-state" id="report-state" role="status">等待分析</span>
-            <a class="report-research" href="/agent" id="report-research" target="_blank" rel="noopener noreferrer" aria-label="查同题材资料（新标签页）" hidden>查同题材资料 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowUpRight"></use></svg></a>
-            <a class="report-research" href="#cooperation" id="report-cooperate" hidden>准备合作提案</a>
-            <button type="button" class="review-export" id="review-export" hidden><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 导出审阅单</button>
           </div>
         </div>
         <div class="empty panel" id="report-empty">导入稿件、选择样稿或粘贴正文，开始诊断。</div>
         <details id="review-files" class="review-files" hidden>
-          <summary>隔天续审</summary>
+          <summary>审阅工具与隔天续审</summary>
           <div class="resume-actions">
+            <button type="button" class="review-export" id="review-export" hidden><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 导出审阅单</button>
             <button type="button" id="resume-save" class="import-action" disabled><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 保存续审文件</button>
             <button type="button" id="resume-load" class="import-action"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileUp"></use></svg> 恢复续审文件</button>
             <input type="file" id="resume-file" accept=".json" hidden>
+            <a class="report-research" href="/agent" id="report-research" target="_blank" rel="noopener noreferrer" hidden>查同题材资料 ↗</a>
           </div>
           <p class="field-status" id="resume-status" role="status"></p>
         </details>
@@ -125,6 +123,13 @@
             </div>
           </section>
 
+          <section class="scene-picker" aria-labelledby="scene-picker-title">
+            <div class="scene-picker-head"><h3 id="scene-picker-title">按章选场</h3><a class="report-research" href="#cooperation" id="report-cooperate" hidden>打开采购提案 →</a></div>
+            <div id="scene-picks"></div>
+          </section>
+
+          <details class="analysis-fold" id="structure-details">
+          <summary>节奏、情绪与改编建议</summary>
           <dl class="metrics" id="metrics" aria-label="节奏指标"></dl>
 
           <section class="panel chart-panel" aria-labelledby="chart-title">
@@ -155,6 +160,7 @@
             <div class="panel-header"><h3 id="recommendations-title">改编建议</h3></div>
             <ol id="recommendation-list"></ol>
           </section>
+          </details>
         </div>
         <section class="chapter-layout" id="chapter-content" aria-label="章节审阅" hidden>
           <details class="chapter-outline" open>
@@ -219,25 +225,45 @@
               </div>
               <label class="sr-only" for="chapter-note">本章批注</label>
               <textarea id="chapter-note" maxlength="500" rows="3" placeholder="本章批注"></textarea>
+              <button id="chapter-propose" class="primary" type="button">推荐本章 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowRight"></use></svg></button>
             </div>
           </section>
         </section>
       </section>
       </div>
 
+      <section id="resources" data-pane="resources" class="shell resource-desk" aria-labelledby="resources-title" hidden>
+        <header class="resource-title"><h1 id="resources-title">资料与工具</h1></header>
+        <div class="resource-groups">
+          <section><h2>选场参考</h2>
+            <a href="#reference-shelf"><span>原著书架</span><small>试读与可导入稿件</small></a>
+            <a href="#screen-studies"><span>原著与镜头对照</span><small>选段、剧照与时间点</small></a>
+            <a href="#audience-library"><span>观众与制作资料</span><small>观众意见与主创披露</small></a>
+            <a href="#works-index"><span>改编作品索引</span><small>按剧名、原著或平台检索</small></a>
+          </section>
+          <section><h2>开发工具</h2>
+            <a href="#prompt-studio"><span>提示词修订</span><small>镜头提示词与模型复核</small></a>
+            <a href="#craft-skills"><span>制作方法库</span><small>编辑与制作 Skill</small></a>
+            <a href="/agent" target="_blank" rel="noopener noreferrer"><span>知乎题材检索 ↗</span><small>公开来源与账号额度</small></a>
+          </section>
+        </div>
+      </section>
+      <nav class="shell back-resources" aria-label="资料导航" id="back-resources" hidden><a href="#resources">‹ 资料与工具</a></nav>
+      <section id="reference-shelf" data-pane="reference-shelf" class="shell desk-section" aria-label="原著书架" hidden></section>
       <section class="shell case-library" id="case-library" data-pane="case-library" aria-labelledby="case-library-heading" hidden>
         <h2 id="case-library-heading">改编案例库</h2>
         <nav class="library-nav" aria-label="案例研究目录"><a href="#screen-studies">镜头放映</a><a href="#audience-library">观众与制作资料</a><a href="#works-index">作品索引</a></nav>
         <div id="screen-studies"></div>
         <div id="audience-library"></div>
+        <div id="works-index"></div>
       </section>
       <section id="prompt-studio" data-pane="prompt-studio" class="shell desk-section" aria-label="提示词修订" hidden></section>
       <section id="cooperation" data-pane="cooperation" class="shell desk-section" aria-labelledby="cooperation-title" hidden>
-        <header class="desk-heading"><div><p>项目开发</p><h1 id="cooperation-title">合作提案</h1></div><a href="#workbench">返回稿件审阅 ↗</a></header>
+        <header class="desk-heading"><div><h1 id="cooperation-title">采购提案</h1></div><a href="#workbench">返回稿件审阅</a></header>
         <p class="panel-empty" id="coop-empty">完成稿件诊断后，可根据章节准备邀请函和采购推荐稿。 <a href="#workbench">前往审阅</a></p>
-        <div id="coop-content" data-material-view="author" data-mobile-edit="false" hidden>
+        <div id="coop-content" data-material-view="buyer" data-mobile-edit="false" hidden>
           <div class="coop-toolbar">
-            <div class="coop-tabs" role="group" aria-label="材料类型"><button type="button" data-material="author" aria-pressed="true">作者邀请函</button><button type="button" data-material="buyer" aria-pressed="false">采购推荐稿</button></div>
+            <div class="coop-tabs" role="group" aria-label="材料类型"><button type="button" data-material="buyer" aria-pressed="true">采购推荐稿</button><button type="button" data-material="author" aria-pressed="false">作者邀请函</button></div>
             <div class="coop-actions">
               <button type="button" id="coop-toggle" class="coop-mobile-only" aria-expanded="false" aria-controls="coop-form">编辑提案</button>
               <button type="button" id="coop-print">打印 / PDF</button>
@@ -277,6 +303,7 @@
     <script type="module" src="/screen-studies.js"></script>
     <script type="module" src="/prompt-studio.js"></script>
     <script type="module" src="/audience-library.js"></script>
+    <script type="module" src="/reference-shelf.js"></script>
 
     <dialog id="resume-preview" aria-labelledby="resume-heading">
       <h2 id="resume-heading">确认恢复审阅记录</h2>

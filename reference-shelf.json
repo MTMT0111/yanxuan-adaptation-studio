@@ -1,0 +1,56 @@
+[
+  {
+    "title": "锁金宫", "author": "甜心硬汉", "group": "公开试读", "edition": "盐言故事 · 已改编为《千金谋》",
+    "context": "盐言页可读送饭与提灯等候的段落。红果剧集页署名原作者，写明女主救人求赏的目标。",
+    "question": "同样是照顾对方，村民看见深情，主人公想到自保。如果撤掉心声，哪个动作能让观众看出她另有打算？",
+    "sources": [
+      {"label":"盐言公开片段","url":"https://story.zhihu.com/mvip/polymeric/content/1728735257619353600"},
+      {"label":"红果改编署名","url":"https://hongguoduanju.com/detail?series_id=7567302890407070745"}
+    ]
+  },
+  {
+    "title": "洗铅华", "author": "七月荔", "group": "公开试读", "edition": "实体书试读 · 已改编为《为有暗香来》",
+    "context": "文轩书店展示江苏凤凰文艺出版社 2021 年版首章试读。中国作家网刊载了知乎连载和影视改编关系。",
+    "question": "婚礼当天醒来，主人公靠哪些声音、颜色和动作确认自己的处境？找出观众最早能与她同时意识到异常的一刻。",
+    "sources": [
+      {"label":"实体书首章试读","url":"https://wenxuanbookstore.com/products/9787559455062"},
+      {"label":"中国作家网改编记录","url":"https://www.chinawriter.com.cn/n1/2024/0430/c404023-40227375.html"}
+    ]
+  },
+  {
+    "title": "替罪羊", "author": "核融炉", "group": "公开试读", "edition": "盐言故事 · 悬疑",
+    "context": "盐言公开页展示梗概和夫妻照料爬宠的日常片段，可对读悬念与日常叙述的落差。",
+    "question": "如果只用房间里的一个物件，怎样既让两人的共同生活可信，又为关系的变化留下线索？",
+    "sources": [{"label":"盐言公开片段","url":"https://story.zhihu.com/mvip/polymeric/content/1628715490779504640"}]
+  },
+  {
+    "title": "重回认亲前", "author": "曼芜", "group": "公开试读", "edition": "盐言故事 · 家庭",
+    "context": "公开章节从相册引发的家庭冲突切到认亲当天的公交车。两个时空的转接都有具体动作。",
+    "question": "从相册翻页切到养母摇醒主人公，哪个画面适合成为重回过去的标志？观众如何知道时间已经变化？",
+    "sources": [{"label":"盐言公开片段","url":"https://story.zhihu.com/mvip/polymeric/content/1728735425035005952"}]
+  },
+  {
+    "title": "胎里素宝宝", "author": "嘻嘻嘻嘻", "group": "公开试读", "edition": "盐言故事 · 家庭",
+    "context": "公开片段写到一次当众发问。主人公意识到自己经历过相同的时刻，由旁观者变成必须作答的人。",
+    "question": "试排时可以删去哪句围观对白？只保留一次目光转移，能否交代众人把选择压给谁？",
+    "sources": [{"label":"盐言公开片段","url":"https://story.zhihu.com/mvip/polymeric/content/1728734807834783744"}]
+  },
+  {
+    "title": "苏梅梅的超市", "author": "二彻劈山", "group": "创作手记", "edition": "知乎作者答问 · 改编为《我在长征路上开超市》",
+    "context": "原作者在短剧讨论页回顾最初写作时的动机；此处链接到知乎英文显示的作者回答。",
+    "question": "向作者发起选段讨论时，哪些细节应该先请作者自己指出？从创作初衷里挑一个可在试片中检验的情感转折。",
+    "sources": [{"label":"作者谈改编（英文显示）","url":"https://www.zhihu.com/en/answer/3967670155"}]
+  },
+  {
+    "title": "孔乙己", "author": "鲁迅", "group": "公版全文", "edition": "《呐喊》· 维基文库校录简体",
+    "context": "同一间酒店里，孔乙己付钱的动作前后发生变化。可在原稿里定位两次付钱，比较动作、旁人的视线与人物处境。",
+    "question": "用同一段柜台作两次出场的空间基准，只拍人和铜钱，能否交代两次来店之间的变化？",
+    "file": "/reference-texts/kong-yiji.txt", "sources": [{"label":"维基文库底本与署名","url":"https://zh.wikisource.org/w/index.php?oldid=2605389"}]
+  },
+  {
+    "title": "一件小事", "author": "鲁迅", "group": "公版全文", "edition": "《呐喊》· 维基文库校录简体",
+    "context": "车夫在街上停车搀扶妇人，乘客只想继续赶路。选取从拉车到停步的段落，试着把乘客的自我审视落实为行动。",
+    "question": "如果删掉叙述者的内心独白，观众能从停车、搀扶和最后递钱看出他的态度改变吗？",
+    "file": "/reference-texts/a-small-incident.txt", "sources": [{"label":"维基文库底本与署名","url":"https://zh.wikisource.org/w/index.php?oldid=10675925"}]
+  }
+]

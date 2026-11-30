@@ -74,5 +74,39 @@
       }
     ],
     "path": "/skills/review-proof-shot/SKILL.md"
+  },
+  {
+    "id": "screen-source-check",
+    "title": "核对原著与成片中的同一场",
+    "role": "案例研究 / IP 编辑",
+    "input": "要核查的改编判断、原文定位、正片或预告版本与画面依据",
+    "output": "单场证据卡、可写入推荐稿的结论、缺失的另一侧材料",
+    "check": "另一位编辑能否按章段和集数时码复查这里的动作及先后关系？",
+    "lesson": "核对同一事件时，分别记录文字能证明什么、画面能证明什么。剧集简介能说明人物醒来，盖头如何入镜则需要回到具体画面。",
+    "sources": [
+      {
+        "label": "《为有暗香来》婚日醒转对照",
+        "url": "/#study-scent-of-time-wedding",
+        "evidence": "项目案例卡含首章试读入口、播出版本、带时间点的画面和项目试写。"
+      }
+    ],
+    "path": "/skills/screen-source-check/SKILL.md"
+  },
+  {
+    "id": "acquisition-scene-brief",
+    "title": "向制片人交付单场采购初评",
+    "role": "IP 编辑 / 选片会",
+    "input": "作品版本、候选章段、编辑意见、受众假设及可分享范围",
+    "output": "一页采购初评，列明推荐、补证或暂缓的理由和下一次决策条件",
+    "check": "制片人只看这页，能否说出要试哪场、看什么，以及下次根据什么继续？",
+    "lesson": "检票员拒签可以先在柜台预演。材料写明要检验观众是否读出票数差，再请制片人决定是否安排试做和询价。",
+    "sources": [
+      {
+        "label": "《末场放映》选片核验与采购稿演练",
+        "url": "/skills/worked-example.md",
+        "evidence": "原创样稿，含原文定位、实物道具试排与采购初评示例。"
+      }
+    ],
+    "path": "/skills/acquisition-scene-brief/SKILL.md"
   }
 ]

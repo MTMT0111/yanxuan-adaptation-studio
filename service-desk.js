@@ -1,17 +1,33 @@
-const destinations = new Set(['prompt-studio', 'craft-skills', 'cooperation', 'workbench', 'case-library']);
+const destinations = new Set(['prompt-studio', 'craft-skills', 'cooperation', 'workbench', 'case-library', 'resources', 'reference-shelf']);
+let methodsRequested = false;
 function route() {
   let anchor = location.hash.slice(1);
   try { anchor = decodeURIComponent(anchor); } catch { anchor = ''; }
   const isCase = /^(?:case-|study-|screen-studies$|audience-|works-index$)/u.test(anchor);
   const name = isCase ? 'case-library' : destinations.has(anchor) ? anchor : 'workbench';
   for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== name;
+  const primary = ['workbench', 'cooperation'].includes(name) ? name : 'resources';
+  document.querySelector('#back-resources').hidden = primary !== 'resources' || name === 'resources';
+  if (name === 'case-library') {
+    const area = anchor === 'works-index' || (anchor.startsWith('case-') && anchor !== 'case-library')
+      ? 'works-index' : anchor.startsWith('audience-') ? 'audience-library' : 'screen-studies';
+    for (const id of ['works-index','audience-library','screen-studies']) document.getElementById(id).hidden = id !== area;
+    for (const link of document.querySelectorAll('#case-library .library-nav a')) {
+      if (link.hash === '#' + area) link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
+    }
+  }
+  if (name === 'craft-skills' && !methodsRequested) {
+    methodsRequested = true;
+    loadMethods();
+  }
   for (const link of document.querySelectorAll('.topbar .nav-link')) {
-    const current = link.hash === '#' + name;
+    const current = link.hash === '#' + primary;
     link.classList.toggle('is-current', current);
     if (current) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  if (anchor && anchor !== name) document.getElementById(anchor)?.scrollIntoView();
+  if (anchor && anchor !== name && !['screen-studies','audience-library','works-index'].includes(anchor)) document.getElementById(anchor)?.scrollIntoView();
   else if (anchor) window.scrollTo(0, 0);
   document.dispatchEvent(new CustomEvent('desk:view', { detail: name }));
 }
@@ -93,4 +109,3 @@ async function loadMethods() {
     root.replaceChildren(retry);
   }
 }
-loadMethods();
