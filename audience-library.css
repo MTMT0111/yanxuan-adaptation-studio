@@ -1,0 +1,40 @@
+#audience-library { margin: 28px 0; border-block: 1px solid var(--border); }
+.aud-header { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 18px 0 9px; }
+.aud-header h3, .aud-brief h4, .aud-note h5 { margin: 0; }
+.aud-header h3 { font-size: 20px; }
+.aud-method { max-width: 60%; color: var(--muted); font-size: 12px; }
+.aud-method summary { cursor: pointer; }
+.aud-method p { line-height: 1.65; padding: 8px 0; }
+.aud-films, .aud-tabs { display: flex; flex-wrap: wrap; gap: 4px 18px; border-bottom: 1px solid var(--border); }
+.aud-films button, .aud-tabs button { min-height: 38px; padding: 5px 1px; border: 0; border-bottom: 2px solid transparent; background: transparent; font-size: 13px; color: var(--muted); }
+.aud-films button[aria-pressed="true"], .aud-tabs button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.aud-article { display: grid; grid-template-columns: minmax(220px, .7fr) minmax(0, 1.3fr); gap: 26px; padding: 20px 0; }
+.aud-brief, .aud-report { min-width: 0; }
+.aud-meta, .aud-sample, .aud-byline { font-size: 12px; line-height: 1.65; color: var(--muted); }
+.aud-brief h4 { margin: 4px 0 8px; font: 600 23px/1.45 'Songti SC', SimSun, serif; }
+.aud-lead, .aud-voices p, .aud-note p { line-height: 1.75; font-size: 14px; }
+.aud-brief figure { margin: 12px 0 9px; }
+.aud-brief figure img { display: block; width: 100%; height: 190px; background: #101210; object-fit: contain; }
+.aud-brief figcaption { margin-top: 4px; }
+.aud-brief a, .aud-refs a, .aud-byline a { color: #a8d6c8; font-size: 12px; text-underline-offset: 3px; }
+.aud-brief > a { display: inline-block; margin-top: 7px; }
+.aud-sample { margin: 11px 0; }
+.aud-voices { list-style: none; margin: 0; padding: 0; }
+.aud-voices li { padding: 9px 0; border-top: 1px solid var(--border); }
+.aud-byline { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.aud-byline strong { color: #dfbf8e; }
+.aud-byline small { font-variant-numeric: tabular-nums; }
+.aud-note { margin-top: 10px; }
+.aud-note h5 { margin-bottom: 2px; font-size: 12px; color: var(--gold); }
+.aud-refs { display: flex; flex-wrap: wrap; gap: 5px 15px; padding-top: 10px; }
+@media (max-width: 700px) {
+  .aud-article { grid-template-columns: minmax(0,1fr); gap: 11px; }
+  .aud-header { flex-wrap: wrap; }
+  .aud-method[open] { max-width: 100%; }
+  .aud-films, .aud-tabs { gap: 2px 12px; }
+}
+.aud-thread { margin: 18px 0; padding: 12px 0; border-block: 1px solid var(--border); }
+.aud-thread summary { cursor: pointer; font-size: 14px; font-weight: 650; }
+.aud-thread-body { padding: 12px 0; font-size: 13px; line-height: 1.7; }
+.aud-thread-readings { padding-left: 22px; }
+.aud-thread-readings li { padding: 8px 0; border-bottom: 1px solid var(--border); }

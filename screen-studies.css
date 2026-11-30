@@ -1,0 +1,69 @@
+#screen-studies { margin: 16px 0 30px; scroll-margin-top: 10px; }
+.study-index-heading { margin: 22px 0 0; font-size: 18px; }
+.screen-viewer { color: #eeeee6; background: #1c1e1b; border-block: 1px solid #52544b; }
+.screen-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 18px 12px; }
+.screen-header h3 { margin: 0; font: 600 24px/1.35 'Songti SC', SimSun, serif; }
+.screen-mode { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 12px; background: #e7d5af; color: #201e18; border: 1px solid #e7d5af; border-radius: 4px; font-size: 13px; font-weight: 650; }
+.screen-mode:hover { background: #f6e8c7; }
+.screen-mode svg { width: 17px; height: 17px; }
+.screen-films, .screen-tabs { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 17px; }
+.screen-films { padding-inline: 18px; border-bottom: 1px solid #3c4038; }
+.screen-films button, .screen-tabs button { padding: 10px 2px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: #b8bbb0; font-size: 13px; }
+.screen-films button[aria-pressed='true'], .screen-tabs button[aria-pressed='true'] { color: #f1dcb5; border-bottom-color: #dfbc80; font-weight: 650; }
+.screen-films button:hover, .screen-tabs button:hover { color: #fff; }
+.screen-stage { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.screen-visual { min-width: 0; align-self: stretch; padding: 18px; background: #131512; }
+.screen-frame { margin: 0; }
+.screen-frame > img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; background: #090a09; object-fit: contain; }
+.screen-frame > img.screen-portrait { height: clamp(330px, 54dvh, 560px); aspect-ratio: auto; }
+.screen-frame figcaption { padding: 10px 0; border-bottom: 1px solid #3c4039; color: #d8ddd3; font-size: 13px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.screen-pictures.two-frames { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.screen-pictures.reverse .screen-compare-frame { order: 1; }
+.screen-shot-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.screen-shot-tools .screen-strip { flex: 1; }
+.screen-compare { display: inline-flex; align-items: center; gap: 5px; flex: none; margin-top: 12px; padding: 7px; border: 1px solid #55594f; background: transparent; color: #daddd1; border-radius: 4px; font-size: 12px; }
+.screen-compare svg { width: 16px; height: 16px; }
+.screen-compare:hover, .screen-compare[aria-pressed='true'] { color: #f5dfb4; border-color: #c2a475; }
+.screen-strip { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
+.screen-thumb { display: grid; position: relative; width: min(27%, 96px); aspect-ratio: 16/9; padding: 0; border: 2px solid transparent; color: #fff; background: #242822; }
+.screen-thumb img { width: 100%; height: 100%; object-fit: contain; opacity: .76; }
+.screen-thumb[aria-pressed='true'] { border-color: #e8c78d; }
+.screen-thumb[aria-pressed='true'] img, .screen-thumb:hover img { opacity: 1; }
+.screen-thumb span { position: absolute; bottom: 2px; right: 2px; padding: 1px 3px; background: rgb(12 15 12 / 85%); font: 11px/1.2 Consolas, monospace; }
+.screen-reading { margin-top: 12px; max-width: 64ch; font-size: 14px; line-height: 1.7; color: #d1d7cb; }
+.screen-reading strong { margin-right: 8px; font-size: 12px; color: #e4c78f; }
+.screen-notes { min-width: 0; padding: 20px 24px 23px; }
+.screen-heading > p { font-size: 12px; color: #b7bdad; }
+.screen-heading h4 { margin: 6px 0 9px; font: 650 24px/1.35 'Songti SC', SimSun, serif; color: #f5f2e6; }
+.screen-scope { display: inline-block; margin-bottom: 4px; padding-left: 7px; border-left: 2px solid #97bdaa; color: #bdd5c9; font-size: 12px; }
+.screen-tabs { border-bottom: 1px solid #44473c; }
+.screen-detail { overflow-wrap: anywhere; }
+.screen-passage { margin-top: 14px; }
+.screen-passage h4, .screen-sheet-label { margin: 0 0 3px; color: #ddc492; font-size: 12px; font-weight: 650; }
+.screen-passage p { white-space: pre-line; color: #e1e2d8; font-size: 14px; line-height: 1.75; }
+.screen-link { display: inline-block; margin-top: 5px; font-size: 12px; line-height: 1.5; color: #a8d7c9; text-decoration-thickness: 1px; }
+.screen-sheet { min-height: 285px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 30px; border-left: 3px solid #9cbaa9; background: #222820; }
+.screen-sheet h4 { max-width: 16em; margin: 8px 0 16px; color: #f5f4e6; font: 650 26px/1.45 'Songti SC', SimSun, serif; }
+.screen-sheet p { max-width: 35em; font-size: 14px; line-height: 1.8; color: #d9ded2; }
+.screen-dialog { width: min(1510px, calc(100% - 40px)); max-width: 100%; max-height: calc(100dvh - 30px); padding: 0; border: 1px solid #676a5b; background: #191b17; color: inherit; overscroll-behavior: contain; }
+.screen-dialog::backdrop { background: rgb(6 7 6 / 91%); }
+body:has(.screen-dialog[open]) { overflow: hidden; }
+.screen-dialog .screen-viewer { border: 0; }
+.screen-dialog .screen-header { position: sticky; top: 0; z-index: 2; background: #1c1e1b; }
+.screen-dialog .screen-passage p { font-size: 16px; }
+.screen-dialog .screen-stage { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+@media (max-width: 850px) {
+  .screen-stage, .screen-dialog .screen-stage { grid-template-columns: minmax(0, 1fr); }
+  .screen-notes { padding: 16px 18px 20px; }
+  .screen-sheet { min-height: auto; padding: 22px; }
+}
+@media (max-width: 550px) {
+  .screen-pictures.two-frames { grid-template-columns: 1fr; }
+  .screen-header, .screen-films { padding-inline: 10px; }
+  .screen-header h3 { font-size: 21px; }
+  .screen-films { gap: 0 11px; }
+  .screen-visual { padding: 10px; }
+  .screen-notes { padding-inline: 12px; }
+  .screen-heading h4 { font-size: 21px; }
+  .screen-dialog { width: 100%; max-height: 100dvh; border: 0; }
+}

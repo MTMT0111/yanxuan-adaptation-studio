@@ -1,0 +1,78 @@
+[
+  {
+    "id": "adapt-scene",
+    "title": "选出值得试拍的一场",
+    "role": "改编编剧",
+    "input": "带章节位置的原文、主角目标、目标媒介",
+    "output": "场次取舍、原著依据、可见行动与改编增写",
+    "check": "去掉这场，哪一个后续选择会变得说不通？",
+    "lesson": "John August 与 Craig Mazin 用删场讨论判断戏剧必要性。团队把这个问题放在改编评分之前，让编辑写下删场的具体后果。",
+    "sources": [
+      {
+        "label": "Scriptnotes 79 · 编剧对谈逐字稿",
+        "url": "https://johnaugust.com/2013/scriptnotes-ep-79-rigorous-structured-daydreaming-transcript",
+        "evidence": "作者站逐字稿，讨论删场、场景长度和进入一场的方式。"
+      },
+      {
+        "label": "Pixar in a Box · 故事与分镜课程",
+        "url": "https://www.khanacademy.org/partner-content/pixar/before-the-story/storytelling",
+        "evidence": "Pixar 合作课程，提供情节节拍、视觉语言、讲稿反馈与故事卷的练习。"
+      }
+    ],
+    "path": "/skills/adapt-scene/SKILL.md"
+  },
+  {
+    "id": "board-short-drama",
+    "title": "把转折拆成可拍镜头",
+    "role": "导演 / 分镜",
+    "input": "选段、前后人物关系、目标画幅、可用场地",
+    "output": "镜头顺序、表演动作、机位关系和备拍方案",
+    "check": "遮住对白后，观众能否看见谁先行动、谁改变主意？",
+    "lesson": "上田慎一郎与土井康平用双人景建立空间，再补各自反应；Pixar 的餐厅分镜课展示如何用构图讲清地位差。",
+    "sources": [
+      {
+        "label": "TikTok 日本 · 上田慎一郎 × 土井康平实拍课",
+        "url": "https://note.com/tiktok/n/n704c808ecbb7",
+        "evidence": "官方 TikTok LIVE 图文实录，可读现场对谈、机位演示和图解。"
+      },
+      {
+        "label": "《料理鼠王》分镜演示 · Pixar",
+        "url": "https://www.khanacademy.org/computing/pixar/storytelling/film-grammar/v/storyboarding-scene",
+        "evidence": "课程逐字稿，讲解食评人与侍者之间的构图和关系变化。"
+      },
+      {
+        "label": "Every Frame a Painting · 动作与反应",
+        "url": "https://www.youtube.com/watch?v=Z1PCtIaM_GQ",
+        "evidence": "作者发布的视频页与创作说明，将动作和反应同框列为分析视角。"
+      }
+    ],
+    "path": "/skills/board-short-drama/SKILL.md"
+  },
+  {
+    "id": "review-proof-shot",
+    "title": "修订提示词与验收样片",
+    "role": "样片制作 / 审片",
+    "input": "镜号、初始提示词、样片用途、可选参考帧或回传样片",
+    "output": "可复制指令、单变量修订记录、看片问题与实测状态",
+    "check": "哪一帧让观众读懂了转折？修改后身份、空间和道具是否仍连续？",
+    "lesson": "从一条可见动作开始，图生视频再说明运动和时间变化。每轮只改一个可观察条件，让下一次看片能判断修改有没有用。",
+    "sources": [
+      {
+        "label": "Runway Academy · 提示词迭代",
+        "url": "https://academy.runwayml.com/guides/prompting-guide",
+        "evidence": "模型方的分轮示例。其他模型与具体项目的效果仍需实测。"
+      },
+      {
+        "label": "Runway · 图生视频运动描述",
+        "url": "https://help.runwayml.com/hc/en-us/articles/48324313115155-Image-to-Video-Prompting-Guide",
+        "evidence": "针对 Gen-4.5 的官方说明，重心为主体运动、机位及时间推进。"
+      },
+      {
+        "label": "Kevin Parry · 短视频与定格创作访谈",
+        "url": "https://runway.com/customers/how-kevin-parry-achieves-virality-through-video-storytelling",
+        "evidence": "创作者在厂商访谈中谈用普通生活画面建立预期及用实物道具做效果。"
+      }
+    ],
+    "path": "/skills/review-proof-shot/SKILL.md"
+  }
+]

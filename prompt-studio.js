@@ -1,0 +1,301 @@
+import { arkBody, chapterPassages, example, inspectPrompt, modes, revisePrompt } from './prompt-revision.mjs';
+
+const studio = document.querySelector('#prompt-studio');
+const story = document.querySelector('#story');
+const icon = name => '<svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#' + name + '"></use></svg>';
+
+function mount() {
+  studio.innerHTML = `
+    <header class="prompt-top"><h2 tabindex="-1">提示词修订台</h2><span id="prompt-origin">原创演示选段</span></header>
+    <div class="prompt-brief">
+      <div class="prompt-source-head"><label for="prompt-source">试做选段</label>
+        <select id="prompt-paragraphs" aria-label="选择本章自然段" hidden></select>
+        <button type="button" id="prompt-pull">带入原文选区</button></div>
+      <textarea id="prompt-source" rows="2" maxlength="3000" placeholder="选取本次想拍的一段"></textarea>
+      <div class="prompt-options"><fieldset><legend>试做形式</legend><div class="prompt-modes"></div></fieldset>
+        <label for="prompt-goal">镜头目的<input id="prompt-goal" maxlength="250" placeholder="希望观众在这一镜明白什么？"></label></div>
+    </div>
+    <div class="prompt-editors">
+      <section><header><label for="prompt-before">提示词初稿</label><span id="prompt-before-count"></span></header>
+        <textarea id="prompt-before" rows="7" placeholder="填写已有提示词，保留人物、台词及制作要求"></textarea>
+        <div class="prompt-actions"><button type="button" class="primary" id="prompt-revise">修订这一镜 ${icon('ArrowRight')}</button></div></section>
+      <section><header><label for="prompt-after">修订稿</label><span id="prompt-after-count"></span></header>
+        <textarea id="prompt-after" rows="7" placeholder="修订后可继续修改"></textarea>
+        <div class="prompt-actions"><button type="button" id="prompt-copy">复制定稿</button>
+          <button type="button" id="prompt-export">${icon('FileDown')} 导出 TXT</button>
+          <button type="button" id="prompt-round">用作下一稿</button></div></section>
+    </div>
+    <details class="prompt-checks" open><summary>本地规则复核与修订记录</summary><div id="prompt-check-grid"></div><ul id="prompt-changes"></ul></details>
+    <details class="prompt-provider"><summary>方舟文本模型复核</summary>
+      <div><p id="prompt-provider-status" role="status">正在读取连接状态。</p>
+      <button type="button" id="prompt-provider-run" disabled>发送至方舟复核</button></div>
+      <section id="prompt-proposal" hidden><label for="prompt-proposed">方舟建议稿</label>
+      <textarea id="prompt-proposed" readonly rows="4"></textarea><ul id="prompt-model-notes"></ul>
+      <button id="prompt-adopt-model" type="button">采用方舟建议稿</button></section></details>
+    <div class="prompt-handoff"><a href="https://jimeng.jianying.com/ai-tool/home" target="_blank" rel="noopener noreferrer">前往即梦试做 ↗</a>
+      <a href="https://hongguoduanju.com/" target="_blank" rel="noopener noreferrer">红果播出案例 ↗</a>
+      <details><summary>方舟视频 API 请求体</summary><div><label for="prompt-model">已开通的模型或接入点 ID</label>
+        <input id="prompt-model" spellcheck="false" autocomplete="off" placeholder="模型 ID 或 ep-…">
+        <button type="button" id="prompt-ark">${icon('FileDown')} 导出 JSON</button>
+        <a href="https://docs.volcengine.com/docs/ark/create-video-generation-task-api?lang=zh" target="_blank" rel="noopener noreferrer">官方接口文档 ↗</a></div>
+        <p>文件包含当前定稿和模型 ID。账户鉴权、费用与实际生成在方舟端处理。</p></details></div>
+    <p id="prompt-message" role="status" aria-live="polite"></p>`;
+  const ui = id => studio.querySelector('#prompt-' + id);
+  const source = ui('source');
+  const before = ui('before');
+  const after = ui('after');
+  const goal = ui('goal');
+  const paragraphs = ui('paragraphs');
+  const status = text => { ui('message').textContent = text; };
+  let mode = 'synthetic';
+  let label = '原创演示选段';
+  let parts = [];
+  let activePart = 0;
+  let dirty = false;
+  let editedOutput = false;
+  let snapshot;
+  let providerAvailable = false;
+  let pendingReview = false;
+  let proposal;
+  const values = () => ({ draft: before.value, source: source.value, mode, goal: goal.value });
+  const current = () => snapshot === JSON.stringify(values());
+  const revisionState = () => JSON.stringify([values(), after.value]);
+
+  function repaint() {
+    const ready = Boolean(after.value.trim()) && current();
+    for (const id of ['copy', 'export', 'ark']) ui(id).disabled = !ready;
+    ui('round').disabled = !after.value.trim();
+    const checks = inspectPrompt(before.value, source.value, mode);
+    const evaluated = ready ? inspectPrompt(after.value, source.value, mode) : [];
+    ui('before-count').textContent = '已识别 ' + checks.filter(c => c.present).length + ' / ' + checks.length + ' 项';
+    ui('after-count').textContent = ready ? '已识别 ' + evaluated.filter(c => c.present).length + ' / ' + checks.length + ' 项' : (after.value ? '待重新修订' : '');
+    const grid = ui('check-grid');
+    grid.replaceChildren(...checks.map((check, i) => {
+      const cell = document.createElement('div');
+      const title = document.createElement('strong');
+      const state = document.createElement('span');
+      title.textContent = check.label;
+      state.textContent = (check.present ? '已识别' : '待补') + (ready ? ' → ' + (evaluated[i].present ? '已识别' : '待补') : '');
+      cell.dataset.state = evaluated[i]?.present || (!ready && check.present) ? 'pass' : 'missing';
+      cell.title = check.tip;
+      cell.append(title, state);
+      return cell;
+    }));
+    ui('revise').disabled = !before.value.trim() || !source.value.trim();
+    if (proposal && proposal.state !== revisionState()) {
+      proposal = undefined;
+      ui('proposal').hidden = true;
+      ui('proposed').value = '';
+    }
+    const outgoing = ready ? after.value : before.value;
+    ui('provider-run').disabled = !providerAvailable || pendingReview || !source.value.trim() || !outgoing.trim() || outgoing.length > 10000;
+    ui('provider-run').textContent = pendingReview ? '等待方舟回复…' : '发送选段与' + (ready ? '定稿' : '初稿') + '至方舟';
+  }
+  function setHistory(changes) {
+    ui('changes').replaceChildren(...changes.map(change => {
+      const item = document.createElement('li');
+      const heading = document.createElement('strong');
+      heading.textContent = change.label;
+      item.append(heading, document.createTextNode(change.text));
+      return item;
+    }));
+  }
+  function revise(userInitiated) {
+    if (editedOutput && !window.confirm('重新修订将替换右侧的手动修改。保留这些修改可选择「用作下一稿」。继续替换？')) return;
+    const result = revisePrompt(values());
+    after.value = result.text;
+    snapshot = JSON.stringify(values());
+    setHistory(result.changes);
+    editedOutput = false;
+    if (userInitiated) dirty = true;
+    repaint();
+    if (userInitiated) status(result.changes.length ? '已修订，可继续调整定稿。' : '当前规则未发现需要补写的项目。');
+  }
+  function replaceSource(text, name, chapterParts = [], index = 0) {
+    if (!text?.trim()) { status('请在稿件中选中一段原文。'); return false; }
+    if (text.length > 3000) { status('这个选区超过 3,000 字符。请缩小选区，或从「本章试做」选择自然段。'); return false; }
+    if (dirty && !window.confirm('替换选段将清空本次未导出的修订。继续？')) return false;
+    source.value = text;
+    label = name || '原文选段';
+    ui('origin').textContent = label;
+    goal.value = '';
+    before.value = '';
+    after.value = '';
+    editedOutput = false;
+    snapshot = undefined;
+    dirty = false;
+    parts = chapterParts;
+    activePart = index;
+    paragraphs.hidden = parts.length < 2;
+    paragraphs.replaceChildren(...parts.map((part, i) => new Option('段 ' + (i + 1) + ' · ' + [...part].slice(0, 12).join(''), String(i))));
+    paragraphs.selectedIndex = index;
+    setHistory([]);
+    status('已带入选段，左侧初稿可编辑。');
+    before.value = text;
+    repaint();
+    return true;
+  }
+  function openSource(text, name, byChapter = false) {
+    const chapter = byChapter ? chapterPassages(text) : [];
+    const accepted = replaceSource(byChapter ? chapter[0] : text, name, chapter);
+    if (!accepted && text?.trim() && text.length <= 3000) return;
+    location.hash = 'prompt-studio';
+    requestAnimationFrame(() => {
+      studio.scrollIntoView({ block: 'start' });
+      studio.querySelector('h2').focus({ preventScroll: true });
+    });
+  }
+  const sourceShortcut = document.createElement('button');
+  sourceShortcut.className = 'review-export';
+  sourceShortcut.type = 'button';
+  sourceShortcut.textContent = '选段修订提示词';
+  document.querySelector('#direction-selection')?.after(sourceShortcut);
+  function selectFromStory() {
+    openSource(story?.value.slice(story.selectionStart, story.selectionEnd), document.querySelector('#manuscript-title')?.value.trim() || '原文选段');
+  }
+  sourceShortcut.addEventListener('click', selectFromStory);
+  ui('pull').addEventListener('click', selectFromStory);
+  function selectionState() {
+    sourceShortcut.disabled = ui('pull').disabled = !story || story.selectionEnd <= story.selectionStart;
+  }
+  for (const type of ['select', 'input', 'selectionchange', 'keyup', 'pointerup']) story?.addEventListener(type, selectionState);
+  document.addEventListener('selectionchange', selectionState);
+  selectionState();
+  const chapterShortcut = document.createElement('button');
+  chapterShortcut.className = 'direction-trigger';
+  chapterShortcut.type = 'button';
+  chapterShortcut.textContent = '本章试做';
+  document.querySelector('#direction-chapter')?.after(chapterShortcut);
+  chapterShortcut.addEventListener('click', () => {
+    document.querySelector('#chapter-source')?.click();
+    openSource(story.value.slice(story.selectionStart, story.selectionEnd), document.querySelector('#chapter-title').textContent, true);
+  });
+  document.addEventListener('prompt-studio:load-excerpt', event => {
+    if (typeof event.detail?.text === 'string') openSource(event.detail.text, event.detail.label);
+  });
+  paragraphs.addEventListener('change', () => {
+    const i = paragraphs.selectedIndex;
+    if (!replaceSource(parts[i], label, parts, i)) paragraphs.selectedIndex = activePart;
+  });
+  for (const [id, profile] of Object.entries(modes)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = profile.name;
+    button.setAttribute('aria-pressed', String(mode === id));
+    button.addEventListener('click', () => {
+      if (mode === id) return;
+      mode = id;
+      dirty = true;
+      for (const sibling of button.parentElement.children) sibling.setAttribute('aria-pressed', String(sibling === button));
+      repaint();
+      status('制作形式已更改，修订后可导出。');
+    });
+    studio.querySelector('.prompt-modes').append(button);
+  }
+  for (const field of [before, goal, source]) field.addEventListener('input', () => {
+    dirty = true;
+    if (field === source) { label = '手动编辑选段'; ui('origin').textContent = label; paragraphs.hidden = true; }
+    repaint();
+    status(after.value ? '输入已修改，修订后可导出。' : '');
+  });
+  after.addEventListener('input', () => { editedOutput = dirty = true; repaint(); status('定稿已手动编辑。'); });
+  ui('revise').addEventListener('click', () => revise(true));
+  async function checkProvider() {
+    try {
+      const response = await fetch('/api/prompt/provider');
+      const data = response.ok ? await response.json() : {};
+      providerAvailable = data.configured === true;
+    } catch { providerAvailable = false; }
+    ui('provider-status').textContent = providerAvailable
+      ? '点击发送后，火山方舟将收到当前选段、镜头目的、制作形式及提示词。'
+      : '未连接。服务端配置 ARK_API_KEY 与 ARK_TEXT_MODEL 后可使用模型复核。';
+    repaint();
+  }
+  ui('provider-run').addEventListener('click', async () => {
+    if (!providerAvailable || pendingReview) return;
+    const state = revisionState();
+    const payload = { source: source.value, prompt: current() && after.value.trim() ? after.value : before.value, mode, goal: goal.value };
+    proposal = undefined;
+    ui('proposal').hidden = true;
+    pendingReview = true;
+    repaint();
+    try {
+      const response = await fetch('/api/prompt/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const data = await response.json();
+      if (!response.ok || typeof data.revision !== 'string' || !data.revision.trim()) throw new Error(data?.error?.message || '模型复核暂未返回可用建议。');
+      if (state !== revisionState()) { status('稿件已更改，旧版模型结果已忽略。'); return; }
+      proposal = { state, text: data.revision, notes: Array.isArray(data.notes) ? data.notes.filter(n => typeof n === 'string') : [] };
+      ui('proposed').value = proposal.text;
+      ui('model-notes').replaceChildren(...proposal.notes.map(note => {
+        const li = document.createElement('li');
+        li.textContent = note;
+        return li;
+      }));
+      ui('proposal').hidden = false;
+      status('方舟建议稿已返回，可对照并选择采用。');
+    } catch (error) { status(error.message); }
+    finally { pendingReview = false; repaint(); }
+  });
+  ui('adopt-model').addEventListener('click', () => {
+    if (!proposal || proposal.state !== revisionState()) return;
+    after.value = proposal.text;
+    snapshot = JSON.stringify(values());
+    setHistory(proposal.notes.map(note => ({ label: '方舟复核', text: note })));
+    editedOutput = dirty = true;
+    proposal = undefined;
+    ui('proposal').hidden = true;
+    ui('proposed').value = '';
+    repaint();
+    status('已采用方舟建议稿，可继续编辑或导出。');
+  });
+  ui('round').addEventListener('click', () => {
+    before.value = after.value;
+    after.value = '';
+    editedOutput = false;
+    dirty = true;
+    setHistory([]);
+    repaint();
+    before.focus();
+    status('上一版定稿已成为新一轮初稿。');
+  });
+  function delivered(message) {
+    dirty = false;
+    document.dispatchEvent(new CustomEvent('prompt-studio:handoff', { detail: { prompt: after.value, mode, modeLabel: modes[mode].name, source: source.value, label } }));
+    status(message);
+  }
+  ui('copy').addEventListener('click', async () => {
+    try {
+      const original = after.value;
+      await navigator.clipboard.writeText(original);
+      if (after.value === original && current()) delivered('已复制当前定稿。');
+    } catch {
+      after.focus(); after.select(); status('浏览器未开放剪贴板写入。已选中定稿，可以手动复制。');
+    }
+  });
+  function save(text, type, name) {
+    const blob = new Blob([text], { type });
+    const href = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = href;
+    anchor.download = name;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(href), 2000);
+  }
+  ui('export').addEventListener('click', () => {
+    save(after.value, 'text/plain;charset=utf-8', '镜头提示词-' + modes[mode].name + '.txt');
+    delivered('已导出当前定稿。');
+  });
+  ui('ark').addEventListener('click', () => {
+    try {
+      const body = arkBody(ui('model').value, after.value);
+      save(JSON.stringify(body, null, 2), 'application/json', '方舟视频任务.json');
+      delivered('已导出请求体，尚未提交生成任务。');
+    } catch (error) { status(error.message); }
+  });
+  source.value = example.source;
+  before.value = example.draft;
+  goal.value = example.goal;
+  revise(false);
+  checkProvider();
+}
+if (studio) mount();

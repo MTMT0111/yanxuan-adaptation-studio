@@ -1,0 +1,248 @@
+{
+  "checked": "2026-11-30",
+  "method": "以作品名、主创与平台交叉核对，定向选取公开可读、能定位到具体人物或场面的条目。样本按作者与原帖去重，反馈标签由项目人工归纳。各片使用不同来源与时间窗，样本量不足以估算好评率。",
+  "cases": [
+    {
+      "id": "zhibi",
+      "title": "执笔",
+      "format": "盐选改编 · 真人短剧",
+      "platform": "腾讯视频 / WeTV",
+      "lead": "同一场折笔，为什么有人看到了觉醒，有人只看到了口号？",
+      "image": "/study-media/zhibi-1532.webp",
+      "imageCaption": "腾讯 WeTV · 第 1 集 15:32，堂内人物站位",
+      "related": "#study-zhibi-visible-agency",
+      "context": "原作《执笔者》把反抗既定结局交给配角；作者兼编剧林言年在采访中提到，剧版增加了女主决战前主动告别的场面。",
+      "observed": "首集用道具近景、人物反应、堂内站位给命运和权力安排一个可指认的形象。图中取自首集，关乎结局的反馈来自观众看完全剧后的讨论。",
+      "model": "主创访谈公开了增写场面的思路。生成模型、制作提示词及版本均未披露。",
+      "signal": "猫眼搜索列表将 2024 年古装剧《执笔》列为 7.5 分，同页另有法国同名电影。评分人数、采样时刻与口径未披露。",
+      "test": "先让主角付出可见代价，再试拍折笔。分别给观众看有、无宣告式台词的两版，请他们说出女主放弃了什么。",
+      "prompt": "把“她变得勇敢”拆成动作、对手反应和后果。验收时检查无旁白能否看清这一次选择。",
+      "sources": [
+        {
+          "label": "腾讯 WeTV · 剧集",
+          "url": "https://wetv.vip/zh-cn/play/rxduxs2spk1qw5i"
+        },
+        {
+          "label": "林言年访谈",
+          "url": "https://k.sina.cn/article_1642591402_61e7f4aa019018una.html?from=ent&subch=oent"
+        },
+        {
+          "label": "猫眼 · 同名作品与评分",
+          "url": "https://m.maoyan.com/searchlist/movies?ci=30&keyword=%E7%9B%B4%E7%AC%94&limit=20&offset=0"
+        }
+      ],
+      "sample": "豆瓣热门短评首屏中，按结局、拍法或主角表现选取四条不同作者意见。",
+      "voices": [
+        {
+          "platform": "豆瓣",
+          "tone": "肯定",
+          "date": "2024-03-29",
+          "reading": "一位观众认为最后几集让女主走出了依附关系，完成了前面铺垫的觉醒。",
+          "link": "https://movie.douban.com/comment/4141964434/?_spm_id=MzIwMjUyNjg"
+        },
+        {
+          "platform": "豆瓣",
+          "tone": "保留",
+          "date": "2024-03-30",
+          "reading": "另一位认为前半段利落，后半段的折笔和台词刻意，使主角选择缺少说服力。",
+          "link": "https://movie.douban.com/comment/4142737265/?_spm_id=MjIyNzU3OTA0"
+        },
+        {
+          "platform": "豆瓣",
+          "tone": "褒贬并存",
+          "date": "2024-03-31",
+          "reading": "肯定角色觉醒的设计，也指出黑屏转场与慢镜回忆使用太多。",
+          "link": "https://movie.douban.com/comment/4144515442/?_spm_id=MTIwODc2MDg3"
+        },
+        {
+          "platform": "豆瓣",
+          "tone": "褒贬并存",
+          "date": "2024-03-21",
+          "reading": "认可女主的果断与部分台词，对男主表情的变化有保留。",
+          "link": "https://movie.douban.com/subject/36399410/comments"
+        }
+      ]
+    },
+    {
+      "id": "qianjin",
+      "title": "千金谋",
+      "format": "盐选改编 · 真人竖屏",
+      "platform": "红果短剧",
+      "lead": "同一个救人动作，怎么让别人读成爱情，让观众读出她的算盘？",
+      "image": "/study-media/qianjinmou-0006.webp",
+      "imageCaption": "红果短剧 · 第 1 集 00:06.4，祝朝云扶起李元昭",
+      "related": "#study-qianjinmou-rescue-reframed",
+      "context": "《锁金宫》的主人公带着前世经验救人，想改善经济处境。《文艺报》转述了原著情节；第一集公开片段可见她扶起伤者的动作。",
+      "observed": "剧版开场用探手和扶人的动作交代相遇。后来的夫妻关系由回顾字幕点出，真实动机与他人理解之间仍有空间。",
+      "model": "公开片段支持核对表演、构图和字幕。未取得实际模型或原始提示词。",
+      "signal": "红果短剧官方微博于 2025-11-04 表示预约超过 100 万。此项属于开播前预约，无法推出播放或完播人数。",
+      "test": "让两位试看片者分别说出女主在帮谁、她图什么。再写一处男主改变局势的独立行动，检验两人能否同时成立。",
+      "prompt": "分别为两人写一个能改变场面的动作；同一张脸在远近景保持一致。",
+      "sources": [
+        {
+          "label": "红果 · 第一集",
+          "url": "https://hongguoduanju.com/player/7567302890407070745"
+        },
+        {
+          "label": "《文艺报》· 原著情节",
+          "url": "https://wyb.chinawriter.com.cn/content/202603/16/content83120.html"
+        },
+        {
+          "label": "盐言 · 原著公开其他段落",
+          "url": "https://story.zhihu.com/mvip/polymeric/content/1728735257619353600"
+        },
+        {
+          "label": "红果官微 · 开播前预约",
+          "url": "https://www.sina.cn/news/detail/5229287083868873.html"
+        }
+      ],
+      "sample": "两位不同作者的微博观看笔记，核对新浪单条公开落地页。另列的官方预约公告单独计作发行信号。",
+      "voices": [
+        {
+          "platform": "微博",
+          "tone": "肯定",
+          "date": "2025-11-10",
+          "reading": "一位娱乐博主喜欢把求财误读为示爱的喜剧设计，并希望看到配角关系得到展开。",
+          "link": "https://www.sina.cn/news/detail/5231448948738443.html"
+        },
+        {
+          "platform": "微博",
+          "tone": "褒贬并存",
+          "date": "2026-03-27",
+          "reading": "一位观众认可女主的自我意识和轻喜感，但觉得男主围着感情线转，独立作用有限。",
+          "link": "https://www.sina.cn/news/detail/5281199744618207.html"
+        }
+      ]
+    },
+    {
+      "id": "shanhai",
+      "image": "/study-media/audience-shanhai.webp",
+      "imageCaption": "超前看片会现场 · 点映博主微博公开配图",
+      "imageUrl": "https://www.sina.cn/news/detail/5055402431746935.html",
+      "title": "山海奇镜之劈波斩浪",
+      "format": "AIGC · 神话微短剧",
+      "platform": "快手",
+      "lead": "一场共工起身的戏，怎样判断模型生成的镜头能不能剪进去？",
+      "context": "导演陈坤在超前点映采访中拆解了共工从山中起身的一镜。半身起势、身体转动以及衣发与山石的运动，需要在同一镜头内保持因果。该剧作为原创神话题材的制作参照。",
+      "observed": "主创重制预告和镜头，重点改善动作连贯与人物互动。导演在影院点映时也提到，大屏幕对角色一致性与表演提出了更高要求。",
+      "model": "导演点名可灵 AI 用于重制，快手企业报告确认该项目。未公开可复演的模型版本、逐镜输入或种子。",
+      "signal": "《北京商报》在 2024-07-15 采访报道中记下快手预告片播放 581.1 万次、点赞 3.8 万。两项数据只对应当时的预告片。",
+      "test": "只试一个起身动作，锁定首尾姿势。先检查身体重心，再检查头发与背景运动，最后检查接到下一镜时人物朝向。",
+      "prompt": "分别写清首帧姿势、终帧姿势和哪一部分环境受力。存下每次只改一项后的输出，按连续性选片。",
+      "sources": [
+        {
+          "label": "《北京商报》· 导演与点映现场采访",
+          "url": "https://xinwen.bjd.com.cn/content/s6694d628e4b07fbcccad8969.html"
+        },
+        {
+          "label": "快手 · 企业社会责任报告",
+          "url": "https://ir.kuaishou.com/static-files/1561a9ec-6131-4d2d-81a7-b220c8520c25"
+        }
+      ],
+      "sample": "一条点映观众微博和一位参与点映的影评人公开发言，均属于特定放映场合。",
+      "voices": [
+        {
+          "platform": "微博",
+          "tone": "肯定",
+          "date": "2024-07-12",
+          "reading": "到场电影博主认可角色外形的统一，尤其关注异兽和神话空间在大银幕上的视觉规模。",
+          "link": "https://www.sina.cn/news/detail/5055402431746935.html"
+        },
+        {
+          "platform": "点映影评人",
+          "tone": "褒贬并存",
+          "date": "2024-07-15 报道",
+          "reading": "谭飞认可部分镜头的细节与整体完成度，同时认为人物塑造和叙事组织仍有改进空间。",
+          "link": "https://xinwen.bjd.com.cn/content/s6694d628e4b07fbcccad8969.html"
+        }
+      ]
+    },
+    {
+      "id": "enemy",
+      "title": "ENEMY",
+      "format": "真人短剧 · 闯关叙事",
+      "platform": "抖音",
+      "lead": "两个人都想赢，观众靠什么看懂他们在同一场戏里争什么？",
+      "context": "主创煎饼果仔发布的第二集以敌对搭档推进闯关。取材范围为已发布短剧与观众反馈；原著出处待核。",
+      "observed": "本组根据主创的分集发布和两条观看反馈分析。试拍可把关卡前提、人物反应和动作结果分开，逐项核对观众理解。",
+      "model": "主创发布页能定位作品和分集，未见该集的制作模型与原始提示词披露。",
+      "signal": "主创分集页可定位作品；抖音检索页的多个计数缺少完整口径，本次未采作单集播放量。",
+      "test": "先给观看者一句能复述的规则，再安排双方作出相反选择。剪掉解释，测试观众是否仍知道谁在冒险。",
+      "prompt": "在动作前写清两个人的目标和位置；动作后给另一个人的反应镜头，保留目线。",
+      "sources": [
+        {
+          "label": "抖音 · 主创发布第二集",
+          "url": "https://www.douyin.com/video/7632384955099712819"
+        },
+        {
+          "label": "抖音 · 主创分集索引",
+          "url": "https://www.douyin.com/shipin/7633640165688248335"
+        }
+      ],
+      "sample": "虎扑追剧帖去除重复引述后取一条，另取抖音二创作者自述和微博话题中的一条观看反馈。主动传播者在这组样本中占比较高。",
+      "voices": [
+        {
+          "platform": "虎扑",
+          "tone": "肯定",
+          "date": "截至 2026-11-30 核查",
+          "reading": "一位追剧者提到叙事简练、镜头干净，这些具体印象来自观看后的追剧记录。",
+          "link": "https://bbs.hupu.com/638239220-3.html"
+        },
+        {
+          "platform": "抖音",
+          "tone": "肯定",
+          "date": "截至 2026-11-30 核查",
+          "reading": "一位二创作者喜欢宿敌关系和配角身世，并说明镜头与动作效果激起了自己拍同主题作品的兴趣。",
+          "link": "https://www.douyin.com/video/7643674037877633929"
+        },
+        {
+          "platform": "微博话题",
+          "tone": "肯定",
+          "date": "话题页显示 5 月 9 日",
+          "reading": "话题里一位观众提到，对视比亲密动作更能传达这对人物的情感，谈到的具体细节是眼神与台词之间的关系。",
+          "link": "https://weibo.com/a/hot/12c084aef4eb7695_0.html?type=grab"
+        }
+      ]
+    },
+    {
+      "id": "nishi",
+      "image": "/study-media/audience-nishi.webp",
+      "imageCaption": "爱奇艺剧集页 · 官方节目配图",
+      "imageUrl": "https://www.iqiyi.com/a_ywe4xqt1e9.html",
+      "title": "逆时追捕",
+      "format": "真人短剧 · 悬疑",
+      "platform": "爱奇艺",
+      "lead": "用一件案件证物，让两条时间线都能被观众复述。",
+      "context": "爱奇艺梗概给出两个时间点。2011 年发现的陈年遗骸，让徐卫璋与 1995 年的警察刘新建产生跨时空联系。该条按播出平台梗概分析。",
+      "observed": "案件发现同时建立当下的问题和过去的未解线索。原著对应段落、逐场调整与准确转场时码尚待核对。",
+      "model": "平台公开主创、演员和预告，未披露生产模型与提示词。",
+      "signal": "联合出品方海看股份在 2026 年半年度报告提到该作曾连续多日位居猫眼短剧热度榜首。未取得对应日期的逐日榜单；热度排名不能换算播放量。",
+      "test": "不显示年份时，让观众依靠同一件证物在两个时空的状态，指出哪组人掌握什么信息。",
+      "prompt": "给同一道具指定两个时间状态；分别锁定道具形状、人物视线和方向，再改变磨损程度或场景光源。",
+      "sources": [
+        {
+          "label": "爱奇艺 · 剧集与梗概",
+          "url": "https://www.iqiyi.com/a_ywe4xqt1e9.html"
+        },
+        {
+          "label": "爱奇艺发行 · 正式预告",
+          "url": "https://www.youtube.com/watch?v=1DOBvKt5_f8"
+        },
+        {
+          "label": "联合出品方 · 2026 年半年度报告",
+          "url": "https://static.cninfo.com.cn/finalpage/2026-08-27/1225512222.PDF"
+        }
+      ],
+      "sample": "取一条公开完剧笔记，它记录了观众如何重建人物与动机。原帖没有表达好坏判断。",
+      "voices": [
+        {
+          "platform": "微博",
+          "tone": "观看观察",
+          "date": "2026-07-26",
+          "reading": "这位观众按复仇参与者和其他角色整理剧情，复述短集数下的人物动机及彼此关系。",
+          "link": "https://www.sina.cn/news/detail/5325022052488294.html"
+        }
+      ]
+    }
+  ]
+}

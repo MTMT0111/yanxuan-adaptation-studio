@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>盐选改编潜力诊断器</title>
+    <link rel="stylesheet" href="/diagnosis.css">
+    <link rel="stylesheet" href="/case-library.css">
+    <link rel="stylesheet" href="/screen-studies.css">
+    <link rel="stylesheet" href="/direction-panel.css">
+    <link rel="stylesheet" href="/service-desk.css">
+    <link rel="stylesheet" href="/prompt-studio.css">
+    <link rel="stylesheet" href="/audience-library.css">
+    <script type="module" src="/service-desk.js"></script>
+    <script type="module" src="/diagnosis.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="shell topbar-inner">
+        <a class="wordmark" href="/">选片工作台</a>
+        <nav aria-label="工作台导航">
+          <a class="nav-link is-current" href="#workbench">稿件审阅</a>
+          <a class="nav-link" href="#prompt-studio">提示词修订</a>
+          <a class="nav-link" href="#case-library">案例研究</a>
+          <a class="nav-link" href="#cooperation">合作提案</a>
+          <a class="nav-link" href="#craft-skills">制作方法</a>
+          <a class="nav-link" href="/agent">题材资料 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowUpRight"></use></svg></a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="cover-band" data-pane="workbench" aria-labelledby="cover-title">
+        <img src="/cover.webp" class="cover-image" alt="" fetchpriority="high">
+        <div class="shell cover-content">
+          <p>短剧改编初筛</p>
+          <h1 id="cover-title">盐选改编潜力诊断器</h1>
+        </div>
+      </section>
+
+      <div class="shell workspace" id="workbench" data-pane="workbench">
+      <section class="editor panel" id="manuscript-editor" aria-labelledby="editor-title">
+        <div class="panel-header editor-header">
+          <h2 id="editor-title">稿件</h2>
+          <label class="sample-label" for="samples">原创样稿</label>
+          <select id="samples" aria-describedby="sample-status">
+            <option value="">选择样稿</option>
+          </select>
+        </div>
+        <p class="field-status" id="sample-status" role="status" hidden></p>
+        <form id="story-form">
+          <div class="manuscript-fields">
+            <label class="sr-only" for="manuscript-title">稿名</label>
+            <input id="manuscript-title" class="manuscript-title" type="text" maxlength="160" placeholder="未命名稿件" autocomplete="off">
+            <input id="manuscript-file" type="file" accept=".docx,.txt,.md,.markdown,.fountain" hidden>
+            <button class="import-action" type="button" id="import-action"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileUp"></use></svg> 导入文件</button>
+          </div>
+          <p class="field-status import-status" id="import-status" role="status">支持拖放 DOCX、TXT、MD、Fountain</p>
+          <label class="sr-only" for="story">故事原文</label>
+          <textarea id="story" name="story" required minlength="100" spellcheck="false" aria-describedby="story-status" placeholder="粘贴故事或剧本正文…"></textarea>
+          <div class="editor-bottom">
+            <button class="primary" id="analyze" type="submit">开始诊断 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowRight"></use></svg></button>
+            <div class="editor-actions">
+              <button type="button" id="direction-selection" class="review-export" disabled>选段艺术指导</button>
+              <button type="button" id="edit-reviewed-story" class="review-export" hidden>编辑原文</button>
+              <span class="field-status count" id="story-count">0 / 300,000 字符</span>
+            </div>
+          </div>
+          <p class="field-status" id="story-status" role="status">本机分析，原文不存储。</p>
+        </form>
+        <aside class="evidence" id="evidence" aria-labelledby="evidence-title" hidden>
+          <h3 id="evidence-title">原文定位</h3>
+          <p id="evidence-text"></p>
+        </aside>
+        <div class="scroll-mirror" id="scroll-mirror" aria-hidden="true"></div>
+      </section>
+
+      <section class="report" id="report" aria-labelledby="report-title">
+        <div class="report-header">
+          <h2 id="report-title" tabindex="-1">诊断报告</h2>
+          <div class="report-actions">
+            <span class="report-state" id="report-state" role="status">等待分析</span>
+            <a class="report-research" href="/agent" id="report-research" hidden>查同题材资料 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowUpRight"></use></svg></a>
+            <a class="report-research" href="#cooperation" id="report-cooperate" hidden>准备合作提案</a>
+            <button type="button" class="review-export" id="review-export" hidden><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 导出审阅单</button>
+          </div>
+        </div>
+        <div class="empty panel" id="report-empty">导入稿件、选择样稿或粘贴正文，开始诊断。</div>
+        <div class="review-tools" id="review-tools" hidden>
+          <h3 id="review-document"></h3>
+          <div class="view-tabs" role="group" aria-label="审阅视图">
+            <button type="button" id="overview-view" aria-pressed="true" aria-controls="report-content">全文总览</button>
+            <button type="button" id="chapter-view" aria-pressed="false" aria-controls="chapter-content">章节审阅 <span id="chapter-count"></span></button>
+          </div>
+        </div>
+        <div id="report-content" hidden>
+          <section class="summary panel" aria-labelledby="summary-title">
+            <div class="score-box">
+              <h3 id="summary-title">结构适配分</h3>
+              <p class="score-value"><strong id="score"></strong><span> / 100</span></p>
+              <meter id="score-meter" min="0" max="100" aria-label="结构适配分"></meter>
+              <p class="band" id="score-band"></p>
+            </div>
+            <div class="summary-copy">
+              <div class="genre-line">
+                <span id="genre" class="genre"></span>
+                <span id="confidence" class="muted"></span>
+              </div>
+              <p id="summary-text"></p>
+              <div class="direction-actions">
+                <button type="button" class="direction-trigger" id="direction-overview">全稿艺术指导</button>
+                <span class="field-status" id="direction-overview-saved" aria-live="polite" hidden></span>
+              </div>
+              <p class="calibration" id="calibration"></p>
+            </div>
+          </section>
+
+          <dl class="metrics" id="metrics" aria-label="节奏指标"></dl>
+
+          <section class="panel chart-panel" aria-labelledby="chart-title">
+            <div class="panel-header">
+              <h3 id="chart-title">情绪曲线</h3>
+              <div class="legend" aria-label="图例">
+                <span class="legend-valence">正负方向</span>
+                <span class="legend-intensity">情绪强度</span>
+              </div>
+            </div>
+            <canvas id="emotion-chart" role="img" aria-label="全文各段的情绪方向和强度曲线">情绪曲线需要支持 Canvas 的浏览器。</canvas>
+          </section>
+
+          <section class="panel hooks-panel" aria-labelledby="hooks-title">
+            <div class="panel-header">
+              <h3 id="hooks-title">节奏与钩子</h3>
+              <span class="muted" id="hook-count"></span>
+            </div>
+            <div class="heat-track">
+              <div class="heat-strip" id="heat-strip" aria-label="全文钩子密度"></div>
+              <div class="heat-axis" aria-hidden="true"><span>开篇</span><span>中段</span><span>结尾</span></div>
+            </div>
+            <div class="hook-links" id="hook-links"></div>
+            <p class="field-status" id="hook-empty" hidden>本次未检测到可定位钩子。</p>
+          </section>
+
+          <section class="panel recommendations" aria-labelledby="recommendations-title">
+            <div class="panel-header"><h3 id="recommendations-title">改编建议</h3></div>
+            <ol id="recommendation-list"></ol>
+          </section>
+        </div>
+        <section class="chapter-layout" id="chapter-content" aria-label="章节审阅" hidden>
+          <details class="chapter-outline" open>
+            <summary>章节目录 <span id="chapter-directory-count"></span></summary>
+            <ol class="chapter-directory" id="chapter-directory"></ol>
+            <div class="chapter-pager" id="chapter-pager" hidden>
+              <button type="button" id="chapter-page-prev" title="上一页目录" aria-label="上一页目录"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ChevronLeft"></use></svg></button>
+              <span id="chapter-page-count"></span>
+              <button type="button" id="chapter-page-next" title="下一页目录" aria-label="下一页目录"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ChevronRight"></use></svg></button>
+            </div>
+          </details>
+          <section class="chapter-review panel" aria-labelledby="chapter-title">
+            <header class="chapter-header">
+              <div>
+                <p class="field-status" id="chapter-meta"></p>
+                <h3 id="chapter-title" tabindex="-1"></h3>
+              </div>
+              <div class="chapter-pager" aria-label="切换当前章节">
+                <button type="button" id="chapter-prev" title="上一章" aria-label="上一章"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ChevronLeft"></use></svg></button>
+                <button type="button" id="chapter-next" title="下一章" aria-label="下一章"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ChevronRight"></use></svg></button>
+              </div>
+            </header>
+            <div class="chapter-scorebar">
+              <div><span>章节适配分</span> <strong id="chapter-score"></strong></div>
+              <div class="direction-actions">
+                <button type="button" class="source-button" id="chapter-source">定位本章</button>
+                <button type="button" class="direction-trigger" id="direction-chapter">本章艺术指导</button>
+              </div>
+            </div>
+            <p class="field-status direction-saved" id="direction-chapter-saved" aria-live="polite" hidden></p>
+            <div class="chapter-section" id="chapter-breakdown" hidden>
+              <h4>评分分项</h4>
+              <dl id="chapter-dimensions" class="chapter-dimensions"></dl>
+            </div>
+            <div class="chapter-section">
+              <h4>本章情节</h4>
+              <ol id="chapter-plot" class="chapter-findings"></ol>
+              <p class="field-status" id="chapter-plot-empty" hidden>未识别到可定位的情节线索。</p>
+              <p class="field-status" id="chapter-plot-notice" hidden></p>
+            </div>
+            <div class="chapter-section">
+              <h4>本章改编建议</h4>
+              <ol id="chapter-recommendations" class="chapter-findings"></ol>
+              <p class="field-status" id="chapter-advice-empty" hidden>本章暂无具体建议。</p>
+            </div>
+            <div class="chapter-section chapter-editorial">
+              <h4>人工审阅</h4>
+              <div class="verdict-field">
+                <label for="chapter-verdict">结论</label>
+                <select id="chapter-verdict">
+                  <option value="">未标记</option>
+                  <option value="keep">保留</option>
+                  <option value="rewrite">建议试改</option>
+                  <option value="recheck">待复核</option>
+                </select>
+              </div>
+              <label class="sr-only" for="chapter-note">本章批注</label>
+              <textarea id="chapter-note" maxlength="500" rows="3" placeholder="本章批注"></textarea>
+            </div>
+          </section>
+        </section>
+      </section>
+      </div>
+
+      <section class="shell case-library" id="case-library" data-pane="case-library" aria-labelledby="case-library-heading" hidden>
+        <h2 id="case-library-heading">改编案例库</h2>
+        <nav class="library-nav" aria-label="案例研究目录"><a href="#screen-studies">镜头放映</a><a href="#audience-library">观众与制作资料</a><a href="#works-index">作品索引</a></nav>
+        <div id="screen-studies"></div>
+        <div id="audience-library"></div>
+      </section>
+      <section id="prompt-studio" data-pane="prompt-studio" class="shell desk-section" aria-label="提示词修订" hidden></section>
+      <section id="cooperation" data-pane="cooperation" class="shell desk-section" aria-labelledby="cooperation-title" hidden>
+        <header class="desk-heading"><div><p>项目开发</p><h1 id="cooperation-title">合作提案</h1></div><a href="#workbench">返回稿件审阅 ↗</a></header>
+        <p class="panel-empty" id="coop-empty">完成稿件诊断后，可根据章节准备邀请函和采购推荐稿。 <a href="#workbench">前往审阅</a></p>
+        <div id="coop-content" hidden>
+          <div class="coop-layout">
+            <form id="coop-form" class="coop-fields">
+              <fieldset><legend>提案设置</legend>
+                <label for="coop-chapter">试改章节</label><select id="coop-chapter"></select>
+                <label for="coop-quote">试改选段</label><select id="coop-quote"></select>
+                <label for="coop-format">试做形式</label><select id="coop-format"><option>AIGC 竖屏短剧</option><option>真人竖屏短剧</option><option>二维动画短剧</option><option>剧集试播场</option><option>电影或短片概念场</option></select>
+                <label for="coop-editor">选中这段的理由 <small>编辑补充</small></label><textarea id="coop-editor" rows="2" maxlength="600" placeholder="这个动作改变了什么？哪一层情绪值得保留？"></textarea>
+                <label for="coop-audience">观众与卖点假设 <small>编辑补充</small></label><textarea id="coop-audience" rows="2" maxlength="400" placeholder="写明可能吸引谁，以及打算怎样验证"></textarea>
+              </fieldset>
+              <fieldset><legend>接洽信息</legend>
+                <div class="coop-pair"><label>作者称呼<input id="coop-author" maxlength="80" placeholder="作者老师"></label><label>提案署名<input id="coop-team" maxlength="80" placeholder="项目开发组"></label></div>
+                <label for="coop-buyer">采购接收方</label><input id="coop-buyer" maxlength="100" placeholder="平台或制作公司的采购编辑">
+                <label for="coop-rights">选段对外分享</label><select id="coop-rights"><option value="pending">待作者或权利方确认</option><option value="approved">编辑已确认可向接收方展示此选段</option></select>
+                <label for="coop-stage">接洽进展 <small>手工记录</small></label><select id="coop-stage"><option>准备首次沟通</option><option>已取得作者回复</option><option>正在确认试做范围</option><option>已安排采购会谈</option></select>
+              </fieldset>
+            </form>
+            <div class="coop-desk">
+              <div class="coop-toolbar"><div class="coop-tabs" role="group" aria-label="材料类型"><button type="button" data-material="author" aria-pressed="true">作者邀请函</button><button type="button" data-material="buyer" aria-pressed="false">采购推荐稿</button></div>
+                <div class="coop-actions"><button type="button" id="coop-print">打印 / PDF</button><button type="button" id="coop-export"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 导出</button></div></div>
+              <article id="coop-letter" class="coop-paper" aria-label="合作草稿"></article>
+              <footer class="coop-foot"><button type="button" id="coop-prompt">用本段修订提示词 <span aria-hidden="true">↗</span></button><span id="coop-note" role="status"></span></footer>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="craft-skills" data-pane="craft-skills" class="shell desk-section" aria-labelledby="craft-heading" hidden>
+        <header class="desk-heading"><div><p>制作研究</p><h1 id="craft-heading">制作方法库</h1></div><a href="#prompt-studio">进入提示词修订 ↗</a></header>
+        <div id="craft-list"></div>
+      </section>
+    </main>
+    <script type="module" src="/case-library.js"></script>
+    <script type="module" src="/screen-studies.js"></script>
+    <script type="module" src="/prompt-studio.js"></script>
+    <script type="module" src="/audience-library.js"></script>
+
+    <dialog class="direction-dialog" id="direction-dialog" aria-labelledby="direction-title">
+      <header class="direction-header">
+        <div>
+          <h2 id="direction-title">艺术指导</h2>
+          <p id="direction-context"></p>
+        </div>
+        <div class="direction-header-actions">
+          <button type="button" id="direction-print" class="direction-icon-button"><svg class="tool-icon" aria-hidden="true" focusable="false"><use href="/vendor/review-tools.svg#FileDown"></use></svg>打印提案</button>
+          <button type="button" id="direction-close" class="direction-icon-button">返回审阅</button>
+        </div>
+      </header>
+      <blockquote id="direction-excerpt" class="direction-excerpt"></blockquote>
+      <div id="direction-options" class="direction-options" role="group" aria-label="艺术方向备选"></div>
+      <div id="direction-content" class="direction-content"></div>
+      <footer class="direction-footer">
+        <span id="direction-save-state" class="field-status" role="status"></span>
+        <button type="button" id="direction-remove" class="direction-icon-button" hidden>取消采用</button>
+        <button type="button" id="direction-adopt" class="primary">采用方向</button>
+      </footer>
+    </dialog>
+    <article class="direction-print" id="direction-print-sheet" aria-label="艺术指导提案"></article>
+  </body>
+</html>

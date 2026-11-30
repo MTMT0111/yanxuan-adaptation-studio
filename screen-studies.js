@@ -1,0 +1,276 @@
+const mount = document.querySelector('#screen-studies');
+const library = document.querySelector('#case-library');
+
+function node(tag, className, text) {
+  const result = document.createElement(tag);
+  if (className) result.className = className;
+  if (text) result.textContent = text;
+  return result;
+}
+
+function control(label, className, action, glyph) {
+  const button = node('button', className);
+  button.type = 'button';
+  if (glyph) {
+    const namespace = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(namespace, 'svg');
+    const use = document.createElementNS(namespace, 'use');
+    use.setAttribute('href', '/vendor/review-tools.svg#' + glyph);
+    svg.setAttribute('aria-hidden', 'true');
+    svg.append(use);
+    button.append(svg);
+  }
+  button.append(document.createTextNode(label));
+  button.addEventListener('click', action);
+  return button;
+}
+
+function reference(source) {
+  const link = node('a', 'screen-link', source.label + ' ↗');
+  const url = new URL(source.url);
+  if (url.protocol === 'https:') link.href = url.href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
+}
+
+function passageBlock(title, copy, extra) {
+  const block = node('section', 'screen-passage');
+  block.append(node('h4', '', title), node('p', '', copy));
+  if (extra) block.append(extra);
+  return block;
+}
+
+function display(studies) {
+  // Start with a timed visual comparison. Keep textual studies available alongside it.
+  const films = [...studies].sort((a, b) => Number(Boolean(b.frames.length)) - Number(Boolean(a.frames.length)));
+  function menuLabel(item) {
+    if (item.menuLabel) return item.menuLabel;
+    const [name, subject] = item.title.split('｜');
+    return films.filter(f => f.title.split('｜')[0] === name).length > 1
+      ? name + ' · ' + subject : name;
+  }
+  let film = films[0];
+  let frameIndex = 0;
+  let view = '改编对照';
+
+  const viewer = node('section', 'screen-viewer');
+  viewer.setAttribute('aria-label', '从原著到镜头');
+  const header = node('header', 'screen-header');
+  const title = node('h3', '', '从原著到镜头');
+  const dialog = node('dialog', 'screen-dialog');
+  dialog.setAttribute('aria-label', '案例放映');
+  const exit = control('退出放映', 'screen-mode', leavePresentation, 'Minimize');
+  const present = control('客户放映', 'screen-mode', () => {
+    dialog.append(viewer);
+    header.replaceChild(exit, present);
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    exit.focus({ preventScroll: true });
+  }, 'Presentation');
+  function leavePresentation() {
+    if (!dialog.open) return;
+    dialog.close();
+    mount.prepend(viewer);
+    header.replaceChild(present, exit);
+    present.focus({ preventScroll: true });
+  }
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    leavePresentation();
+  });
+  header.append(title, present);
+
+  const nav = node('div', 'screen-films');
+  nav.setAttribute('role', 'group');
+  nav.setAttribute('aria-label', '案例选片');
+  const stage = node('div', 'screen-stage');
+  const visual = node('section', 'screen-visual');
+  const notes = node('section', 'screen-notes');
+  const detail = node('div', 'screen-detail');
+  const tabs = node('div', 'screen-tabs');
+  tabs.setAttribute('role', 'group');
+  tabs.setAttribute('aria-label', '对照内容');
+  const headings = node('div', 'screen-heading');
+  notes.append(headings, tabs, detail);
+  stage.append(visual, notes);
+  viewer.append(header, nav, stage);
+  mount.replaceChildren(viewer, dialog);
+
+  function drawDetail() {
+    for (const item of tabs.children) item.setAttribute('aria-pressed', String(item.textContent === view));
+    if (view === '改编对照') {
+      detail.replaceChildren(
+        passageBlock('原著线索', film.passage, reference(film.passageSource)),
+        passageBlock('分镜试写 · 项目创作', film.beat.replace(/^项目试写\s*/u, '')),
+        passageBlock('剧版处理', film.scene, reference(film.screenSource)),
+      );
+    } else {
+      detail.replaceChildren(
+        passageBlock('场面怎样成立', film.craft),
+        passageBlock('用在自己的稿件上', film.transfer),
+        passageBlock('对照依据', film.evidence),
+      );
+    }
+  }
+  for (const name of ['改编对照', '拍法与依据']) {
+    tabs.append(control(name, '', () => { view = name; drawDetail(); }));
+  }
+
+  function drawVisual() {
+    visual.replaceChildren();
+    if (!film.frames.length) {
+      const sheet = node('div', 'screen-sheet');
+      sheet.append(node('span', 'screen-sheet-label', '场次对读'), node('h4', '', film.title.split('｜').slice(1).join('｜') || film.title),
+        node('p', '', film.evidence), reference(film.screenSource));
+      visual.append(sheet);
+      return;
+    }
+    const figure = node('figure', 'screen-frame');
+    const image = node('img');
+    const caption = node('figcaption');
+    const reading = node('p', 'screen-reading');
+    image.decoding = 'async';
+    figure.append(image, caption);
+    const screens = node('div', 'screen-pictures');
+    const before = node('figure', 'screen-frame screen-compare-frame');
+    const beforeImage = node('img');
+    const beforeCaption = node('figcaption');
+    for (const still of [image, beforeImage]) {
+      still.addEventListener('load', () => {
+        still.classList.toggle('screen-portrait', still.naturalHeight > still.naturalWidth);
+      });
+    }
+    before.append(beforeImage, beforeCaption);
+    before.hidden = true;
+    screens.append(before, figure);
+    let comparing = false;
+    const compare = control('并排看', 'screen-compare', () => {
+      comparing = !comparing;
+      compare.setAttribute('aria-pressed', String(comparing));
+      compare.lastChild.textContent = comparing ? '收起对照' : '并排看';
+      before.hidden = !comparing;
+      screens.classList.toggle('two-frames', comparing);
+      showFrame(frameIndex);
+    }, 'Columns2');
+    compare.setAttribute('aria-pressed', 'false');
+    compare.hidden = film.frames.length < 2;
+    const strip = node('div', 'screen-strip');
+    strip.setAttribute('role', 'group');
+    strip.setAttribute('aria-label', '选择时间点');
+    function showFrame(index) {
+      frameIndex = index;
+      const frame = film.frames[index];
+      image.src = frame.src;
+      image.alt = frame.caption;
+      caption.textContent = frame.caption;
+      if (comparing) {
+        const other = film.frames[index === 0 ? 1 : index - 1];
+        const reverse = index === 0;
+        beforeImage.src = other.src;
+        beforeImage.alt = other.caption;
+        beforeCaption.textContent = other.caption;
+        screens.classList.toggle('reverse', reverse);
+      }
+      reading.replaceChildren();
+      if (frame.focus) reading.append(node('strong', '', frame.focus));
+      if (frame.reading) reading.append(document.createTextNode(frame.reading));
+      reading.hidden = !reading.textContent;
+      Array.from(strip.children).forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    }
+    for (const [index, frame] of film.frames.entries()) {
+      const time = frame.caption.match(/\b\d{1,2}:\d{2}(?:\.\d+)?\b/u)?.[0];
+      const button = control('', 'screen-thumb', () => showFrame(index));
+      button.setAttribute('aria-label', frame.caption);
+      button.title = frame.caption;
+      const thumb = node('img');
+      thumb.src = frame.src;
+      thumb.alt = '';
+      button.append(thumb, node('span', '', time || '镜头 ' + (index + 1)));
+      strip.append(button);
+    }
+    const tools = node('div', 'screen-shot-tools');
+    tools.append(strip, compare);
+    visual.append(screens, tools, reading);
+    showFrame(frameIndex);
+  }
+
+  function select(next) {
+    film = next;
+    frameIndex = film.frames[film.coverFrame] ? film.coverFrame : 0;
+    for (const item of nav.children) item.setAttribute('aria-pressed', String(item.dataset.film === film.id));
+    const [name, ...subtitle] = film.title.split('｜');
+    const medium = film.format || '';
+    headings.replaceChildren(node('p', '', film.original + '  →  《' + name + '》' + (medium ? ' · ' + medium : '')), node('h4', '', subtitle.join('｜') || name));
+    if (film.comparison) headings.append(node('small', 'screen-scope', film.comparison));
+    drawVisual();
+    drawDetail();
+  }
+  for (const item of films) {
+    const button = control(menuLabel(item), '', () => select(item));
+    const frame = item.frames[item.coverFrame] || item.frames[0];
+    if (frame) {
+      const image = node('img');
+      image.src = frame.src;
+      image.alt = '';
+      image.loading = 'lazy';
+      button.prepend(image);
+    }
+    button.dataset.film = item.id;
+    nav.append(button);
+  }
+  function linkFromIndex() {
+    for (const item of films) {
+      const row = document.getElementById('case-' + item.title.split('｜')[0]);
+      const sources = row?.querySelector('.study-sources');
+      if (!sources || Array.from(sources.querySelectorAll('[data-screen-link]')).some(link => link.dataset.screenLink === item.id)) continue;
+      const link = node('a', '', '场面对照 · ' + (item.title.split('｜')[1] || item.title));
+      link.dataset.screenLink = item.id;
+      link.href = '#study-' + item.id;
+      sources.prepend(link);
+    }
+  }
+  library.addEventListener('case-index-ready', linkFromIndex);
+  linkFromIndex();
+  function fromHash() {
+    const requested = films.find(item => location.hash === '#study-' + item.id);
+    if (requested) {
+      select(requested);
+      mount.scrollIntoView();
+    }
+  }
+  window.addEventListener('hashchange', fromHash);
+  dialog.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    if (event.target.closest('.screen-strip')) {
+      const buttons = Array.from(visual.querySelectorAll('.screen-thumb'));
+      const next = buttons[(frameIndex + step + buttons.length) % buttons.length];
+      next.click();
+      next.focus({ preventScroll: true });
+      event.preventDefault();
+      return;
+    }
+    const next = films[(films.indexOf(film) + step + films.length) % films.length];
+    select(next);
+    if (nav.contains(event.target)) nav.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    event.preventDefault();
+  });
+  select(film);
+  fromHash();
+}
+
+async function load() {
+  try {
+    const response = await fetch('/screen-studies.json');
+    if (!response.ok) throw new Error('studies');
+    const studies = await response.json();
+    if (!studies.length) throw new Error('empty');
+    display(studies);
+    if (location.hash === '#screen-studies') mount.scrollIntoView();
+  } catch {
+    const retry = control('重新加载', 'screen-mode', load);
+    mount.replaceChildren(node('p', '', '镜头资料暂未载入。'), retry);
+  }
+}
+load();

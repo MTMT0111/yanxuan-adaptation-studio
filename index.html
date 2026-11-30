@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>知乎题材资料 · 盐选改编潜力诊断器</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./agent-panel.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="shell topbar-inner">
+        <nav aria-label="工作台导航">
+          <a class="product-name" href="/">选片工作台</a>
+          <a class="nav-link" href="/#case-library">案例</a>
+        </nav>
+        <span class="connection" id="connection" data-state="checking" role="status">检查授权中</span>
+      </div>
+    </header>
+
+    <main class="shell workspace">
+      <h1>知乎题材资料</h1>
+      <div class="workbench">
+        <section class="query" aria-labelledby="query-title">
+          <h2 id="query-title">查询公开资料</h2>
+          <form id="topic-form">
+            <div class="field-heading">
+              <label for="topic">短剧题材或创作议题</label>
+              <span class="length-count" id="topic-length" aria-hidden="true">0 / 80</span>
+            </div>
+            <input id="topic" name="topic" type="text" required minlength="2" maxlength="80" autocomplete="off" placeholder="例如，现实题材短剧的开场冲突" aria-describedby="topic-hint">
+            <p class="field-hint" id="topic-hint">仅填写可公开检索的题材关键词。</p>
+            <div class="samples" aria-label="示例题材">
+              <button type="button" data-topic="都市悬疑短剧的开场冲突">都市悬疑</button>
+              <button type="button" data-topic="家庭伦理短剧的角色矛盾">家庭伦理</button>
+              <button type="button" data-topic="女性成长短剧的反转节奏">女性成长</button>
+            </div>
+            <div class="mode-field">
+              <label for="search-mode">检索方式</label>
+              <select id="search-mode" name="mode">
+                <option value="agent">搜索 + 直答摘录</option>
+                <option value="search">只搜知乎</option>
+              </select>
+            </div>
+            <button class="submit" type="submit" id="submit-query">查询题材资料</button>
+          </form>
+          <a class="authorize" id="authorize" href="https://developer.zhihu.com/profile" target="_blank" rel="noopener noreferrer" hidden>前往知乎开放平台获取授权</a>
+          <section class="quota" aria-labelledby="quota-title">
+            <div class="quota-heading">
+              <h3 id="quota-title">知乎开放额度</h3>
+              <button type="button" id="quota-query">查询今日额度</button>
+            </div>
+            <p class="field-hint" id="quota-status" role="status" hidden></p>
+            <table id="quota-table" hidden>
+              <thead><tr><th scope="col">接口</th><th scope="col">限额</th><th scope="col">剩余</th><th scope="col">已用</th></tr></thead>
+              <tbody id="quota-rows"></tbody>
+            </table>
+          </section>
+        </section>
+
+        <section class="results" id="results" aria-labelledby="results-title">
+          <div class="results-heading">
+            <h2 id="results-title">知乎搜索摘要</h2>
+            <span class="model" id="agent-model" hidden></span>
+          </div>
+          <p class="result-state" id="result-state" role="status">等待查询</p>
+          <ul class="source-list" id="source-list" hidden></ul>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

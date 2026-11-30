@@ -1,0 +1,96 @@
+const destinations = new Set(['prompt-studio', 'craft-skills', 'cooperation', 'workbench', 'case-library']);
+function route() {
+  let anchor = location.hash.slice(1);
+  try { anchor = decodeURIComponent(anchor); } catch { anchor = ''; }
+  const isCase = /^(?:case-|study-|screen-studies$|audience-|works-index$)/u.test(anchor);
+  const name = isCase ? 'case-library' : destinations.has(anchor) ? anchor : 'workbench';
+  for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== name;
+  for (const link of document.querySelectorAll('.topbar .nav-link')) {
+    const current = link.hash === '#' + name;
+    link.classList.toggle('is-current', current);
+    if (current) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (anchor && anchor !== name) document.getElementById(anchor)?.scrollIntoView();
+  else if (anchor) window.scrollTo(0, 0);
+  document.dispatchEvent(new CustomEvent('desk:view', { detail: name }));
+}
+route();
+window.addEventListener('hashchange', route);
+
+function element(tag, text) {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  return item;
+}
+function link(title, url) {
+  const anchor = element('a', title);
+  anchor.href = url;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  return anchor;
+}
+async function loadMethods() {
+  const root = document.querySelector('#craft-list');
+  try {
+    const response = await fetch('/skills/index.json');
+    if (!response.ok) throw new Error('index');
+    const methods = await response.json();
+    for (const method of methods) {
+      const block = document.createElement('details');
+      block.className = 'craft-method';
+      block.open = !root.children.length;
+      const summary = document.createElement('summary');
+      summary.append(element('span', method.role), element('strong', method.title));
+      block.append(summary);
+      const attributes = document.createElement('dl');
+      for (const [key, label] of [['input','输入'],['output','交付'],['check','复核']]) {
+        attributes.append(element('dt', label), element('dd', method[key]));
+      }
+      block.append(element('p', method.lesson), attributes);
+      const sources = document.createElement('ul');
+      for (const source of method.sources) {
+        const row = document.createElement('li');
+        row.append(link(source.label, source.url), element('span', source.evidence));
+        sources.append(row);
+      }
+      const file = link('打开 Skill 原文 ↗', method.path);
+      block.append(sources, file);
+      root.append(block);
+    }
+    const references = document.createElement('nav');
+    references.className = 'library-nav';
+    references.setAttribute('aria-label', '方法库资料');
+    references.append(link('完整试拍示例 ↗', '/skills/worked-example.md'), link('创作者课与来源 ↗', '/skills/practitioner-sources.md'));
+    const download = element('button', '下载 Skill 仓库');
+    download.type = 'button';
+    download.onclick = async () => {
+      download.disabled = true;
+      try {
+        const {zipSync} = await import('/vendor/fflate-0.8.3.js');
+        const paths = [...methods.map(m => m.path), '/skills/worked-example.md', '/skills/practitioner-sources.md', '/skills/index.json'];
+        const entries = {};
+        for (const path of paths) {
+          const file = await fetch(path);
+          if (!file.ok) throw new Error('skill');
+          entries[path.slice(1)] = new Uint8Array(await file.arrayBuffer());
+        }
+        const url = URL.createObjectURL(new Blob([zipSync(entries)], {type:'application/zip'}));
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = '短剧制作方法.zip';
+        anchor.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch { download.textContent = '重新下载 Skill 仓库'; }
+      finally { download.disabled = false; }
+    };
+    references.append(download);
+    root.append(references);
+  } catch {
+    const retry = element('button', '重试加载制作方法');
+    retry.type = 'button';
+    retry.onclick = () => { root.replaceChildren(); loadMethods(); };
+    root.replaceChildren(retry);
+  }
+}
+loadMethods();

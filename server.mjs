@@ -1,0 +1,187 @@
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { analyzeManuscript, ManuscriptStructureError } from './manuscript.mjs';
+import { samples } from './samples.mjs';
+import { AgentError, queryZhihu } from './zhihu-context.mjs';
+import { queryQuota } from './quota.mjs';
+import { reviewPromptWithArk } from './ark-review.mjs';
+
+const staticFiles = new Map([
+  ['/', ['diagnosis.html', 'text/html; charset=utf-8']],
+  ['/diagnosis.css', ['diagnosis.css', 'text/css; charset=utf-8']],
+  ['/diagnosis.js', ['diagnosis.js', 'text/javascript; charset=utf-8']],
+  ['/import-manuscript.js', ['import-manuscript.js', 'text/javascript; charset=utf-8']],
+  ['/vendor/fflate-0.8.3.js', ['vendor/fflate-0.8.3.js', 'text/javascript; charset=utf-8']],
+  ['/agent', ['index.html', 'text/html; charset=utf-8']],
+  ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
+  ['/agent-panel.js', ['agent-panel.js', 'text/javascript; charset=utf-8']],
+  ['/cover.webp', ['cover.webp', 'image/webp']],
+  ['/vendor/review-tools.svg', ['vendor/review-tools.svg', 'image/svg+xml']],
+  ['/case-library.js', ['case-library.js', 'text/javascript; charset=utf-8']],
+  ['/case-library.css', ['case-library.css', 'text/css; charset=utf-8']],
+  ['/cases.json', ['cases.json', 'application/json; charset=utf-8']],
+  ['/screen-studies.js', ['screen-studies.js', 'text/javascript; charset=utf-8']],
+  ['/screen-studies.css', ['screen-studies.css', 'text/css; charset=utf-8']],
+  ['/screen-studies.json', ['screen-studies.json', 'application/json; charset=utf-8']],
+  ['/direction-panel.js', ['direction-panel.js', 'text/javascript; charset=utf-8']],
+  ['/direction-panel.css', ['direction-panel.css', 'text/css; charset=utf-8']],
+  ['/style-directions.mjs', ['style-directions.mjs', 'text/javascript; charset=utf-8']],
+  ['/study-media/look-credits.json', ['study-media/look-credits.json', 'application/json; charset=utf-8']],
+  ['/service-desk.js', ['service-desk.js', 'text/javascript; charset=utf-8']],
+  ['/service-desk.css', ['service-desk.css', 'text/css; charset=utf-8']],
+  ['/cooperation.js', ['cooperation.js', 'text/javascript; charset=utf-8']],
+  ['/prompt-studio.js', ['prompt-studio.js', 'text/javascript; charset=utf-8']],
+  ['/prompt-studio.css', ['prompt-studio.css', 'text/css; charset=utf-8']],
+  ['/prompt-revision.mjs', ['prompt-revision.mjs', 'text/javascript; charset=utf-8']],
+  ['/audience-library.js', ['audience-library.js', 'text/javascript; charset=utf-8']],
+  ['/audience-library.css', ['audience-library.css', 'text/css; charset=utf-8']],
+  ['/audience-library.json', ['audience-library.json', 'application/json; charset=utf-8']],
+  ['/skills/index.json', ['skills/index.json', 'application/json; charset=utf-8']],
+  ['/research/review-sample.json', ['research/review-sample.json', 'application/json; charset=utf-8']],
+  ['/skills/worked-example.md', ['skills/worked-example.md', 'text/plain; charset=utf-8']],
+  ['/skills/practitioner-sources.md', ['skills/practitioner-sources.md', 'text/plain; charset=utf-8']],
+]);
+
+function sendJson(response, status, body) {
+  response.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  response.end(JSON.stringify(body));
+}
+
+const missingSecret = () => new AgentError(503, 'AUTH_REQUIRED', '请先配置知乎开放平台的 Access Secret，再重启服务。');
+
+async function readJson(request, maxBytes, sizeMessage) {
+  const host = request.headers.host;
+  if (request.headers.origin && request.headers.origin !== `http://${host}`) {
+    throw new AgentError(403, 'ORIGIN_FORBIDDEN', '请从本页面发起请求。');
+  }
+  if (request.headers['content-type']?.split(';')[0] !== 'application/json') {
+    throw new AgentError(415, 'JSON_REQUIRED', '请求格式应为 JSON。');
+  }
+
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    size += chunk.length;
+    if (size > maxBytes) {
+      request.resume();
+      throw new AgentError(413, 'INPUT_TOO_LONG', sizeMessage);
+    }
+    chunks.push(chunk);
+  }
+
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw new AgentError(400, 'INVALID_JSON', '请求内容无法读取。');
+  }
+}
+
+async function readTopic(request) {
+  const body = await readJson(request, 4096, '请输入 2 到 80 字的公开题材。');
+  const topic = typeof body?.topic === 'string' ? body.topic.trim() : '';
+  if (topic.length < 2 || topic.length > 80 || /[\r\n]/.test(topic)) {
+    throw new AgentError(400, 'INVALID_TOPIC', '请输入 2 到 80 字的单行公开题材。');
+  }
+  const mode = body.mode ?? 'agent';
+  if (mode !== 'agent' && mode !== 'search') throw new AgentError(400, 'INVALID_MODE', '请选择检索方式。');
+  return { topic, mode };
+}
+
+async function readStory(request) {
+  const body = await readJson(request, 1_801_024, '每份稿件上限为 300,000 字符。');
+  const text = typeof body?.text === 'string' ? body.text : '';
+  if (text.trim().length < 100) {
+    throw new AgentError(400, 'STORY_TOO_SHORT', '请至少输入 100 字。');
+  }
+  if (text.length > 300_000) {
+    throw new AgentError(413, 'STORY_TOO_LONG', '每份稿件上限为 300,000 字符。');
+  }
+  return text;
+}
+
+const port = Number(process.env.STORY_DIAGNOSIS_PORT || 4175);
+const host = `127.0.0.1:${port}`;
+const secret = process.env.ZHIHU_ACCESS_SECRET?.trim();
+const ark = { apiKey: process.env.ARK_API_KEY?.trim(), model: process.env.ARK_TEXT_MODEL?.trim() };
+
+const server = createServer(async (request, response) => {
+  response.setHeader('X-Content-Type-Options', 'nosniff');
+  response.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+  if (request.headers.host !== host && request.headers.host !== `localhost:${port}`) {
+    sendJson(response, 403, { error: { code: 'HOST_FORBIDDEN', message: '请通过本机地址访问。' } });
+    return;
+  }
+
+  try {
+    const pathname = new URL(request.url, `http://${host}`).pathname;
+    if (request.method === 'GET' && pathname === '/api/story/samples') {
+      sendJson(response, 200, { samples });
+      return;
+    }
+    if (request.method === 'POST' && pathname === '/api/story/analyze') {
+      const text = await readStory(request);
+      sendJson(response, 200, analyzeManuscript(text));
+      return;
+    }
+    if (request.method === 'GET' && pathname === '/api/zhihu/status') {
+      sendJson(response, 200, { configured: Boolean(secret) });
+      return;
+    }
+    if (request.method === 'GET' && pathname === '/api/prompt/provider') {
+      sendJson(response, 200, { configured: Boolean(ark.apiKey && ark.model), provider: '火山方舟' });
+      return;
+    }
+    if (request.method === 'POST' && pathname === '/api/prompt/review') {
+      const body = await readJson(request, 85_000, '选段和提示词超过单次复核上限。');
+      sendJson(response, 200, await reviewPromptWithArk(body, ark));
+      return;
+    }
+    if (request.method === 'GET' && pathname === '/api/zhihu/quota') {
+      if (!secret) throw missingSecret();
+      sendJson(response, 200, await queryQuota(secret));
+      return;
+    }
+    if (request.method === 'POST' && pathname === '/api/zhihu/topic-context') {
+      const { topic, mode } = await readTopic(request);
+      if (!secret) throw missingSecret();
+      sendJson(response, 200, await queryZhihu(topic, secret, { mode }));
+      return;
+    }
+    if (request.method === 'GET' && pathname === '/favicon.ico') {
+      response.writeHead(204).end();
+      return;
+    }
+    const media = /^\/study-media\/[a-z0-9][a-z0-9-]{0,75}\.webp$/u.test(pathname);
+    const methodFile = /^\/skills\/[a-z][a-z0-9-]*\/(?:SKILL|references\/[a-z0-9-]+)\.md$/u.test(pathname);
+    const file = request.method === 'GET' && (media ? [pathname.slice(1), 'image/webp']
+      : methodFile ? [pathname.slice(1), 'text/plain; charset=utf-8'] : staticFiles.get(pathname));
+    if (file) {
+      const [name, contentType] = file;
+      let content;
+      try {
+        content = await readFile(new URL(name, import.meta.url));
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+        sendJson(response, 404, { error: { code: 'NOT_FOUND', message: '资料暂未收录。' } });
+        return;
+      }
+      response.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'no-store' });
+      response.end(content);
+      return;
+    }
+    sendJson(response, 404, { error: { code: 'NOT_FOUND', message: '页面或接口不存在。' } });
+  } catch (error) {
+    let failure = error;
+    if (error.name === 'TimeoutError') {
+      failure = new AgentError(504, 'UPSTREAM_TIMEOUT', '知乎资料检索超时，可以稍后再查。');
+    } else if (!(error instanceof AgentError) && !(error instanceof ManuscriptStructureError)) {
+      failure = new AgentError(502, 'REQUEST_FAILED', '请求未完成，请检查连接后再试。');
+    }
+    sendJson(response, failure.status, { error: { code: failure.code, message: failure.message } });
+  }
+});
+
+server.listen(port, '127.0.0.1', () => console.log(`Story diagnosis: http://${host}/`));

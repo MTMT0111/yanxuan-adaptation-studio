@@ -1,0 +1,821 @@
+import { createDirectionPanel } from './direction-panel.js';
+import { createCooperation } from './cooperation.js';
+
+const samples = document.querySelector('#samples');
+const sampleStatus = document.querySelector('#sample-status');
+const form = document.querySelector('#story-form');
+const story = document.querySelector('#story');
+const storyCount = document.querySelector('#story-count');
+const storyStatus = document.querySelector('#story-status');
+const analyze = document.querySelector('#analyze');
+const editor = document.querySelector('#manuscript-editor');
+const manuscriptTitle = document.querySelector('#manuscript-title');
+const filePicker = document.querySelector('#manuscript-file');
+const importAction = document.querySelector('#import-action');
+const importStatus = document.querySelector('#import-status');
+const scrollMirror = document.querySelector('#scroll-mirror');
+const reportState = document.querySelector('#report-state');
+const reportResearch = document.querySelector('#report-research');
+const reportContent = document.querySelector('#report-content');
+const reportEmpty = document.querySelector('#report-empty');
+const evidence = document.querySelector('#evidence');
+const evidenceText = document.querySelector('#evidence-text');
+const chart = document.querySelector('#emotion-chart');
+const heatStrip = document.querySelector('#heat-strip');
+const hookLinks = document.querySelector('#hook-links');
+const metrics = document.querySelector('#metrics');
+const reviewTools = document.querySelector('#review-tools');
+const overviewView = document.querySelector('#overview-view');
+const chapterView = document.querySelector('#chapter-view');
+const chapterContent = document.querySelector('#chapter-content');
+const chapterDirectory = document.querySelector('#chapter-directory');
+const chapterTitle = document.querySelector('#chapter-title');
+const chapterPrev = document.querySelector('#chapter-prev');
+const chapterNext = document.querySelector('#chapter-next');
+const chapterPagePrev = document.querySelector('#chapter-page-prev');
+const chapterPageNext = document.querySelector('#chapter-page-next');
+const chapterVerdict = document.querySelector('#chapter-verdict');
+const chapterNote = document.querySelector('#chapter-note');
+const reviewExport = document.querySelector('#review-export');
+const editReviewedStory = document.querySelector('#edit-reviewed-story');
+const directionSelection = document.querySelector('#direction-selection');
+const directionOverview = document.querySelector('#direction-overview');
+const directionChapter = document.querySelector('#direction-chapter');
+const directionPanel = createDirectionPanel(saveDirection);
+const numberFormat = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1 });
+const hookTypes = { conflict: '冲突', reversal: '反转', suspense: '悬念' };
+const chapterKinds = { chapter: '章', episode: '集', scene: '场', section: '节', prologue: '序章', range: '无标题分段' };
+const verdictLabels = { keep: '保留', rewrite: '建议试改', recheck: '待复核' };
+const chapterNotes = new Map();
+const chapterPageSize = 24;
+const maxManuscriptLength = 300_000;
+const localAnalysisStatus = '本机分析，原文不存储。';
+const importHelp = '支持拖放 DOCX、TXT、MD、Fountain';
+const heatBinCount = 15;
+let sampleText = new Map();
+let currentReport;
+let activeRequest;
+let selectedSegment;
+let importVersion = 0;
+let importPending = false;
+let chapterIndex = 0;
+let chapterPage = 0;
+let activeSampleId = '';
+const cooperation = createCooperation(() => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes }), syncReviewProtection);
+
+function element(tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  return node;
+}
+
+function formatValue(value, unit = '') {
+  return Number.isFinite(value) ? `${numberFormat.format(value)}${unit}` : '—';
+}
+
+function setReportState(state, label) {
+  reportState.dataset.state = state;
+  reportState.textContent = label;
+}
+
+function warnBeforeLeaving(event) {
+  event.preventDefault();
+  event.returnValue = '';
+}
+
+function syncReviewProtection() {
+  const hasNotes = chapterNotes.size > 0 || cooperation.isDirty();
+  story.readOnly = hasNotes;
+  editReviewedStory.hidden = !hasNotes;
+  if (hasNotes) {
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    storyStatus.textContent = '原文已锁定，保留当前审阅记录。';
+  } else {
+    window.removeEventListener('beforeunload', warnBeforeLeaving);
+    storyStatus.textContent = localAnalysisStatus;
+  }
+}
+
+function confirmReviewReset(action) {
+  return (!chapterNotes.size && !cooperation.isDirty()) || window.confirm(`${action}后会清除当前稿件的审阅记录和合作草稿。可先取消并导出材料。继续吗？`);
+}
+
+function invalidateReport() {
+  cooperation.clear();
+  document.querySelector('#report-cooperate').hidden = true;
+  activeRequest?.abort();
+  activeRequest = undefined;
+  analyze.disabled = false;
+  story.setCustomValidity('');
+  storyStatus.dataset.state = '';
+  storyCount.textContent = `${numberFormat.format(story.value.length)} / 300,000 字符`;
+  storyCount.dataset.state = story.value.length > maxManuscriptLength ? 'error' : '';
+  evidence.hidden = true;
+  reportResearch.hidden = true;
+  reviewExport.hidden = true;
+  chapterNotes.clear();
+  updateDirectionSelection();
+  syncReviewProtection();
+  reviewTools.hidden = true;
+  chapterContent.hidden = true;
+  reportContent.hidden = true;
+  reportEmpty.hidden = false;
+
+  if (currentReport || reportState.dataset.state === 'stale') {
+    currentReport = undefined;
+    reportEmpty.textContent = '原文已修改，重新诊断可生成当前版本的报告。';
+    setReportState('stale', '原文已修改');
+  } else {
+    reportEmpty.textContent = '导入稿件、选择样稿或粘贴正文，开始诊断。';
+    setReportState('idle', '等待分析');
+  }
+}
+
+function sourceSpan(source) {
+  const start = source?.start;
+  const end = source?.end ?? (start + (source?.text?.length ?? 0));
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start >= end || end > story.value.length) return null;
+  return { start, end };
+}
+
+function scrollSourceTo(start, context = 0) {
+  // Measure wrapped lines so an offset can be shown without moving the page or focus.
+  const marker = element('span', '\u200b');
+  scrollMirror.style.width = `${story.clientWidth}px`;
+  scrollMirror.replaceChildren(story.value.slice(0, start), marker);
+  story.scrollTop = Math.max(0, marker.offsetTop - context);
+  scrollMirror.replaceChildren();
+}
+
+function locate(source) {
+  const span = sourceSpan(source);
+  if (!currentReport || !span) return;
+  const { start, end } = span;
+  selectedSegment = Number.isFinite(source.progress) ? source : undefined;
+  const excerptEnd = Math.min(start + 420, end);
+  evidenceText.textContent = story.value.slice(start, excerptEnd) + (excerptEnd < end ? '…' : '');
+  evidence.hidden = false;
+  story.focus({ preventScroll: true });
+  story.setSelectionRange(start, end);
+  updateDirectionSelection();
+  story.scrollIntoView({ block: 'nearest' });
+  scrollSourceTo(start, story.clientHeight / 3);
+  for (const button of document.querySelectorAll('#report [data-segment]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.segment === `${start}:${end}`));
+  }
+  drawChart();
+}
+
+function sourceButton(label, source) {
+  const button = element('button', label);
+  button.type = 'button';
+  button.className = 'source-button';
+  const span = sourceSpan(source);
+  if (span) button.dataset.segment = `${span.start}:${span.end}`;
+  button.setAttribute('aria-pressed', 'false');
+  button.addEventListener('click', () => locate(source));
+  return button;
+}
+
+function updateDirectionSelection() {
+  directionSelection.disabled = !story.value.slice(story.selectionStart, story.selectionEnd).trim();
+}
+
+function openDirection(origin, { text, label, chapterId = null }) {
+  directionPanel.open({ origin, text, label, chapterId, adopted: chapterNotes.get(chapterId)?.direction });
+}
+
+function showSavedDirection(nodeId, chapterId) {
+  const saved = document.querySelector(`#${nodeId}`);
+  const direction = chapterNotes.get(chapterId)?.direction;
+  saved.hidden = !direction;
+  saved.textContent = direction ? `已采用 · ${direction.label}` : '';
+}
+
+function saveDirection(chapterId, direction) {
+  const note = { ...chapterNotes.get(chapterId), direction };
+  if (direction || note.verdict || note.text?.trim()) chapterNotes.set(chapterId, note);
+  else chapterNotes.delete(chapterId);
+  syncReviewProtection();
+  showSavedDirection('direction-overview-saved', null);
+  const chapter = currentReport?.chapters[chapterIndex];
+  if (chapter) showSavedDirection('direction-chapter-saved', chapter.id);
+}
+
+function updateDocumentTitle() {
+  document.querySelector('#review-document').textContent = manuscriptTitle.value.trim() || '未命名稿件';
+}
+
+function renderChapterDirectory() {
+  const chapters = currentReport.chapters;
+  const pageCount = Math.ceil(chapters.length / chapterPageSize);
+  const firstIndex = chapterPage * chapterPageSize;
+  const rows = chapters.slice(firstIndex, firstIndex + chapterPageSize).map((chapter, offset) => {
+    const index = firstIndex + offset;
+    const item = element('li', '');
+    const button = element('button', '');
+    const score = element('span', formatValue(chapter.score));
+    const caption = element('span', chapter.title);
+    const marker = element('small', verdictLabels[chapterNotes.get(chapter.id)?.verdict] || '');
+    button.type = 'button';
+    button.dataset.chapter = String(index);
+    button.setAttribute('aria-current', String(index === chapterIndex));
+    score.className = 'chapter-directory-score';
+    marker.className = 'chapter-verdict-marker';
+    marker.hidden = !marker.textContent;
+    caption.append(marker);
+    button.append(caption, score);
+    button.addEventListener('click', () => selectChapter(index, true));
+    item.append(button);
+    return item;
+  });
+  chapterDirectory.replaceChildren(...rows);
+  chapterDirectory.scrollTop = 0;
+  chapterPagePrev.disabled = chapterPage === 0;
+  chapterPageNext.disabled = chapterPage >= pageCount - 1;
+  document.querySelector('#chapter-page-count').textContent = `${chapterPage + 1} / ${pageCount}`;
+  document.querySelector('#chapter-pager').hidden = pageCount <= 1;
+}
+
+function renderFindings(listId, emptyId, entries, directionContext = null) {
+  const items = entries.map(entry => {
+    const row = element('li', '');
+    row.append(element('strong', entry.label || entry.title), element('p', entry.text || entry.detail));
+    const span = sourceSpan(entry);
+    if (span) {
+      const actions = element('div', '');
+      actions.className = 'direction-actions';
+      actions.append(sourceButton('定位原文', entry));
+      if (directionContext) {
+        const button = element('button', '此段艺术指导');
+        button.type = 'button';
+        button.className = 'direction-trigger';
+        button.addEventListener('click', () => openDirection(button, {
+          text: story.value.slice(span.start, span.end), chapterId: directionContext.id,
+          label: `${directionContext.title} · ${entry.label || entry.title}`,
+        }));
+        actions.append(button);
+      }
+      row.append(actions);
+    }
+    return row;
+  });
+  document.querySelector(`#${listId}`).replaceChildren(...items);
+  document.querySelector(`#${emptyId}`).hidden = items.length > 0;
+}
+
+function selectChapter(index, scrollSource = false) {
+  const chapter = currentReport?.chapters[index];
+  if (!chapter) return;
+  chapterIndex = index;
+  const page = Math.floor(index / chapterPageSize);
+  if (page !== chapterPage || !chapterDirectory.childElementCount) {
+    chapterPage = page;
+    renderChapterDirectory();
+  } else {
+    for (const button of chapterDirectory.querySelectorAll('button')) {
+      button.setAttribute('aria-current', String(Number(button.dataset.chapter) === index));
+    }
+  }
+
+  chapterTitle.textContent = chapter.title;
+  document.querySelector('#chapter-meta').textContent = `${chapterKinds[chapter.kind] || '章节'} · ${formatValue(chapter.characterCount, ' 字符')}`;
+  document.querySelector('#chapter-score').textContent = Number.isFinite(chapter.score)
+    ? `${formatValue(chapter.score)} / 100` : '暂不可评分';
+  document.querySelector('#chapter-source').hidden = !sourceSpan(chapter);
+  chapterPrev.disabled = index === 0;
+  chapterNext.disabled = index + 1 >= currentReport.chapters.length;
+
+  const dimensions = (chapter.dimensions ?? []).map(dimension => {
+    const row = element('div', '');
+    const value = element('dd', '');
+    value.append(element('strong', formatValue(dimension.score)), element('p', dimension.detail));
+    row.append(element('dt', dimension.label), value);
+    return row;
+  });
+  document.querySelector('#chapter-dimensions').replaceChildren(...dimensions);
+  document.querySelector('#chapter-breakdown').hidden = dimensions.length === 0 || !Number.isFinite(chapter.score);
+  renderFindings('chapter-plot', 'chapter-plot-empty', chapter.plot ?? [], chapter);
+  const plotNotice = document.querySelector('#chapter-plot-notice');
+  plotNotice.textContent = chapter.plotNotice || '';
+  plotNotice.hidden = !chapter.plotNotice;
+  if (chapter.plotNotice) document.querySelector('#chapter-plot-empty').hidden = true;
+  renderFindings('chapter-recommendations', 'chapter-advice-empty', chapter.recommendations ?? []);
+  const note = chapterNotes.get(chapter.id);
+  chapterVerdict.value = note?.verdict || '';
+  chapterNote.value = note?.text || '';
+  showSavedDirection('direction-chapter-saved', chapter.id);
+  if (scrollSource && sourceSpan(chapter)) scrollSourceTo(chapter.start, 14);
+}
+
+function updateChapterNote() {
+  const chapter = currentReport?.chapters[chapterIndex];
+  if (!chapter) return;
+  const verdict = chapterVerdict.value;
+  const text = chapterNote.value;
+  const direction = chapterNotes.get(chapter.id)?.direction;
+  if (direction || verdict || text.trim()) chapterNotes.set(chapter.id, { verdict, text, direction });
+  else chapterNotes.delete(chapter.id);
+  syncReviewProtection();
+  const marker = chapterDirectory.querySelector(`[data-chapter='${chapterIndex}'] .chapter-verdict-marker`);
+  if (marker) {
+    marker.textContent = verdictLabels[verdict] || '';
+    marker.hidden = !marker.textContent;
+  }
+}
+
+function markdownText(value) {
+  return String(value ?? '').replace(/\s+/gu, ' ').trim().replace(/[\\`*_{}\[\]()<>#+.!|]/gu, '\\$&');
+}
+
+function appendSavedDirection(lines, direction) {
+  if (!direction) return;
+  lines.push('### 采用的艺术方向', '',
+    `- 方向：${markdownText(direction.label)}`,
+    `- 影像参考：${markdownText(direction.reference)}`,
+    `- 色板：${markdownText(direction.palette.join('、'))}`,
+    `- 取舍：${markdownText(direction.tradeoff)}`, '',
+    '镜头提案', '', ...direction.shots.map(shot => `- ${markdownText(shot)}`), '');
+}
+
+function exportReview() {
+  if (!currentReport) return;
+  const documentTitle = manuscriptTitle.value.trim() || '未命名稿件';
+  const { score, genre, summary, modelVersion, chapters } = currentReport;
+  const lines = [
+    `# ${markdownText(documentTitle)} 审阅单`, '',
+    '## 全稿摘要', '',
+    `- 题材：${markdownText(genre.label)}`,
+    `- 结构适配分：${formatValue(score)} / 100`,
+    `- 规则版本：${markdownText(modelVersion)}`, '',
+    markdownText(summary), '',
+  ];
+  appendSavedDirection(lines, chapterNotes.get(null)?.direction);
+
+  for (const chapter of chapters) {
+    const note = chapterNotes.get(chapter.id);
+    lines.push(`## ${markdownText(chapter.title)}`, '',
+      `- 章节适配分：${Number.isFinite(chapter.score) ? `${formatValue(chapter.score)} / 100` : '暂不可评分'}`,
+      `- 人工结论：${verdictLabels[note?.verdict] || '未标记'}`, '',
+      '### 评分分项', '');
+    if (chapter.dimensions?.length) {
+      for (const dimension of chapter.dimensions) {
+        lines.push(`- ${markdownText(dimension.label)}：${formatValue(dimension.score)}，${markdownText(dimension.detail)}`);
+      }
+    } else lines.push('暂无评分分项。');
+    lines.push('', '### 情节', '');
+    if (chapter.plot?.length) {
+      for (const item of chapter.plot) lines.push(`- ${markdownText(item.label)}：${markdownText(item.text)}`);
+    } else if (!chapter.plotNotice) lines.push('未识别到可定位的情节线索。');
+    if (chapter.plotNotice) lines.push('', markdownText(chapter.plotNotice));
+    lines.push('', '### 本章改编建议', '');
+    if (chapter.recommendations?.length) {
+      for (const suggestion of chapter.recommendations) {
+        lines.push(`- ${markdownText(suggestion.title)}：${markdownText(suggestion.detail)}`);
+      }
+    } else lines.push('本章暂无具体建议。');
+    lines.push('', '### 编辑批注', '', markdownText(note?.text) || '未填写。', '');
+    appendSavedDirection(lines, note?.direction);
+  }
+
+  const fileName = documentTitle.replace(/[<>:"/\\|?*\x00-\x1f]/gu, '_').replace(/[. ]+$/u, '');
+  const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${fileName || '未命名稿件'}-审阅单.md`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function switchReviewView(chapters) {
+  if (!currentReport || (chapters && !currentReport.chapters.length)) return;
+  overviewView.setAttribute('aria-pressed', String(!chapters));
+  chapterView.setAttribute('aria-pressed', String(chapters));
+  chapterContent.hidden = !chapters;
+  reportContent.hidden = chapters;
+  if (chapters) selectChapter(chapterIndex);
+  else drawChart();
+}
+
+function setImportStatus(state, label) {
+  importStatus.dataset.state = state;
+  importStatus.textContent = label;
+}
+
+function cancelImport() {
+  if (!importPending) return;
+  importVersion++;
+  importPending = false;
+  importAction.disabled = false;
+  setImportStatus('', importHelp);
+}
+
+async function importManuscript(file) {
+  if (!file) return;
+  const version = ++importVersion;
+  importPending = true;
+  importAction.disabled = true;
+  setImportStatus('loading', `正在读取 ${file.name}…`);
+  try {
+    const { readManuscriptFile } = await import('/import-manuscript.js');
+    const text = await readManuscriptFile(file);
+    if (version !== importVersion) return;
+    if (typeof text !== 'string' || !text.trim()) throw new Error('文件没有可读取的正文。');
+    if (text.length > maxManuscriptLength) throw new Error('稿件超过 300,000 字符，请拆分后导入。');
+    if (!confirmReviewReset('导入新稿')) {
+      setImportStatus('', importHelp);
+      return;
+    }
+    story.value = text;
+    manuscriptTitle.value = file.name.replace(/\.[^.]+$/u, '').slice(0, 160);
+    samples.value = '';
+    activeSampleId = '';
+    invalidateReport();
+    setImportStatus('ready', `已导入 ${file.name}`);
+  } catch (error) {
+    if (version !== importVersion) return;
+    setImportStatus('error', error.message || '暂时无法读取该文件。');
+  } finally {
+    if (version === importVersion) {
+      importPending = false;
+      importAction.disabled = false;
+    }
+  }
+}
+
+function renderMetrics({ metrics: values, benchmarks }) {
+  const rows = [
+    ['每千字钩子', 'hooksPerThousand', ''],
+    ['对话占比', 'dialoguePercent', '%'],
+    ['首个冲突位置', 'firstConflictPosition', '%'],
+    ['最大情绪峰间隔', 'peakGap', '%'],
+  ];
+  metrics.replaceChildren(...rows.map(([label, key, unit]) => {
+    const card = element('div', '');
+    card.className = 'metric';
+    const description = element('dd', '');
+    description.append(element('strong', formatValue(values[key], unit)));
+    const reference = formatValue(benchmarks[key], unit);
+    if (reference !== '—') description.append(element('small', `类型参照 ${reference}`));
+    card.append(element('dt', label), description);
+    return card;
+  }));
+}
+
+function renderHooks(report) {
+  const { segments, metrics: { hookCount } } = report;
+  const bins = Array.from({ length: heatBinCount }, () => []);
+  const links = document.createDocumentFragment();
+
+  for (const segment of segments) {
+    if (!segment.hooks.length) continue;
+    const index = Math.min(heatBinCount - 1, Math.floor(segment.progress * heatBinCount));
+    bins[index].push(segment);
+    const labels = segment.hooks.map(hook => hook.label || hookTypes[hook.type]);
+    links.append(sourceButton(`${formatValue(segment.progress * 100, '%')} · ${labels.join('、')}`, segment));
+  }
+
+  heatStrip.replaceChildren(...bins.map(group => {
+    if (!group.length) return element('span', '');
+    const count = group.reduce((total, segment) => total + segment.hooks.length, 0);
+    const position = Math.round(group[0].progress * 100);
+    const button = sourceButton('', group[0]);
+    const label = `正文 ${position}% 附近 · ${count} 处钩子`;
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.dataset.level = String(Math.min(3, count));
+    return button;
+  }));
+  hookLinks.replaceChildren(links);
+  document.querySelector('#hook-count').textContent = `${hookCount} 处钩子`;
+  document.querySelector('#hook-empty').hidden = hookLinks.childElementCount > 0;
+}
+
+function renderRecommendations(report) {
+  const examples = {
+    '写清开篇阻力': '执笔',
+    '考虑前移冲突': '一梦如初',
+    '保留开篇冲突': '执笔',
+    '把高情绪段落变成动作': '千金谋',
+    '把只有读者知道的动机拍出来': '千金谋',
+    '检查对白的推进作用': '借宁安',
+  };
+  const segments = new Map(report.segments.map(segment => [segment.id, segment]));
+  const items = report.recommendations.map(recommendation => {
+    const item = element('li', '');
+    const original = segments.get(recommendation.segmentId);
+    item.append(element('strong', recommendation.title), element('p', recommendation.detail));
+    if (original) item.append(sourceButton('定位原文', original));
+    const title = examples[recommendation.title];
+    if (title) {
+      const link = element('a', '参考《' + title + '》');
+      link.className = 'study-jump';
+      link.href = '#case-' + title;
+      link.addEventListener('click', () => {
+        const entry = document.getElementById('case-' + title);
+        if (entry) entry.open = true;
+      });
+      item.append(link);
+    }
+    return item;
+  });
+  document.querySelector('#recommendation-list').replaceChildren(...items);
+}
+
+function drawChart() {
+  if (!currentReport || chart.clientWidth === 0) return;
+  const { segments } = currentReport;
+  const width = chart.clientWidth;
+  const height = chart.clientHeight;
+  const scale = window.devicePixelRatio || 1;
+  chart.width = Math.round(width * scale);
+  chart.height = Math.round(height * scale);
+  const context = chart.getContext('2d');
+  context.scale(scale, scale);
+  const left = 28;
+  const right = width - 16;
+  const top = 10;
+  const bottom = height - 23;
+  const x = (fraction) => left + fraction * (right - left);
+  const y = (value) => top + (1 - value) * (bottom - top) / 2;
+  const theme = getComputedStyle(chart);
+  const color = (property) => theme.getPropertyValue(property).trim();
+  context.fillStyle = color('--muted');
+  context.font = '11px Inter, sans-serif';
+  context.textAlign = 'right';
+  context.textBaseline = 'middle';
+
+  for (const value of [1, .5, 0, -.5, -1]) {
+    context.strokeStyle = color(value === 0 ? '--chart-midline' : '--chart-line');
+    context.beginPath();
+    context.moveTo(left, y(value));
+    context.lineTo(right, y(value));
+    context.stroke();
+    if (Number.isInteger(value)) context.fillText(String(value), left - 6, y(value));
+  }
+
+  context.textAlign = 'center';
+  for (const progress of [0, .25, .5, .75, 1]) {
+    context.fillText(`${progress * 100}%`, x(progress), bottom + 13);
+  }
+
+  if (selectedSegment) {
+    const selectedX = x(selectedSegment.progress);
+    context.strokeStyle = color('--gold');
+    context.beginPath();
+    context.moveTo(selectedX, top);
+    context.lineTo(selectedX, bottom);
+    context.stroke();
+  }
+
+  for (const [key, property, dash] of [['emotion', '--blue', []], ['intensity', '--green', [5, 4]]]) {
+    context.strokeStyle = color(property);
+    context.fillStyle = color(property);
+    context.lineWidth = 2;
+    context.setLineDash(dash);
+    context.beginPath();
+    for (const [index, segment] of segments.entries()) {
+      const plot = index === 0 ? 'moveTo' : 'lineTo';
+      context[plot](x(segment.progress), y(segment[key]));
+    }
+    context.stroke();
+    for (const segment of segments) {
+      context.beginPath();
+      context.arc(x(segment.progress), y(segment[key]), 2, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+}
+
+function renderReport(report) {
+  const characterCount = report.metrics.characterCount;
+  let characterOffset = 0;
+  const segments = report.segments.map(segment => {
+    const progress = characterOffset / characterCount;
+    characterOffset += [...segment.text.replace(/\s/gu, '')].length;
+    return { ...segment, progress };
+  });
+  const chapters = report.chapters ?? [];
+  currentReport = { ...report, segments, chapters };
+  selectedSegment = undefined;
+  chapterIndex = 0;
+  chapterPage = 0;
+  chapterDirectory.replaceChildren();
+  const { score, genre, modelVersion, summary } = report;
+  document.querySelector('#score').textContent = formatValue(score);
+  document.querySelector('#score-meter').value = score;
+  const band = document.querySelector('#score-band');
+  if (score >= 75) {
+    band.dataset.band = 'high';
+    band.textContent = '建议进入试改';
+  } else if (score >= 55) {
+    band.dataset.band = 'middle';
+    band.textContent = '先调整关键段落';
+  } else {
+    band.dataset.band = 'low';
+    band.textContent = '建议先调整结构';
+  }
+
+  document.querySelector('#genre').textContent = `题材 · ${genre.label}`;
+  document.querySelector('#confidence').textContent = `规则匹配 ${formatValue(genre.confidence * 100, '%')}`;
+  const researchTopic = new URLSearchParams({ topic: `${genre.label}题材短剧改编` });
+  reportResearch.href = `/agent?${researchTopic}`;
+  reportResearch.hidden = false;
+  document.querySelector('#summary-text').textContent = summary;
+  document.querySelector('#calibration').textContent = `规则原型 ${modelVersion} · 题材参照与分档未用播出表现校准。`;
+  renderMetrics(report);
+  renderHooks(currentReport);
+  renderRecommendations(currentReport);
+  reportEmpty.hidden = true;
+  chapterView.disabled = chapters.length === 0;
+  document.querySelector('#chapter-count').textContent = formatValue(chapters.length);
+  document.querySelector('#chapter-directory-count').textContent = `${formatValue(chapters.length)} 段`;
+  updateDocumentTitle();
+  showSavedDirection('direction-overview-saved', null);
+  reviewTools.hidden = false;
+  reviewExport.hidden = false;
+  syncReviewProtection();
+  setReportState('success', '分析完成');
+  switchReviewView(false);
+  cooperation.sync();
+  document.querySelector('#report-cooperate').hidden = !chapters.length;
+}
+
+async function requestDiagnosis(navigate) {
+  const text = story.value;
+  if (text.trim().length < story.minLength || text.length > maxManuscriptLength) {
+    story.setCustomValidity('请输入 100 到 300,000 字符的故事正文。');
+    story.reportValidity();
+    return;
+  }
+
+  activeRequest?.abort();
+  const request = new AbortController();
+  activeRequest = request;
+  analyze.disabled = true;
+  storyStatus.dataset.state = '';
+  storyStatus.textContent = localAnalysisStatus;
+  reportEmpty.textContent = '正在分析原文…';
+  setReportState('loading', '正在分析');
+  try {
+    const response = await fetch('/api/story/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+      signal: request.signal,
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error?.message || '分析暂时无法完成。');
+    if (activeRequest !== request) return;
+    renderReport(data);
+    if (navigate && window.matchMedia('(max-width: 680px)').matches) {
+      document.querySelector('#report-title').focus();
+    }
+  } catch (error) {
+    if (activeRequest !== request) return;
+    storyStatus.dataset.state = 'error';
+    storyStatus.textContent = error.message || '分析暂时无法完成。';
+    reportEmpty.textContent = '重新诊断可再次尝试。';
+    setReportState('error', '分析失败');
+  } finally {
+    if (activeRequest === request) {
+      activeRequest = undefined;
+      analyze.disabled = false;
+    }
+  }
+}
+
+async function loadSamples() {
+  try {
+    const response = await fetch('/api/story/samples');
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    sampleText = new Map(data.samples.map(sample => [sample.id, sample]));
+    for (const sample of data.samples) {
+      const option = element('option', sample.title);
+      option.value = sample.id;
+      samples.append(option);
+    }
+    if (!story.value.trim() && !importPending && data.samples.length) {
+      samples.value = data.samples[0].id;
+      activeSampleId = samples.value;
+      story.value = data.samples[0].text;
+      manuscriptTitle.value = data.samples[0].title;
+      invalidateReport();
+      requestDiagnosis(false);
+    }
+  } catch {
+    samples.disabled = true;
+    sampleStatus.hidden = false;
+    sampleStatus.textContent = '原创样稿暂时无法加载。';
+  }
+}
+
+samples.addEventListener('change', () => {
+  const sample = sampleText.get(samples.value);
+  if (!sample || !confirmReviewReset('切换样稿')) {
+    samples.value = activeSampleId;
+    return;
+  }
+  cancelImport();
+  setImportStatus('', importHelp);
+  activeSampleId = samples.value;
+  story.value = sample.text;
+  manuscriptTitle.value = sample.title;
+  invalidateReport();
+});
+
+story.addEventListener('input', () => {
+  cancelImport();
+  samples.value = '';
+  activeSampleId = '';
+  invalidateReport();
+});
+story.addEventListener('select', updateDirectionSelection);
+
+editReviewedStory.addEventListener('click', () => {
+  if (!confirmReviewReset('修改原文')) return;
+  story.readOnly = false;
+  editReviewedStory.hidden = true;
+  storyStatus.textContent = '修改正文后将清除当前审阅记录。';
+  story.focus();
+});
+
+manuscriptTitle.addEventListener('input', updateDocumentTitle);
+importAction.addEventListener('click', () => filePicker.click());
+filePicker.addEventListener('change', () => {
+  const file = filePicker.files[0];
+  filePicker.value = '';
+  importManuscript(file);
+});
+
+editor.addEventListener('dragover', event => {
+  if (!event.dataTransfer.types.includes('Files')) return;
+  event.preventDefault();
+  editor.dataset.drop = 'active';
+  event.dataTransfer.dropEffect = 'copy';
+});
+
+editor.addEventListener('dragleave', event => {
+  if (!editor.contains(event.relatedTarget)) editor.dataset.drop = '';
+});
+
+editor.addEventListener('drop', event => {
+  if (!event.dataTransfer.types.includes('Files')) return;
+  event.preventDefault();
+  editor.dataset.drop = '';
+  const files = event.dataTransfer.files;
+  if (files.length !== 1) {
+    cancelImport();
+    setImportStatus('error', '每次导入一份稿件。');
+    return;
+  }
+  importManuscript(files[0]);
+});
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  requestDiagnosis(true);
+});
+
+overviewView.addEventListener('click', () => switchReviewView(false));
+chapterView.addEventListener('click', () => switchReviewView(true));
+reviewExport.addEventListener('click', exportReview);
+chapterVerdict.addEventListener('change', updateChapterNote);
+chapterNote.addEventListener('input', updateChapterNote);
+chapterPrev.addEventListener('click', () => selectChapter(chapterIndex - 1, true));
+chapterNext.addEventListener('click', () => selectChapter(chapterIndex + 1, true));
+chapterPagePrev.addEventListener('click', () => {
+  chapterPage--;
+  renderChapterDirectory();
+});
+chapterPageNext.addEventListener('click', () => {
+  chapterPage++;
+  renderChapterDirectory();
+});
+document.querySelector('#chapter-source').addEventListener('click', () => locate(currentReport?.chapters[chapterIndex]));
+
+directionSelection.addEventListener('click', () => {
+  const start = story.selectionStart;
+  const end = story.selectionEnd;
+  const chapter = currentReport?.chapters.find(part => start >= part.start && end <= part.end);
+  openDirection(directionSelection, {
+    text: story.value.slice(start, end), label: chapter ? `${chapter.title} · 原文选段` : '原文选段',
+    chapterId: chapter?.id,
+  });
+});
+
+directionOverview.addEventListener('click', () => openDirection(directionOverview, {
+  text: story.value, label: `${manuscriptTitle.value.trim() || '未命名稿件'} · 全稿`,
+}));
+
+directionChapter.addEventListener('click', () => {
+  const chapter = currentReport?.chapters[chapterIndex];
+  if (!chapter) return;
+  openDirection(directionChapter, {
+    text: story.value.slice(chapter.start, chapter.end), chapterId: chapter.id, label: chapter.title,
+  });
+});
+
+new ResizeObserver(drawChart).observe(chart);
+loadSamples();
