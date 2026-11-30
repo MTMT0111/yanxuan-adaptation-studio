@@ -8,6 +8,8 @@ const authorize = document.querySelector('#authorize');
 const model = document.querySelector('#agent-model');
 const sourceList = document.querySelector('#source-list');
 const resultState = document.querySelector('#result-state');
+const resultQuery = document.querySelector('#result-query');
+const researchExamples = document.querySelector('#research-examples');
 const quotaQuery = document.querySelector('#quota-query');
 const quotaStatus = document.querySelector('#quota-status');
 const quotaTable = document.querySelector('#quota-table');
@@ -73,10 +75,29 @@ function renderSources(sources, findings) {
     const summary = document.createElement('p');
     summary.className = 'source-snippet';
     summary.textContent = source.snippet;
-    card.append(summary);
+    if (source.snippet.length > 260) {
+      const details = document.createElement('details');
+      const toggle = document.createElement('summary');
+      toggle.textContent = '阅读完整摘要';
+      const preview = document.createElement('p');
+      preview.className = 'source-preview';
+      preview.textContent = Array.from(source.snippet).slice(0, 135).join('') + '…';
+      details.append(toggle, summary);
+      details.addEventListener('toggle', () => { preview.hidden = details.open; });
+      card.append(preview, details);
+    } else {
+      card.append(summary);
+    }
 
     for (const quote of quotesBySource.get(source.id) ?? []) {
-      if (!quote || quote === source.snippet || !source.snippet.includes(quote)) continue;
+      if (!quote || !source.snippet.includes(quote)) continue;
+      if (quote === source.snippet) {
+        const verified = document.createElement('small');
+        verified.className = 'source-verified';
+        verified.textContent = '直答摘录覆盖全文摘要';
+        card.append(verified);
+        continue;
+      }
       const excerpt = document.createElement('blockquote');
       excerpt.textContent = quote;
       card.append(excerpt);
@@ -136,6 +157,11 @@ form.addEventListener('submit', async (event) => {
     return;
   }
 
+  const mode = searchMode.value;
+  const modeLabel = searchMode.selectedOptions[0].textContent;
+  resultQuery.hidden = false;
+  resultQuery.textContent = value + ' · ' + modeLabel;
+  researchExamples.hidden = true;
   submit.disabled = true;
   model.hidden = true;
   sourceList.hidden = true;
@@ -147,7 +173,7 @@ form.addEventListener('submit', async (event) => {
     const response = await fetch('/api/zhihu/topic-context', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic: value, mode: searchMode.value }),
+      body: JSON.stringify({ topic: value, mode }),
     });
     const data = await response.json();
 
@@ -174,6 +200,7 @@ form.addEventListener('submit', async (event) => {
       resultState.textContent = data.status === 'no_sources' && data.notice
         ? data.notice : '未找到可打开的知乎原文，请尝试其他关键词。';
     } else {
+      resultQuery.textContent = value + ' · ' + modeLabel + ' · ' + sourceList.childElementCount + ' 个来源';
       resultState.textContent = data.notice || (data.status === 'search_only'
         ? '本次仅展示知乎搜索摘要。' : '直答摘录来自下列搜索摘要。');
     }

@@ -29,6 +29,7 @@ const overviewView = document.querySelector('#overview-view');
 const chapterView = document.querySelector('#chapter-view');
 const chapterContent = document.querySelector('#chapter-content');
 const chapterDirectory = document.querySelector('#chapter-directory');
+const chapterSearch = document.querySelector('#chapter-search');
 const chapterTitle = document.querySelector('#chapter-title');
 const chapterPrev = document.querySelector('#chapter-prev');
 const chapterNext = document.querySelector('#chapter-next');
@@ -60,6 +61,7 @@ let importVersion = 0;
 let importPending = false;
 let chapterIndex = 0;
 let chapterPage = 0;
+let directoryIndices = [];
 let activeSampleId = '';
 const cooperation = createCooperation(() => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes }), syncReviewProtection);
 
@@ -206,12 +208,29 @@ function updateDocumentTitle() {
   document.querySelector('#review-document').textContent = manuscriptTitle.value.trim() || '未命名稿件';
 }
 
+function filterChapterDirectory() {
+  const query = chapterSearch.value.trim().toLocaleLowerCase();
+  directoryIndices = currentReport.chapters.flatMap((c, i) =>
+    !query || String(i + 1) === query || c.title.toLocaleLowerCase().includes(query) ? [i] : []);
+  const active = directoryIndices.indexOf(chapterIndex);
+  chapterPage = !query && active >= 0 ? Math.floor(active / chapterPageSize) : 0;
+  const status = document.querySelector('#chapter-search-status');
+  status.hidden = !query;
+  status.textContent = directoryIndices.length ? `匹配 ${directoryIndices.length} 项` : '未找到匹配章节';
+  renderChapterDirectory();
+}
+
+function showChapterProgress() {
+  const count = [...chapterNotes.values()].filter(note => note.verdict).length;
+  document.querySelector('#chapter-progress').textContent = `已定结论 ${count} / ${currentReport.chapters.length}`;
+}
+
 function renderChapterDirectory() {
   const chapters = currentReport.chapters;
-  const pageCount = Math.ceil(chapters.length / chapterPageSize);
+  const pageCount = Math.ceil(directoryIndices.length / chapterPageSize);
   const firstIndex = chapterPage * chapterPageSize;
-  const rows = chapters.slice(firstIndex, firstIndex + chapterPageSize).map((chapter, offset) => {
-    const index = firstIndex + offset;
+  const rows = directoryIndices.slice(firstIndex, firstIndex + chapterPageSize).map(index => {
+    const chapter = chapters[index];
     const item = element('li', '');
     const button = element('button', '');
     const score = element('span', formatValue(chapter.score));
@@ -225,7 +244,14 @@ function renderChapterDirectory() {
     marker.hidden = !marker.textContent;
     caption.append(marker);
     button.append(caption, score);
-    button.addEventListener('click', () => selectChapter(index, true));
+    button.addEventListener('click', () => {
+      selectChapter(index, true);
+      if (window.matchMedia('(max-width: 680px)').matches) {
+        chapterDirectory.closest('details').open = false;
+        chapterTitle.focus({ preventScroll: true });
+        chapterTitle.scrollIntoView({ block: 'start' });
+      }
+    });
     item.append(button);
     return item;
   });
@@ -268,7 +294,13 @@ function selectChapter(index, scrollSource = false) {
   const chapter = currentReport?.chapters[index];
   if (!chapter) return;
   chapterIndex = index;
-  const page = Math.floor(index / chapterPageSize);
+  let matchIndex = directoryIndices.indexOf(index);
+  if (matchIndex < 0) {
+    chapterSearch.value = '';
+    filterChapterDirectory();
+    matchIndex = index;
+  }
+  const page = Math.floor(matchIndex / chapterPageSize);
   if (page !== chapterPage || !chapterDirectory.childElementCount) {
     chapterPage = page;
     renderChapterDirectory();
@@ -279,7 +311,7 @@ function selectChapter(index, scrollSource = false) {
   }
 
   chapterTitle.textContent = chapter.title;
-  document.querySelector('#chapter-meta').textContent = `${chapterKinds[chapter.kind] || '章节'} · ${formatValue(chapter.characterCount, ' 字符')}`;
+  document.querySelector('#chapter-meta').textContent = `${chapterKinds[chapter.kind] || '章节'} ${index + 1} / ${currentReport.chapters.length} · ${formatValue(chapter.characterCount, ' 字符')}`;
   document.querySelector('#chapter-score').textContent = Number.isFinite(chapter.score)
     ? `${formatValue(chapter.score)} / 100` : '暂不可评分';
   document.querySelector('#chapter-source').hidden = !sourceSpan(chapter);
@@ -318,6 +350,7 @@ function updateChapterNote() {
   else chapterNotes.delete(chapter.id);
   syncReviewProtection();
   const marker = chapterDirectory.querySelector(`[data-chapter='${chapterIndex}'] .chapter-verdict-marker`);
+  showChapterProgress();
   if (marker) {
     marker.textContent = verdictLabels[verdict] || '';
     marker.hidden = !marker.textContent;
@@ -601,6 +634,9 @@ function renderReport(report) {
   chapterIndex = 0;
   chapterPage = 0;
   chapterDirectory.replaceChildren();
+  chapterSearch.value = '';
+  filterChapterDirectory();
+  showChapterProgress();
   const { score, genre, modelVersion, summary } = report;
   document.querySelector('#score').textContent = formatValue(score);
   document.querySelector('#score-meter').value = score;
@@ -789,6 +825,7 @@ chapterPagePrev.addEventListener('click', () => {
   chapterPage--;
   renderChapterDirectory();
 });
+chapterSearch.addEventListener('input', () => { if (currentReport) filterChapterDirectory(); });
 chapterPageNext.addEventListener('click', () => {
   chapterPage++;
   renderChapterDirectory();

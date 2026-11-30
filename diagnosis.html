@@ -25,7 +25,7 @@
           <a class="nav-link" href="#case-library">案例研究</a>
           <a class="nav-link" href="#cooperation">合作提案</a>
           <a class="nav-link" href="#craft-skills">制作方法</a>
-          <a class="nav-link" href="/agent">题材资料 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowUpRight"></use></svg></a>
+          <a class="nav-link" href="/agent" target="_blank" rel="noopener noreferrer" aria-label="题材资料（新标签页）">题材资料 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowUpRight"></use></svg></a>
         </nav>
       </div>
     </header>
@@ -81,7 +81,7 @@
           <h2 id="report-title" tabindex="-1">诊断报告</h2>
           <div class="report-actions">
             <span class="report-state" id="report-state" role="status">等待分析</span>
-            <a class="report-research" href="/agent" id="report-research" hidden>查同题材资料 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowUpRight"></use></svg></a>
+            <a class="report-research" href="/agent" id="report-research" target="_blank" rel="noopener noreferrer" aria-label="查同题材资料（新标签页）" hidden>查同题材资料 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowUpRight"></use></svg></a>
             <a class="report-research" href="#cooperation" id="report-cooperate" hidden>准备合作提案</a>
             <button type="button" class="review-export" id="review-export" hidden><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 导出审阅单</button>
           </div>
@@ -150,7 +150,13 @@
         <section class="chapter-layout" id="chapter-content" aria-label="章节审阅" hidden>
           <details class="chapter-outline" open>
             <summary>章节目录 <span id="chapter-directory-count"></span></summary>
+            <div class="chapter-filter">
+              <label class="sr-only" for="chapter-search">按标题或序号查找章节</label>
+              <input id="chapter-search" type="search" placeholder="查标题或序号" autocomplete="off" aria-controls="chapter-directory">
+              <p class="field-status" id="chapter-search-status" role="status" hidden></p>
+            </div>
             <ol class="chapter-directory" id="chapter-directory"></ol>
+            <p class="chapter-progress" id="chapter-progress"></p>
             <div class="chapter-pager" id="chapter-pager" hidden>
               <button type="button" id="chapter-page-prev" title="上一页目录" aria-label="上一页目录"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ChevronLeft"></use></svg></button>
               <span id="chapter-page-count"></span>
@@ -176,12 +182,8 @@
               </div>
             </div>
             <p class="field-status direction-saved" id="direction-chapter-saved" aria-live="polite" hidden></p>
-            <div class="chapter-section" id="chapter-breakdown" hidden>
-              <h4>评分分项</h4>
-              <dl id="chapter-dimensions" class="chapter-dimensions"></dl>
-            </div>
             <div class="chapter-section">
-              <h4>本章情节</h4>
+              <h4>情节与原文证据</h4>
               <ol id="chapter-plot" class="chapter-findings"></ol>
               <p class="field-status" id="chapter-plot-empty" hidden>未识别到可定位的情节线索。</p>
               <p class="field-status" id="chapter-plot-notice" hidden></p>
@@ -191,6 +193,10 @@
               <ol id="chapter-recommendations" class="chapter-findings"></ol>
               <p class="field-status" id="chapter-advice-empty" hidden>本章暂无具体建议。</p>
             </div>
+            <details class="chapter-section chapter-score-details" id="chapter-breakdown" hidden>
+              <summary>查看评分依据</summary>
+              <dl id="chapter-dimensions" class="chapter-dimensions"></dl>
+            </details>
             <div class="chapter-section chapter-editorial">
               <h4>人工审阅</h4>
               <div class="verdict-field">
@@ -220,7 +226,15 @@
       <section id="cooperation" data-pane="cooperation" class="shell desk-section" aria-labelledby="cooperation-title" hidden>
         <header class="desk-heading"><div><p>项目开发</p><h1 id="cooperation-title">合作提案</h1></div><a href="#workbench">返回稿件审阅 ↗</a></header>
         <p class="panel-empty" id="coop-empty">完成稿件诊断后，可根据章节准备邀请函和采购推荐稿。 <a href="#workbench">前往审阅</a></p>
-        <div id="coop-content" hidden>
+        <div id="coop-content" data-material-view="author" data-mobile-edit="false" hidden>
+          <div class="coop-toolbar">
+            <div class="coop-tabs" role="group" aria-label="材料类型"><button type="button" data-material="author" aria-pressed="true">作者邀请函</button><button type="button" data-material="buyer" aria-pressed="false">采购推荐稿</button></div>
+            <div class="coop-actions">
+              <button type="button" id="coop-toggle" class="coop-mobile-only" aria-expanded="false" aria-controls="coop-form">编辑提案</button>
+              <button type="button" id="coop-print">打印 / PDF</button>
+              <button type="button" id="coop-export"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 导出 TXT</button>
+            </div>
+          </div>
           <div class="coop-layout">
             <form id="coop-form" class="coop-fields">
               <fieldset><legend>提案设置</legend>
@@ -228,19 +242,18 @@
                 <label for="coop-quote">试改选段</label><select id="coop-quote"></select>
                 <label for="coop-format">试做形式</label><select id="coop-format"><option>AIGC 竖屏短剧</option><option>真人竖屏短剧</option><option>二维动画短剧</option><option>剧集试播场</option><option>电影或短片概念场</option></select>
                 <label for="coop-editor">选中这段的理由 <small>编辑补充</small></label><textarea id="coop-editor" rows="2" maxlength="600" placeholder="这个动作改变了什么？哪一层情绪值得保留？"></textarea>
-                <label for="coop-audience">观众与卖点假设 <small>编辑补充</small></label><textarea id="coop-audience" rows="2" maxlength="400" placeholder="写明可能吸引谁，以及打算怎样验证"></textarea>
+                <div class="coop-buyer-field"><label for="coop-audience">观众与卖点假设 <small>编辑补充</small></label><textarea id="coop-audience" rows="2" maxlength="400" placeholder="写明可能吸引谁，以及打算怎样验证"></textarea></div>
               </fieldset>
               <fieldset><legend>接洽信息</legend>
-                <div class="coop-pair"><label>作者称呼<input id="coop-author" maxlength="80" placeholder="作者老师"></label><label>提案署名<input id="coop-team" maxlength="80" placeholder="项目开发组"></label></div>
-                <label for="coop-buyer">采购接收方</label><input id="coop-buyer" maxlength="100" placeholder="平台或制作公司的采购编辑">
-                <label for="coop-rights">选段对外分享</label><select id="coop-rights"><option value="pending">待作者或权利方确认</option><option value="approved">编辑已确认可向接收方展示此选段</option></select>
+                <div class="coop-pair"><label class="coop-author-field">作者称呼<input id="coop-author" maxlength="80" placeholder="作者老师"></label><label class="coop-buyer-field">采购接收方<input id="coop-buyer" maxlength="100" placeholder="采购编辑或团队"></label><label>提案署名<input id="coop-team" maxlength="80" placeholder="项目开发组"></label></div>
+                <div class="coop-buyer-field"><label for="coop-rights">选段对外分享</label><select id="coop-rights"><option value="pending">待作者或权利方确认</option><option value="approved">编辑已确认可向接收方展示此选段</option></select></div>
                 <label for="coop-stage">接洽进展 <small>手工记录</small></label><select id="coop-stage"><option>准备首次沟通</option><option>已取得作者回复</option><option>正在确认试做范围</option><option>已安排采购会谈</option></select>
               </fieldset>
+              <button type="button" id="coop-show-preview" class="coop-mobile-only">查看成稿 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowRight"></use></svg></button>
             </form>
             <div class="coop-desk">
-              <div class="coop-toolbar"><div class="coop-tabs" role="group" aria-label="材料类型"><button type="button" data-material="author" aria-pressed="true">作者邀请函</button><button type="button" data-material="buyer" aria-pressed="false">采购推荐稿</button></div>
-                <div class="coop-actions"><button type="button" id="coop-print">打印 / PDF</button><button type="button" id="coop-export"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 导出</button></div></div>
-              <article id="coop-letter" class="coop-paper" aria-label="合作草稿"></article>
+              <div class="coop-delivery-meta"><span id="coop-recipient"></span><span id="coop-scope"></span></div>
+              <article id="coop-letter" class="coop-paper" aria-label="合作草稿" tabindex="-1"></article>
               <footer class="coop-foot"><button type="button" id="coop-prompt">用本段修订提示词 <span aria-hidden="true">↗</span></button><span id="coop-note" role="status"></span></footer>
             </div>
           </div>

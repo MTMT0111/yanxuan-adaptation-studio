@@ -13,7 +13,9 @@
       <div class="shell topbar-inner">
         <nav aria-label="工作台导航">
           <a class="product-name" href="/">选片工作台</a>
-          <a class="nav-link" href="/#case-library">案例</a>
+          <a class="nav-link" href="/#workbench">稿件审阅</a>
+          <a class="nav-link" href="/#case-library">案例研究</a>
+          <a class="nav-link" href="/agent" aria-current="page">题材资料</a>
         </nav>
         <span class="connection" id="connection" data-state="checking" role="status">检查授权中</span>
       </div>
@@ -64,8 +66,16 @@
             <h2 id="results-title">知乎搜索摘要</h2>
             <span class="model" id="agent-model" hidden></span>
           </div>
-          <p class="result-state" id="result-state" role="status">等待查询</p>
+          <p id="result-query" class="result-query" hidden></p>
+          <p class="result-state" id="result-state" role="status">尚未检索</p>
           <ul class="source-list" id="source-list" hidden></ul>
+          <section id="research-examples" class="research-examples" aria-label="已核查的改编案例">
+            <h3>已核查的改编案例</h3>
+            <div class="research-examples-grid">
+              <a href="/#study-qianjinmou-rescue-reframed"><img src="/study-media/qianjinmou-0006.webp" alt=""><span><strong>千金谋</strong>村头救人如何建立人物关系</span></a>
+              <a href="/#study-zhibi-visible-agency"><img src="/study-media/zhibi-1532.webp" alt=""><span><strong>执笔</strong>用人物站位组织对峙</span></a>
+            </div>
+          </section>
         </section>
       </div>
     </main>

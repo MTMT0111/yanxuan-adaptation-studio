@@ -7,7 +7,9 @@
 .desk-heading a,.library-nav a { font-size: 13px; color: #b2cfbf; }
 .panel-empty { padding-block: 22px; }
 .coop-layout { display: grid; grid-template-columns: minmax(238px,.52fr) minmax(0,1.48fr); gap: 24px; align-items: start; }
+.coop-fields { min-width: 0; padding: 14px 16px 0; border: 1px solid var(--border); border-radius: 6px; background: #1e241f; }
 .coop-fields fieldset { min-width: 0; padding: 14px 0; margin: 0; border: 0; border-top: 1px solid var(--border); }
+.coop-fields fieldset:first-child { border: 0; }
 .coop-fields legend { padding: 0 12px 0 0; color: #dfc7a5; font-size: 15px; font-weight: 650; }
 .coop-fields label { display: block; margin: 0 0 5px; font-size: 13px; color: #dcdfd5; }
 .coop-fields small { color: #a2aa9e; font-weight: normal; }
@@ -17,12 +19,17 @@
 .coop-pair input { margin-top: 5px; }
 .coop-desk { min-width: 0; }
 .coop-toolbar,.coop-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
-.coop-toolbar { margin-bottom: 12px; }
+.coop-toolbar { margin-bottom: 15px; }
 .coop-toolbar button,.coop-foot button { padding: 7px 10px; color: #e0e4d9; background: #282d27; border: 1px solid #4f574d; border-radius: 4px; font-size: 13px; }
 .coop-tabs button { border-radius: 0; }
 .coop-tabs button:first-child { border-radius: 4px 0 0 4px; }
 .coop-tabs button:last-child { border-radius: 0 4px 4px 0; border-left: 0; }
 .coop-tabs button[aria-pressed="true"] { background: #c4dbc9; color: #1c3026; }
+.coop-mobile-only { display: none; }
+#coop-content[data-material-view="author"] .coop-buyer-field,#coop-content[data-material-view="buyer"] .coop-author-field { display: none; }
+.coop-delivery-meta { display: flex; justify-content: space-between; gap: 12px; padding: 9px 13px; border-inline-start: 3px solid #719788; color: #c5d6ca; background: #27322c; font-size: 12px; }
+#coop-recipient { overflow-wrap: anywhere; }
+#coop-scope { flex-shrink: 0; }
 .coop-actions { display:flex; gap: 6px; }
 .coop-paper { background: #f0f1e9; color: #232b28; border-top: 5px solid #618478; padding: 30px max(20px,6%); overflow-wrap: anywhere; }
 .coop-paper small { color: #3f6659; font-size: 12px; font-weight: bold; }
@@ -51,7 +58,12 @@
   .topbar-inner { flex-wrap: wrap; gap: 0; padding-top: 8px; }
   .topbar-inner nav { width: 100%; gap: 17px; }
   .topbar .nav-link { min-height: 36px; }
-  .coop-layout { grid-template-columns: 1fr; gap: 10px; }
+  .coop-layout { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .coop-toolbar { gap: 8px; }
+  .coop-mobile-only { display: inline-flex; align-items: center; gap: 5px; }
+  .coop-toolbar button, #coop-show-preview { min-height: 38px; }
+  #coop-show-preview { margin-block: 0 15px; padding: 7px 12px; background: #c4dbc9; color: #1c3026; border: 0; border-radius: 4px; font: inherit; }
+  #coop-content[data-mobile-edit="false"] .coop-fields, #coop-content[data-mobile-edit="true"] .coop-desk { display: none; }
   .coop-paper { padding: 19px 15px; }
   .coop-paper h2 { font-size: 23px; }
   .desk-heading h1 { font-size: 24px; }
@@ -61,7 +73,8 @@
   body:has(#cooperation:not([hidden])) { background: white; color: #171d19; }
   body:has(#cooperation:not([hidden])) > :not(main),
   main:has(#cooperation:not([hidden])) > :not(#cooperation),
-  #cooperation .desk-heading,#cooperation .coop-fields,#cooperation .coop-toolbar,#cooperation .coop-foot { display: none !important; }
+  #cooperation .desk-heading,#cooperation .coop-fields,#cooperation .coop-toolbar,#cooperation .coop-foot,#cooperation .coop-delivery-meta { display: none !important; }
+  #cooperation .coop-desk { display: block !important; }
   #cooperation { page: coop-sheet; width: 100%; padding: 0; }
   #cooperation .coop-layout { display: block; }
   #cooperation .coop-paper { background: white; padding: 6mm 0; }

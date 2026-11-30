@@ -29,9 +29,19 @@ export function createCooperation(getContext, onEdit) {
   let material = 'author';
   let lines = [];
   let choices = [];
-  let delivery;
+  const deliveries = new Map();
   const memos = new Map();
   let dirty = false;
+  function editOnMobile(open) {
+    $('content').dataset.mobileEdit = String(open);
+    $('toggle').setAttribute('aria-expanded', String(open));
+    $('toggle').textContent = open ? '查看成稿' : '编辑提案';
+  }
+  $('toggle').onclick = () => editOnMobile($('content').dataset.mobileEdit !== 'true');
+  $('show-preview').onclick = () => {
+    editOnMobile(false);
+    $('letter').focus();
+  };
   function chapter() { return current?.chapters[Number(value('chapter'))]; }
   function selected() { return choices[Number(value('quote'))]?.text || ''; }
   function memoKey() { return chapter()?.id || ''; }
@@ -57,6 +67,10 @@ export function createCooperation(getContext, onEdit) {
     const quote = selected();
     const rights = value('rights') === 'approved';
     const author = material === 'author';
+    $('content').dataset.materialView = material;
+    $('recipient').textContent = '致 ' + (author ? value('author') || '作者老师' : value('buyer') || '内容采购团队');
+    $('scope').textContent = author ? '附试读选段' : rights ? '已确认可附选段' : '仅附编辑意见';
+    $('note').textContent = '';
     const note = context.notes.get(c.id);
     const direction = note?.direction || context.notes.get(null)?.direction;
     const target = value('format');
@@ -86,8 +100,8 @@ export function createCooperation(getContext, onEdit) {
     write('h3', author ? '第一轮会交付什么' : '试做与验收');
     write('p', plans[target]);
     if (direction) write('p', '已选艺术方向 · ' + direction.label + '。' + direction.tradeoff);
-    const related = delivery && delivery.source && context.text.slice(c.start, c.end).includes(delivery.source);
-    if (related) {
+    const delivery = deliveries.get(quote);
+    if (delivery) {
       write('p', '已整理试做提示词 · ' + delivery.modeLabel + '。' + (author || rights ? excerpt(delivery.prompt, 200) : '可在确认材料分享范围后提供。'));
     }
     write('h3', '下一步沟通');
@@ -105,7 +119,9 @@ export function createCooperation(getContext, onEdit) {
     $('quote').replaceChildren();
     $('chapter').replaceChildren();
     dirty = false;
-    delivery = current = documentText = undefined;
+    current = documentText = undefined;
+    deliveries.clear();
+    editOnMobile(false);
     choices = []; lines = [];
     memos.clear();
   }
@@ -149,10 +165,11 @@ export function createCooperation(getContext, onEdit) {
     const objectURL = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n\n')], {type:'text/plain;charset=utf-8'}));
     const link = document.createElement('a');
     link.href = objectURL;
-    link.download = ((getContext().title || '稿件').replace(/[\\/:*?"<>|]/gu, '_').slice(0,80)) + (material === 'author' ? '-邀请函.txt' : '-采购推荐稿.txt');
+    const name = [getContext().title || '稿件', chapter().title, material === 'author' ? '邀请函' : '采购推荐稿'];
+    link.download = name.map(s => s.replace(/[\\/:*?"<>|]/gu, '_').slice(0,65)).join('-') + '.txt';
     link.click();
     setTimeout(() => URL.revokeObjectURL(objectURL), 1000);
-    $('note').textContent = '已导出当前草稿';
+    $('note').textContent = '已导出' + (material === 'author' ? '作者邀请函' : '采购推荐稿');
   };
   $('print').onclick = () => window.print();
   $('prompt').onclick = () => {
@@ -163,7 +180,7 @@ export function createCooperation(getContext, onEdit) {
   document.addEventListener('prompt-studio:handoff', e => {
     const data = e.detail;
     if (!current || !data?.source || !documentText.includes(data.source)) return;
-    delivery = data;
+    deliveries.set(data.source, data);
     render();
   });
   document.addEventListener('desk:view', e => { if (e.detail === 'cooperation') sync(); });
