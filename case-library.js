@@ -1,3 +1,23 @@
+import { registerCopy, t } from './language.js';
+
+registerCopy({
+  '原著': 'Source work',
+  '对照范围': 'Comparison scope',
+  '核实依据': 'Source evidence',
+  '叙事观察': 'Story observations',
+  '读稿时看什么': 'What to look for',
+  '按剧名、原著或平台查找': 'Search title, source work, or platform',
+  '按剧名、原著或平台查找案例': 'Search cases by title, source work, or platform',
+  '案例来源': 'Case category',
+  '全部来源': 'All categories',
+  '盐选改编': 'Yanxuan adaptation',
+  '平台对照': 'Platform comparison',
+  '制作参照': 'Production reference',
+  '没有匹配案例': 'No matching cases',
+  '作品索引': 'Case index',
+  '作品索引暂时无法读取，请刷新后再试。': 'The case index could not be loaded. Refresh to try again.',
+});
+
 const library = document.querySelector('#case-library');
 
 function element(tag, value, className) {
@@ -22,7 +42,9 @@ function renderCase(item) {
   ]) {
     if (!value) continue;
     const line = element('div', '', 'study-field');
-    line.append(element('strong', label), element('p', value));
+    const passage = element('p', value);
+    passage.translate = false;
+    line.append(element('strong', label), passage);
     body.append(line);
   }
   const refs = element('div', '', 'study-sources');
@@ -52,8 +74,7 @@ async function loadLibrary() {
   const category = element('select');
   category.setAttribute('aria-label', '案例来源');
   for (const name of ['全部来源', ...new Set(cases.map(item => item.kind))]) {
-    const option = element('option', name);
-    category.append(option);
+    category.add(new Option(name, name));
   }
   const counter = element('span', '', 'study-counter');
   counter.setAttribute('role', 'status');
@@ -73,7 +94,7 @@ async function loadLibrary() {
       row.hidden = !matches || (category.selectedIndex > 0 && category.value !== item.kind);
       if (!row.hidden) count++;
     }
-    counter.textContent = count ? count + ' 部' : '没有匹配案例';
+    counter.textContent = count ? t(count + ' 部', count + (count === 1 ? ' case' : ' cases')) : '没有匹配案例';
   }
   function revealLinkedCase() {
     let fragment;
@@ -90,6 +111,7 @@ async function loadLibrary() {
   }
   search.addEventListener('input', filter);
   category.addEventListener('change', filter);
+  document.addEventListener('desk:language', filter);
   window.addEventListener('hashchange', revealLinkedCase);
   const indexHeading = element('h3', '作品索引', 'study-index-heading');
   document.getElementById('works-index').append(indexHeading, controls, group);

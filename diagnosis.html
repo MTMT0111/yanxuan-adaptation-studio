@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="/reference-shelf.css">
     <link rel="stylesheet" href="/appearance.css">
     <script type="module" src="/service-desk.js"></script>
+    <script type="module" src="/language.js"></script>
     <script type="module" src="/diagnosis.js"></script>
   </head>
   <body>
@@ -30,7 +31,7 @@
           <a class="nav-link" href="#cooperation">采购提案</a>
           <a class="nav-link" href="#resources">资料与工具</a>
         </nav>
-        <select id="appearance" aria-label="显示模式" title="显示模式"><option value="system">随系统</option><option value="light">日间</option><option value="dark">夜间</option></select>
+        <div class="desk-preferences"><button type="button" class="language-toggle" id="language" lang="en" aria-label="切换到英文">EN</button><select id="appearance" aria-label="显示模式" title="显示模式"><option value="system">随系统</option><option value="light">日间</option><option value="dark">夜间</option></select></div>
       </div>
     </header>
 
@@ -75,7 +76,7 @@
         </form>
         <aside class="evidence" id="evidence" aria-labelledby="evidence-title" hidden>
           <h3 id="evidence-title">原文定位</h3>
-          <p id="evidence-text"></p>
+          <p id="evidence-text" translate="no"></p>
         </aside>
         <div class="scroll-mirror" id="scroll-mirror" aria-hidden="true"></div>
       </section>
@@ -100,7 +101,7 @@
           <p class="field-status" id="resume-status" role="status"></p>
         </details>
         <div class="review-tools" id="review-tools" hidden>
-          <h3 id="review-document"></h3>
+          <h3 id="review-document" translate="no"></h3>
           <div class="view-tabs" role="group" aria-label="审阅视图">
             <button type="button" id="overview-view" aria-pressed="true" aria-controls="report-content">全文总览</button>
             <button type="button" id="chapter-view" aria-pressed="false" aria-controls="chapter-content">章节审阅 <span id="chapter-count"></span></button>
@@ -124,7 +125,7 @@
                   <select id="assessment-chapter"></select>
                   <button id="assessment-locate" type="button" class="source-button" disabled>核对原文</button>
                 </div>
-                <p class="assessment-excerpt" id="assessment-excerpt" hidden></p>
+                <p class="assessment-excerpt" id="assessment-excerpt" translate="no" hidden></p>
                 <label for="assessment-reason">改编依据</label>
                 <textarea id="assessment-reason" maxlength="800" rows="3" placeholder="开篇靠什么吸引观众？有哪些冲突能延续到下一集？哪个动作最适合拍出来？"></textarea>
                 <label for="assessment-risk">仍需验证</label>
@@ -216,7 +217,7 @@
             <header class="chapter-header">
               <div>
                 <p class="field-status" id="chapter-meta"></p>
-                <h3 id="chapter-title" tabindex="-1"></h3>
+                <h3 id="chapter-title" tabindex="-1" translate="no"></h3>
               </div>
               <div class="chapter-pager" aria-label="切换当前章节">
                 <button type="button" id="chapter-prev" title="上一章" aria-label="上一章"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ChevronLeft"></use></svg></button>

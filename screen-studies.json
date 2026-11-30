@@ -21,6 +21,29 @@
     ]
   },
   {
+    "id": "biscuit-costume-continuity",
+    "title": "Biscuit: From Stray Dog to Superhero｜用造型变化和回抱验证角色弧",
+    "menuLabel": "Biscuit · 开放竖屏动画",
+    "format": "开放制作案例",
+    "comparison": "制作剧本、提示词与成片取样",
+    "coverFrame": 1,
+    "original": "The Studio 的 10 场英文制作剧本 · CC BY 4.0",
+    "passage": "制作稿先设定同一只角色的眼睛、耳朵与毛色。脚本安排前段由孩子递食物，中段发生造型变化，末场用孩子靠近与拥抱回收关系。制作稿标称 100 秒，成片为 60.069 秒。",
+    "passageSource": { "label": "The Studio 制作稿与授权", "url": "https://www.thestudio.io/osvideo/" },
+    "beat": "项目试写\n镜头 1｜竖屏固定双人中景，旧站台的蓝伞挡雨，陌生人把水沿地面推到修鞋人手边。\n镜头 2｜反打近景，同一只磨损的碗被放回凳上；保留伞柄上的盐渍和鞋旁的三道车痕。\n镜头 3｜同一站台再遇，修鞋人把伞挪到陌生人头上，再退半步留出并肩位置。",
+    "scene": "取样时间以发布的 60 秒 MP4 为准。00:02 角色独自伏在湿巷。00:12 孩子把碗靠近，两个角色同框。00:25 蓝光中可见披风、项圈与胸章。00:53 孩子靠在角色身边，地点由巷子转为有围观人群的开阔室外。",
+    "craft": "开场和结尾比较角色与人的距离。带披风的特殊造型可标明能力阶段，耳朵轮廓、眼睛与毛色仍能提示是同一角色。人物主动伸手与回抱可作为静音看片时的关系证据。",
+    "transfer": "一段提示词只承载一个关系变化。先固定角色外观、道具和前后位置，最后指定动作完成后的定格，供试片时与上一镜比较。",
+    "evidence": "已从制作方 MP4 取 4 帧核对。场次来自书面制作稿，画面时间来自成片。缩放取帧，来源署名：Biscuit by The Studio (thestudio.io), CC BY 4.0。",
+    "screenSource": { "label": "The Studio 开放成片 MP4", "url": "https://cdn.jsdelivr.net/gh/dlaneycreative-design/studio-open@6f2e628d62a7a4f7ce57617554e4d2a4e1e499f9/biscuit/biscuit-from-stray-dog-to-superhero.mp4" },
+    "frames": [
+      { "src": "/study-media/biscuit-0002.webp", "caption": "成片 00:02 · 湿巷中的独处", "focus": "起始位置", "reading": "身体伏低，画面留出空巷和湿地。把人物距离和光线当成结尾的对照基线。" },
+      { "src": "/study-media/biscuit-0012.webp", "caption": "成片 00:12 · 孩子递碗", "focus": "动作建立关系", "reading": "两张脸没有遮挡，碗和手进入两人之间，观众有具体动作可以读。" },
+      { "src": "/study-media/biscuit-0025.webp", "caption": "成片 00:25 · 蓝光与披风", "focus": "新状态", "reading": "项圈、胸章和披风进入画面，耳朵位置和毛色仍提供辨识线索。" },
+      { "src": "/study-media/biscuit-0053.webp", "caption": "成片 00:53 · 孩子靠近并抱住角色", "focus": "关系结果", "reading": "角色直立，孩子贴在身侧，围观人群补足从孤立到接纳的变化。" }
+    ]
+  },
+  {
     "id": "qianjinmou-rescue-reframed",
     "title": "千金谋｜村头救人",
     "format": "短剧",

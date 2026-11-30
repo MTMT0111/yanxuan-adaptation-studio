@@ -1,3 +1,5 @@
+import { t } from './language.js';
+
 const form = document.querySelector('#topic-form');
 const topic = document.querySelector('#topic');
 const length = document.querySelector('#topic-length');
@@ -17,6 +19,19 @@ const quotaRows = document.querySelector('#quota-rows');
 const sourceHosts = new Set(['zhihu.com', 'www.zhihu.com', 'zhuanlan.zhihu.com']);
 const sourcePath = /^\/(?:p\/\d+|question\/\d+(?:\/answer\/\d+)?|answer\/\d+)$/u;
 const quotaTime = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Shanghai' });
+let displayedQuery;
+let displayedQuotaTime;
+
+function showQuery() {
+  if (!displayedQuery) return;
+  const {value, mode, count} = displayedQuery;
+  const label = mode === 'agent' ? t('搜索 + 直答摘录', 'Search and Zhida excerpts') : t('只搜知乎', 'Zhihu search only');
+  resultQuery.textContent = [value, label, count === undefined ? '' : t(count + ' 个来源', count + ' sources')].filter(Boolean).join(' · ');
+}
+document.addEventListener('desk:language', () => {
+  showQuery();
+  if (displayedQuotaTime) quotaStatus.textContent = t('更新于 ', 'Updated at ') + displayedQuotaTime;
+});
 
 function setConnection(state, label) {
   connection.dataset.state = state;
@@ -152,15 +167,15 @@ form.addEventListener('submit', async (event) => {
 
   const value = topic.value.trim();
   if (value.length < topic.minLength) {
-    topic.setCustomValidity('请输入至少两个字符的公开题材。');
+    topic.setCustomValidity(t('请输入至少两个字符的公开题材。', 'Enter at least two characters.'));
     topic.reportValidity();
     return;
   }
 
   const mode = searchMode.value;
-  const modeLabel = searchMode.selectedOptions[0].textContent;
+  displayedQuery = {value, mode};
   resultQuery.hidden = false;
-  resultQuery.textContent = value + ' · ' + modeLabel;
+  showQuery();
   researchExamples.hidden = true;
   submit.disabled = true;
   model.hidden = true;
@@ -200,7 +215,8 @@ form.addEventListener('submit', async (event) => {
       resultState.textContent = data.status === 'no_sources' && data.notice
         ? data.notice : '未找到可打开的知乎原文，请尝试其他关键词。';
     } else {
-      resultQuery.textContent = value + ' · ' + modeLabel + ' · ' + sourceList.childElementCount + ' 个来源';
+      displayedQuery.count = sourceList.childElementCount;
+      showQuery();
       resultState.textContent = data.notice || (data.status === 'search_only'
         ? '本次仅展示知乎搜索摘要。' : '直答摘录来自下列搜索摘要。');
     }
@@ -213,6 +229,7 @@ form.addEventListener('submit', async (event) => {
 });
 
 quotaQuery.addEventListener('click', async () => {
+  displayedQuotaTime = undefined;
   quotaQuery.disabled = true;
   quotaStatus.hidden = false;
   quotaStatus.dataset.state = 'loading';
@@ -242,7 +259,7 @@ quotaQuery.addEventListener('click', async () => {
     quotaStatus.dataset.state = 'ready';
     const time = new Date(data.checkedAt);
     quotaStatus.textContent = rows.length === 0 ? '知乎暂未返回可展示的额度。'
-      : !data.checkedAt || Number.isNaN(time.getTime()) ? '已更新今日额度' : `更新于 ${quotaTime.format(time)}`;
+      : !data.checkedAt || Number.isNaN(time.getTime()) ? '已更新今日额度' : t('更新于 ', 'Updated at ') + (displayedQuotaTime = quotaTime.format(time));
   } catch (error) {
     quotaRows.replaceChildren();
     quotaTable.hidden = true;

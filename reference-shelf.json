@@ -42,6 +42,26 @@
     "sources": [{"label":"作者谈改编（英文显示）","url":"https://www.zhihu.com/en/answer/3967670155"}]
   },
   {
+    "title": "余岁尚逢春（阿余）", "author": "落后就要挨揍", "group": "公开试读", "edition": "盐言故事 · 漫剧改编《余生逢玉伴心安》",
+    "context": "公开原文把阿余到新家的前三天写成三个可点数的事件。改编关系见盐言季度披露的报道。",
+    "question": "用同一个角色视角呈现三次变化。观众能否读出是新家人改变了对她的看法，并记得最后哪一件事改变了她的处境？",
+    "sources": [
+      {"label":"盐言故事公开片段","url":"https://story.zhihu.com/mvip/polymeric/content/1760623776331587584"},
+      {"label":"盐言季度披露的改编关系","url":"https://finance.sina.cn/stock/jdts/2026-10-28/detail-iniwukpz5954232.d.html?vt=4"}
+    ]
+  },
+  {
+    "title": "Biscuit: From Stray Dog to Superhero", "author": "The Studio", "group": "开放制作剧本", "edition": "英语 · 9:16 · CC BY 4.0",
+    "context": "制作方发布十场竖屏制作剧本、逐场提示词和 60 秒成片。剧本规划为 100 秒，成片时间请按实际文件核对。",
+    "question": "给前后状态各选一帧，哪些体貌与道具必须保持可辨？剪掉声音后，观众还能从哪些动作读出关系的变化？",
+    "file": "/reference-texts/biscuit.txt",
+    "sources": [
+      {"label":"制作方公开稿与成片授权","url":"https://www.thestudio.io/osvideo/"},
+      {"label":"制作方原始提示词","url":"https://cdn.jsdelivr.net/gh/dlaneycreative-design/studio-open@6f2e628d62a7a4f7ce57617554e4d2a4e1e499f9/biscuit/prompts.txt"},
+      {"label":"下载授权成片 MP4","url":"https://cdn.jsdelivr.net/gh/dlaneycreative-design/studio-open@6f2e628d62a7a4f7ce57617554e4d2a4e1e499f9/biscuit/biscuit-from-stray-dog-to-superhero.mp4"}
+    ]
+  },
+  {
     "title": "孔乙己", "author": "鲁迅", "group": "公版全文", "edition": "《呐喊》· 维基文库校录简体",
     "context": "同一间酒店里，孔乙己付钱的动作前后发生变化。可在原稿里定位两次付钱，比较动作、旁人的视线与人物处境。",
     "question": "用同一段柜台作两次出场的空间基准，只拍人和铜钱，能否交代两次来店之间的变化？",

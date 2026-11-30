@@ -8,6 +8,7 @@
     <title>知乎题材资料 · 盐选改编潜力诊断器</title>
     <link rel="stylesheet" href="./styles.css">
     <link rel="stylesheet" href="/appearance.css">
+    <script type="module" src="/language.js"></script>
     <script type="module" src="./agent-panel.js"></script>
   </head>
   <body>
@@ -19,7 +20,7 @@
           <a class="nav-link" href="/#cooperation">采购提案</a>
           <a class="nav-link" href="/#resources" aria-current="location">资料与工具</a>
         </nav>
-        <select id="appearance" aria-label="显示模式" title="显示模式"><option value="system">随系统</option><option value="light">日间</option><option value="dark">夜间</option></select>
+        <div class="desk-preferences"><button type="button" class="language-toggle" id="language" lang="en" aria-label="切换到英文">EN</button><select id="appearance" aria-label="显示模式" title="显示模式"><option value="system">随系统</option><option value="light">日间</option><option value="dark">夜间</option></select></div>
       </div>
     </header>
 

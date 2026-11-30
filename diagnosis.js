@@ -1,4 +1,5 @@
 import { createDirectionPanel } from './direction-panel.js';
+import { t } from './language.js';
 import { createCooperation } from './cooperation.js';
 import { createReviewTransfer } from './review-transfer.js';
 import { assessmentLabels } from './review-file.mjs';
@@ -105,6 +106,10 @@ function formatValue(value, unit = '') {
   return Number.isFinite(value) ? `${numberFormat.format(value)}${unit}` : '—';
 }
 
+function showCount() {
+  storyCount.textContent = formatValue(story.value.length) + t(' / 300,000 字符', ' / 300,000 characters');
+}
+
 function assessmentChapterEntry() {
   return currentReport?.chapters.find(chapter => chapter.id === assessmentChapter.value);
 }
@@ -191,7 +196,7 @@ function invalidateReport() {
   analyze.disabled = false;
   story.setCustomValidity('');
   storyStatus.dataset.state = '';
-  storyCount.textContent = `${numberFormat.format(story.value.length)} / 300,000 字符`;
+  showCount();
   storyCount.dataset.state = story.value.length > maxManuscriptLength ? 'error' : '';
   evidence.hidden = true;
   reportResearch.hidden = true;
@@ -303,7 +308,7 @@ function filterChapterDirectory() {
 
 function showChapterProgress() {
   const count = [...chapterNotes.values()].filter(note => note.verdict).length;
-  document.querySelector('#chapter-progress').textContent = `已定结论 ${count} / ${currentReport.chapters.length}`;
+  document.querySelector('#chapter-progress').textContent = t('已定结论 ', 'Decided ') + count + ' / ' + currentReport.chapters.length;
 }
 
 function renderChapterDirectory() {
@@ -392,7 +397,7 @@ function selectChapter(index, scrollSource = false) {
   }
 
   chapterTitle.textContent = chapter.title;
-  document.querySelector('#chapter-meta').textContent = `${chapterKinds[chapter.kind] || '章节'} ${index + 1} / ${currentReport.chapters.length} · ${formatValue(chapter.characterCount, ' 字符')}`;
+  showChapterMeta(chapter, index);
   document.querySelector('#chapter-score').textContent = Number.isFinite(chapter.score)
     ? `${formatValue(chapter.score)} / 100` : '暂不可评分';
   document.querySelector('#chapter-source').hidden = !sourceSpan(chapter);
@@ -450,6 +455,12 @@ function appendSavedDirection(lines, direction) {
     `- 色板：${markdownText(direction.palette.join('、'))}`,
     `- 取舍：${markdownText(direction.tradeoff)}`, '',
     '镜头提案', '', ...direction.shots.map(shot => `- ${markdownText(shot)}`), '');
+}
+
+function showChapterMeta(chapter, index) {
+  const kind = {chapter:'Chapter',episode:'Episode',scene:'Scene',section:'Section',prologue:'Prologue',range:'Passage'}[chapter.kind] || 'Chapter';
+  document.querySelector('#chapter-meta').textContent = t(chapterKinds[chapter.kind] || '章节', kind) + ' ' + (index + 1) + ' / ' + currentReport.chapters.length
+    + ' · ' + formatValue(chapter.characterCount, t(' 字符', ' characters'));
 }
 
 function exportReview() {
@@ -611,7 +622,7 @@ function renderHooks(report) {
     return button;
   }));
   hookLinks.replaceChildren(links);
-  document.querySelector('#hook-count').textContent = `${hookCount} 处钩子`;
+  document.querySelector('#hook-count').textContent = hookCount + t(' 处钩子',' hooks');
   document.querySelector('#hook-empty').hidden = hookLinks.childElementCount > 0;
 }
 
@@ -692,7 +703,7 @@ function drawChart() {
     context.stroke();
   }
 
-  for (const [key, property, dash] of [['emotion', '--link', []], ['intensity', '--accent', [5, 4]]]) {
+  for (const [key, property, dash] of [['emotion', '--ink', []], ['intensity', '--chart-intensity', [5, 4]]]) {
     context.strokeStyle = color(property);
     context.fillStyle = color(property);
     context.lineWidth = 2;
@@ -728,7 +739,7 @@ function renderReport(report) {
   chapterSearch.value = '';
   filterChapterDirectory();
   showChapterProgress();
-  const { score, genre, modelVersion, summary } = report;
+  const { score, genre } = report;
   document.querySelector('#score').textContent = formatValue(score);
   document.querySelector('#score-meter').value = score;
   const band = document.querySelector('#score-band');
@@ -743,20 +754,16 @@ function renderReport(report) {
     band.textContent = '结构线索较弱';
   }
 
-  document.querySelector('#genre').textContent = `题材 · ${genre.label}`;
-  document.querySelector('#confidence').textContent = `规则匹配 ${formatValue(genre.confidence * 100, '%')}`;
+  showReportCaption(report);
   const researchTopic = new URLSearchParams({ topic: `${genre.label}题材短剧改编` });
   reportResearch.href = `/agent?${researchTopic}`;
   reportResearch.hidden = false;
-  document.querySelector('#summary-text').textContent = summary;
-  document.querySelector('#calibration').textContent = `规则初筛 ${modelVersion} · 分档尚未用播出表现校准。`;
   renderMetrics(report);
   renderHooks(currentReport);
   renderRecommendations(currentReport);
   reportEmpty.hidden = true;
   chapterView.disabled = chapters.length === 0;
   document.querySelector('#chapter-count').textContent = formatValue(chapters.length);
-  document.querySelector('#chapter-directory-count').textContent = `${formatValue(chapters.length)} 段`;
   updateDocumentTitle();
   assessmentChapter.replaceChildren(new Option('选择章节', ''), ...chapters.map(chapter => new Option(chapter.title,chapter.id)));
   showAssessment(true);
@@ -782,7 +789,7 @@ function renderReport(report) {
     picks.append(button);
   }
   if (chapters.length > 3) {
-    const all = element('button', '查看全部 ' + chapters.length + ' 章');
+    const all = element('button', t('查看全部 ' + chapters.length + ' 章','All ' + chapters.length + ' chapters'));
     all.type = 'button';
     all.className = 'all-chapters';
     all.onclick = () => { switchReviewView(true); chapterSearch.focus(); };
@@ -796,6 +803,18 @@ function renderReport(report) {
   cooperation.sync();
   document.querySelector('#report-cooperate').hidden = !chapters.length;
   document.dispatchEvent(new Event('development:report'));
+}
+
+function showReportCaption(report) {
+  const {genre, modelVersion, summary, chapters, metrics} = report;
+  const genreName = {悬疑:'Suspense',逆袭:'Comeback',甜宠:'Romance',现实:'Realism'}[genre.label] || genre.label;
+  document.querySelector('#genre').textContent = t('题材 · ' + genre.label, 'Genre · ' + genreName);
+  document.querySelector('#confidence').textContent = t('规则匹配 ', 'Rule match ') + formatValue(genre.confidence * 100, '%');
+  const conflict = metrics.firstConflictPosition === null ? 'No clear conflict was flagged.' : 'First conflict at about ' + metrics.firstConflictPosition + '% of the manuscript.';
+  document.querySelector('#summary-text').textContent = t(summary, metrics.hookCount + ' pacing clues. ' + conflict + ' Use this score for editorial triage.');
+  document.querySelector('#calibration').textContent = t(
+    '规则初筛 ' + modelVersion + ' · 分档尚未用播出表现校准。', 'Rule-based screen ' + modelVersion + ' · No release-performance calibration yet.');
+  document.querySelector('#chapter-directory-count').textContent = formatValue(chapters.length) + t(' 段', ' chapters');
 }
 
 async function requestDiagnosis(navigate) {
@@ -1009,4 +1028,15 @@ directionChapter.addEventListener('click', () => {
 
 new ResizeObserver(drawChart).observe(chart);
 document.addEventListener('desk:appearance', drawChart);
+document.addEventListener('desk:language', () => {
+  showCount();
+  if (!currentReport) return;
+  showReportCaption(currentReport);
+  showChapterProgress();
+  const chapter = currentReport.chapters[chapterIndex];
+  if (chapter) showChapterMeta(chapter, chapterIndex);
+  const all = document.querySelector('.all-chapters');
+  if (all) all.textContent = t('查看全部 ' + currentReport.chapters.length + ' 章', 'All ' + currentReport.chapters.length + ' chapters');
+  document.querySelector('#hook-count').textContent = currentReport.metrics.hookCount + t(' 处钩子',' hooks');
+});
 loadSamples();

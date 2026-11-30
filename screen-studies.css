@@ -23,15 +23,16 @@
 .screen-shot-tools .screen-strip { flex: 1; }
 .screen-compare { display: inline-flex; align-items: center; gap: 5px; flex: none; margin-top: 12px; padding: 7px; border: 1px solid #bbbabe; background: transparent; color: #e0dfe1; border-radius: 4px; font-size: 12px; }
 .screen-compare svg { width: 16px; height: 16px; }
-.screen-compare:hover, .screen-compare[aria-pressed='true'] { color: #ffd0c8; border-color: #ffd0c8; }
+.screen-compare:hover, .screen-compare[aria-pressed='true'] { color: #fff; border-color: #fff; }
 .screen-strip { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
 .screen-thumb { display: grid; position: relative; width: min(27%, 96px); aspect-ratio: 16/9; padding: 0; border: 2px solid transparent; color: #fff; background: #29292c; }
 .screen-thumb img { width: 100%; height: 100%; object-fit: contain; opacity: .76; }
-.screen-thumb[aria-pressed='true'] { border-color: #ffd0c8; }
+.screen-thumb[aria-pressed='true'] { border-color: #fff; }
 .screen-thumb[aria-pressed='true'] img, .screen-thumb:hover img { opacity: 1; }
 .screen-thumb span { position: absolute; bottom: 2px; right: 2px; padding: 1px 3px; background: rgb(16 16 19 / 85%); font: 11px/1.2 Consolas, monospace; }
 .screen-reading { margin-top: 12px; max-width: 64ch; font-size: 14px; line-height: 1.7; color: #e0dfe1; }
-.screen-reading strong { margin-right: 8px; font-size: 12px; color: #ffd0c8; }
+.screen-reading strong { margin-right: 8px; font-size: 12px; color: #fff; }
+.screen-visual :focus-visible { outline-color: #fff; }
 .screen-notes { min-width: 0; padding: 20px 24px 23px; }
 .screen-heading > p { font-size: 12px; color: var(--subtle); }
 .screen-heading h4 { margin: 6px 0 9px; font: 650 24px/1.35 'Songti SC', SimSun, serif; color: var(--ink); }

@@ -1,10 +1,43 @@
+import { registerCopy, t } from './language.js';
+
+registerCopy({
+  '请选择 12 至 6,000 字符的连续范围。': 'Select a continuous range of 12 to 6,000 characters.',
+  '发送内容为当前选段和艺术方向。': 'Sends the selected excerpt and art direction.',
+  '未读取到可用模型配置。': 'No model configuration was found.',
+  '模型正在试写当前选段…': 'The model is drafting from the excerpt…',
+  '正在核对证据…': 'Checking the evidence…',
+  '本次处理失败。': 'The request could not be completed.',
+  '待复核的试写稿': 'Draft to review',
+  '可交给编剧的证据包': 'Evidence pack for the writer',
+  '格式与逐字引文已核对。请编辑复核人物、动机和调度。': 'Format and verbatim quotations checked. Review characters, motivations, and staging.',
+  '可在 Codex 中用 $develop-adaptation-scene 试写，再导入草稿。': 'Draft in Codex with $develop-adaptation-scene, then import the draft here.',
+  '请导入小于 150 KB 的试写 JSON。': 'Import a draft JSON file under 150 KB.',
+  '样例暂时无法读取，请收起后重试。': 'The sample could not be loaded. Reopen this section to retry.',
+  '自定义字符区间': 'Custom character range',
+});
+
 const get = id => document.getElementById('scene-' + id);
 
 export function createSceneDialog() {
   const dialog = get('dialog');
   let context, output, job, services = [];
   let selections = [];
+  let evidenceOptions = [];
   let version = 0;
+  const labels = {'原稿中已选文字':'Current manuscript selection','本章全文':'Whole chapter','本章开头':'Chapter opening'};
+  function showOptions() {
+    const previous = get('choice').value;
+    get('choice').replaceChildren(...evidenceOptions.map((item,index) => {
+      const quote = Array.from(context.text.slice(item.start,item.end).trim()).slice(0,26).join('');
+      return new Option(t(item.label, labels[item.label] ?? item.label) + ' · ' + quote, String(index));
+    }), new Option('自定义字符区间','custom'));
+    if (previous) get('choice').value = previous;
+  }
+  function showProviders() {
+    const previous = get('provider').value;
+    get('provider').replaceChildren(...services.map(s => new Option(s.label + (s.configured ? '' : t(' · 未配置',' · Not configured')),s.id)));
+    get('provider').value = services.some(s => s.id === previous) ? previous : (services.find(s=>s.configured) || services[0])?.id || '';
+  }
   function range() { return [get('start').valueAsNumber,get('end').valueAsNumber]; }
   function update() {
     const [start,end] = range();
@@ -14,7 +47,8 @@ export function createSceneDialog() {
     for (const id of ['prepare','import']) get(id).disabled = !valid || !!job;
     const service = services.find(item => item.id === get('provider').value);
     get('generate').disabled = !valid || !service?.configured || !!job;
-    get('provider-note').textContent = service?.configured ? '发送内容为当前选段和艺术方向。' : service?.hint || '未读取到可用模型配置。';
+    get('provider-note').textContent = service?.configured ? '发送内容为当前选段和艺术方向。'
+      : service?.hint ? t(service.hint, 'Configure ' + service.label + ' on the server.') : '未读取到可用模型配置。';
   }
   function invalidate() {
     version++;
@@ -96,6 +130,12 @@ export function createSceneDialog() {
   };
   function clearPrint() { delete document.body.dataset.scenePrint; get('print-sheet').replaceChildren(); }
   window.addEventListener('afterprint', clearPrint);
+  document.addEventListener('desk:language', () => {
+    if (!dialog.open || !context) return;
+    showOptions();
+    showProviders();
+    update();
+  });
   get('demo').ontoggle = async () => {
     if (!get('demo').open || get('demo-text').dataset.ready) return;
     try {
@@ -112,16 +152,14 @@ export function createSceneDialog() {
     const length = value.chapter.end - value.chapter.start;
     const { start, end } = value.chapter;
     const current = value.selection;
-    const options = [
+    evidenceOptions = [
       current && current[0] >= start && current[1] <= end && {start:current[0], end:current[1], label:'原稿中已选文字'},
       ...(value.chapter.plot || []),
     ].filter(item => item && item.start >= start && item.end <= end && item.end - item.start >= 12 && item.end - item.start <= 6000);
-    options.push({start,end:Math.min(start + 2500,end),label:length <= 2500 ? '本章全文' : '本章开头'});
-    selections = options.map(item => [item.start - start,item.end - start]);
-    get('choice').replaceChildren(...options.map((item,index) => {
-      const quote = Array.from(value.text.slice(item.start,item.end).trim()).slice(0,26).join('');
-      return new Option(item.label + ' · ' + quote, String(index));
-    }), new Option('自定义字符区间','custom'));
+    evidenceOptions.push({start,end:Math.min(start + 2500,end),label:length <= 2500 ? '本章全文' : '本章开头'});
+    selections = evidenceOptions.map(item => [item.start - start,item.end - start]);
+    get('choice').replaceChildren();
+    showOptions();
     const first = selections[0];
     get('chapter').textContent = value.chapter.title;
     get('start').max = length - 1; get('end').max = length;
@@ -131,8 +169,7 @@ export function createSceneDialog() {
       const r = await fetch('/api/prompt/providers');
       if (!r.ok) throw new Error();
       services = (await r.json()).providers;
-      get('provider').replaceChildren(...services.map(s => new Option(s.label + (s.configured?'':' · 未配置'),s.id)));
-      get('provider').value = (services.find(s=>s.configured) || services[0])?.id || '';
+      showProviders();
     } catch { services = []; get('provider').replaceChildren(); }
     update();
   };

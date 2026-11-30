@@ -1,4 +1,77 @@
 import { arkBody, chapterPassages, example, inspectPrompt, modes, revisePrompt } from './prompt-revision.mjs';
+import { registerCopy, t } from './language.js';
+
+registerCopy({
+  '提示词修订台': 'Prompt studio',
+  '原创演示选段': 'Original demo excerpt',
+  '试做选段': 'Test excerpt',
+  '选择本章自然段': 'Select a paragraph from this chapter',
+  '带入原文选区': 'Use manuscript selection',
+  '选取本次想拍的一段': 'Select the passage to stage',
+  '试做形式': 'Test format',
+  '镜头目的': 'Shot objective',
+  '希望观众在这一镜明白什么？': 'What should the viewer learn in this shot?',
+  '提示词初稿': 'Prompt draft',
+  '填写已有提示词，保留人物、台词及制作要求': 'Enter an existing prompt, preserving characters, dialogue, and requirements',
+  '修订这一镜': 'Revise shot prompt',
+  '修订稿': 'Revision',
+  '修订后可继续修改': 'You can edit the revision',
+  '复制定稿': 'Copy final prompt',
+  '导出 TXT': 'Export TXT',
+  '用作下一稿': 'Use as next draft',
+  '本地规则复核与修订记录': 'Local rule checks and revision history',
+  '模型复核': 'Model review',
+  '复核服务': 'Review provider',
+  '发送选段': 'Send excerpt',
+  '正在读取服务端配置。': 'Checking server configuration.',
+  '模型建议稿': 'Suggested revision',
+  '采用建议稿': 'Apply suggestion',
+  '前往即梦试做 ↗': 'Test with Jimeng ↗',
+  '红果播出案例 ↗': 'Hongguo examples ↗',
+  '方舟视频 API 请求体': 'Ark video API request body',
+  '已开通的模型或接入点 ID': 'Enabled model or endpoint ID',
+  '模型 ID 或 ep-…': 'Model ID or ep-…',
+  '导出 JSON': 'Export JSON',
+  '官方接口文档 ↗': 'Official API documentation ↗',
+  '文件包含当前定稿和模型 ID。账户鉴权、费用与实际生成在方舟端处理。': 'The file includes the final prompt and model ID. Ark handles authorization, billing, and generation.',
+  '待重新修订': 'Revision needed',
+  '等待回复…': 'Awaiting response…',
+  '原文锚点': 'Source anchor',
+  '可见动作': 'Visible action',
+  '景别机位': 'Framing and camera position',
+  '收束点': 'End of shot',
+  '连续性': 'Continuity',
+  '制作形式': 'Production format',
+  '补入可回查的选段原句。': 'Add a verbatim anchor from the excerpt.',
+  '写出镜头能直接捕捉的动作。': 'Describe an action the camera can capture.',
+  '指定景别、机位或视角。': 'Specify framing, camera position, or viewpoint.',
+  '确定本镜在哪个反应或动作处切断。': 'Identify the reaction or action that ends the shot.',
+  '写明同一人物或道具跨镜需要保持的细节。': 'Identify character or prop details to keep consistent across shots.',
+  '交代本次试做的媒介或交付形式。': 'Specify the medium or test deliverable.',
+  'AIGC 竖屏': 'AI vertical video',
+  '二维动画': '2D animation',
+  '真人短剧': 'Live action',
+  '已修订，可继续调整定稿。': 'Revised. You can continue editing the final prompt.',
+  '当前规则未发现需要补写的项目。': 'The current rules found no missing items.',
+  '请在稿件中选中一段原文。': 'Select a passage in the manuscript.',
+  '这个选区超过 3,000 字符。请缩小选区，或从「本章试做」选择自然段。': 'The selection exceeds 3,000 characters. Select a shorter passage or choose a chapter paragraph.',
+  '已带入选段，左侧初稿可编辑。': 'Excerpt loaded. You can edit the draft on the left.',
+  '选段修订提示词': 'Revise prompt for selection',
+  '本章试做': 'Test this chapter',
+  '制作形式已更改，修订后可导出。': 'Format changed. Revise the prompt to export.',
+  '手动编辑选段': 'Manually edited excerpt',
+  '输入已修改，修订后可导出。': 'Input updated. Revise the prompt to export.',
+  '定稿已手动编辑。': 'Final prompt edited manually.',
+  '无法读取复核服务状态。': 'Unable to read provider status.',
+  '已配置。发送内容为当前选段、镜头目的、制作形式和提示词。': 'Configured. The provider receives the excerpt, shot objective, format, and prompt.',
+  '模型复核暂未返回可用建议。': 'The model did not return a usable suggestion.',
+  '稿件已更改，旧版模型结果已忽略。': 'The manuscript changed, so the older model result was discarded.',
+  '上一版定稿已成为新一轮初稿。': 'The previous version is now the next draft.',
+  '已复制当前定稿。': 'Final prompt copied.',
+  '浏览器未开放剪贴板写入。已选中定稿，可以手动复制。': 'Clipboard access is unavailable. The final prompt is selected for manual copying.',
+  '已导出当前定稿。': 'Final prompt exported.',
+  '已导出请求体，尚未提交生成任务。': 'Request body exported. No generation job was submitted.',
+});
 
 const studio = document.querySelector('#prompt-studio');
 const story = document.querySelector('#story');
@@ -69,15 +142,20 @@ function mount() {
     ui('round').disabled = !after.value.trim();
     const checks = inspectPrompt(before.value, source.value, mode);
     const evaluated = ready ? inspectPrompt(after.value, source.value, mode) : [];
-    ui('before-count').textContent = '已识别 ' + checks.filter(c => c.present).length + ' / ' + checks.length + ' 项';
-    ui('after-count').textContent = ready ? '已识别 ' + evaluated.filter(c => c.present).length + ' / ' + checks.length + ' 项' : (after.value ? '待重新修订' : '');
+    function checkCount(rows) {
+      const count = rows.filter(c => c.present).length + ' / ' + checks.length;
+      return t('已识别 ' + count + ' 项', count + ' checks found');
+    }
+    ui('before-count').textContent = checkCount(checks);
+    ui('after-count').textContent = ready ? checkCount(evaluated) : (after.value ? '待重新修订' : '');
     const grid = ui('check-grid');
     grid.replaceChildren(...checks.map((check, i) => {
       const cell = document.createElement('div');
       const title = document.createElement('strong');
       const state = document.createElement('span');
       title.textContent = check.label;
-      state.textContent = (check.present ? '已识别' : '待补') + (ready ? ' → ' + (evaluated[i].present ? '已识别' : '待补') : '');
+      const found = present => present ? t('已识别', 'Found') : t('待补', 'Missing');
+      state.textContent = found(check.present) + (ready ? ' → ' + found(evaluated[i].present) : '');
       cell.dataset.state = evaluated[i]?.present || (!ready && check.present) ? 'pass' : 'missing';
       cell.title = check.tip;
       cell.append(title, state);
@@ -92,7 +170,7 @@ function mount() {
     const outgoing = ready ? after.value : before.value;
     const provider = selectedProvider();
     ui('provider-run').disabled = !provider?.configured || pendingReview || !source.value.trim() || !outgoing.trim() || outgoing.length > 10000;
-    ui('provider-run').textContent = pendingReview ? '等待回复…' : provider ? '发送至' + provider.label : '发送选段';
+    ui('provider-run').textContent = pendingReview ? '等待回复…' : provider ? t('发送至' + provider.label, 'Send to ' + provider.label) : '发送选段';
   }
   function setHistory(changes) {
     ui('changes').replaceChildren(...changes.map(change => {
@@ -104,7 +182,8 @@ function mount() {
     }));
   }
   function revise(userInitiated) {
-    if (editedOutput && !window.confirm('重新修订将替换右侧的手动修改。保留这些修改可选择「用作下一稿」。继续替换？')) return;
+    if (editedOutput && !window.confirm(t('重新修订将替换右侧的手动修改。保留这些修改可选择「用作下一稿」。继续替换？',
+      'Revising replaces manual edits on the right. To keep them, choose “Use as next draft.” Replace these edits?'))) return;
     const result = revisePrompt(values());
     after.value = result.text;
     snapshot = JSON.stringify(values());
@@ -117,7 +196,7 @@ function mount() {
   function replaceSource(text, name, chapterParts = [], index = 0) {
     if (!text?.trim()) { status('请在稿件中选中一段原文。'); return false; }
     if (text.length > 3000) { status('这个选区超过 3,000 字符。请缩小选区，或从「本章试做」选择自然段。'); return false; }
-    if (dirty && !window.confirm('替换选段将清空本次未导出的修订。继续？')) return false;
+    if (dirty && !window.confirm(t('替换选段将清空本次未导出的修订。继续？', 'Replacing this excerpt clears the unexported revision. Continue?'))) return false;
     source.value = text;
     label = name || '原文选段';
     ui('origin').textContent = label;
@@ -130,8 +209,7 @@ function mount() {
     parts = chapterParts;
     activePart = index;
     paragraphs.hidden = parts.length < 2;
-    paragraphs.replaceChildren(...parts.map((part, i) => new Option('段 ' + (i + 1) + ' · ' + [...part].slice(0, 12).join(''), String(i))));
-    paragraphs.selectedIndex = index;
+    showParagraphs();
     setHistory([]);
     status('已带入选段，左侧初稿可编辑。');
     before.value = text;
@@ -203,10 +281,20 @@ function mount() {
   });
   after.addEventListener('input', () => { editedOutput = dirty = true; repaint(); status('定稿已手动编辑。'); });
   ui('revise').addEventListener('click', () => revise(true));
+  function showParagraphs() {
+    paragraphs.replaceChildren(...parts.map((part, i) => new Option(t('段 ', 'Paragraph ') + (i + 1) + ' · ' + [...part].slice(0, 12).join(''), String(i))));
+    paragraphs.selectedIndex = activePart;
+  }
+  function showProviderOptions() {
+    const previous = ui('provider').value;
+    ui('provider').replaceChildren(...providers.map(item => new Option([item.label, item.model, !item.configured && t('未配置','Not configured')].filter(Boolean).join(' · '), item.id)));
+    ui('provider').value = providers.some(item => item.id === previous)
+      ? previous : (providers.find(item => item.configured) ?? providers[0])?.id ?? '';
+  }
   function showProvider() {
     const provider = selectedProvider();
     ui('provider-status').textContent = !provider ? '无法读取复核服务状态。'
-      : provider.configured ? '已配置。发送内容为当前选段、镜头目的、制作形式和提示词。' : provider.hint;
+      : provider.configured ? '已配置。发送内容为当前选段、镜头目的、制作形式和提示词。' : t(provider.hint, 'Configure ' + provider.label + ' on the server.');
     repaint();
   }
   ui('provider').addEventListener('change', () => { status(''); showProvider(); });
@@ -215,9 +303,8 @@ function mount() {
       const response = await fetch('/api/prompt/providers');
       if (response.ok) {
         providers = (await response.json()).providers;
-        for (const item of providers) ui('provider').add(new Option([item.label, item.model, !item.configured && '未配置'].filter(Boolean).join(' · '), item.id));
+        showProviderOptions();
         ui('provider').disabled = false;
-        ui('provider').value = (providers.find(item => item.configured) ?? providers[0]).id;
       }
     } catch { providers = []; }
     showProvider();
@@ -245,8 +332,8 @@ function mount() {
         return li;
       }));
       ui('proposal').hidden = false;
-      ui('proposal-label').textContent = provider.label + '建议稿';
-      ui('provider-status').textContent = provider.label + '已返回建议稿。';
+      ui('proposal-label').textContent = t(provider.label + '建议稿', provider.label + ' suggestion');
+      ui('provider-status').textContent = t(provider.label + '已返回建议稿。', provider.label + ' returned a suggestion.');
     } catch (error) { ui('provider-status').textContent = error.message; }
     finally { pendingReview = false; ui('provider').disabled = false; repaint(); }
   });
@@ -261,7 +348,7 @@ function mount() {
     ui('proposal').hidden = true;
     ui('proposed').value = '';
     repaint();
-    status('已采用' + provider.label + '建议稿，可继续编辑或导出。');
+    status(t('已采用' + provider.label + '建议稿，可继续编辑或导出。', provider.label + ' suggestion applied. You can edit or export it.'));
   });
   ui('round').addEventListener('click', () => {
     before.value = after.value;
@@ -312,5 +399,15 @@ function mount() {
   goal.value = example.goal;
   revise(false);
   checkProvider();
+  document.addEventListener('desk:language', () => {
+    showParagraphs();
+    showProviderOptions();
+    if (proposal) {
+      const provider = selectedProvider();
+      ui('proposal-label').textContent = t(provider.label + '建议稿', provider.label + ' suggestion');
+      ui('provider-status').textContent = t(provider.label + '已返回建议稿。', provider.label + ' returned a suggestion.');
+      repaint();
+    } else showProvider();
+  });
 }
 if (studio) mount();

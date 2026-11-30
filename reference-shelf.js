@@ -1,3 +1,20 @@
+import { registerCopy, t } from './language.js';
+
+registerCopy({
+  '用此稿审阅': 'Review this manuscript',
+  '正文暂时无法打开，请重试。': 'The manuscript could not be opened. Try again.',
+  '下载 TXT': 'Download TXT',
+  '正在加载书架…': 'Loading the bookshelf…',
+  '原著书架': 'Source bookshelf',
+  '按资料类型筛选': 'Filter by source type',
+  '重新加载书架': 'Reload bookshelf',
+  '书架暂时无法加载。': 'The bookshelf could not be loaded.',
+  '盐言公开片段': 'Public Yanyan excerpt',
+  '红果改编署名': 'Hongguo adaptation credits',
+  '实体书首章试读': 'Read chapter one',
+  '维基文库底本与署名': 'Wikisource text and attribution',
+});
+
 const shelf = document.getElementById('reference-shelf');
 
 function element(tag, text, className) {
@@ -62,7 +79,10 @@ function resourceRow(book) {
     actions.append(link);
   }
   const content = element('div', '', 'shelf-content');
-  content.append(element('p', book.context), element('p', book.question, 'shelf-question'), actions, status);
+  const context = element('p', book.context);
+  const question = element('p', book.question, 'shelf-question');
+  context.translate = question.translate = false;
+  content.append(context, question, actions, status);
   row.append(title, content);
   return row;
 }
@@ -78,10 +98,18 @@ async function loadShelf() {
     const select = element('select');
     select.setAttribute('aria-label', '按资料类型筛选');
     const groups = ['', ...new Set(books.map(book => book.group))];
-    for (const group of groups) {
-      const count = group ? books.filter(book => book.group === group).length : books.length;
-      select.add(new Option((group || '全部资料') + '（' + count + '）', group));
+    const groupLabels = {'':'All sources','公开试读':'Public excerpts','创作手记':'Author notes',
+      '公版全文':'Public-domain works','开放剧本':'Open screenplays','开放影片':'Open films'};
+    function updateOptions() {
+      const selected = select.value;
+      select.replaceChildren(...groups.map(group => {
+        const count = group ? books.filter(book => book.group === group).length : books.length;
+        return new Option(t((group || '全部资料') + '（' + count + '）', (groupLabels[group] || group) + ' (' + count + ')'), group);
+      }));
+      select.value = selected;
     }
+    updateOptions();
+    document.addEventListener('desk:language', updateOptions);
     toolbar.append(heading, select);
     const list = element('div', '', 'shelf-list');
     function filter() {

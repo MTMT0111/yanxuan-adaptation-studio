@@ -1,4 +1,27 @@
 import { suggestDirections } from './style-directions.mjs';
+import { registerCopy, t } from './language.js';
+
+registerCopy({
+  '作品参考': 'Work reference',
+  '开源工具': 'Open-source tool',
+  '视觉参考图': 'Visual reference',
+  '参考影像': 'Visual reference',
+  '色板': 'Palette',
+  '匹配依据': 'Why it fits',
+  '镜头提案': 'Shot suggestions',
+  '取舍': 'Trade-offs',
+  '参考与制作资源': 'Production references and tools',
+  '已采用': 'Adopted',
+  '采用到本章': 'Apply to this chapter',
+  '采用到全稿': 'Apply to the manuscript',
+  '艺术指导提案': 'Art direction proposal',
+  '原文选段': 'Source excerpt',
+  '都市流动影像': 'Urban motion',
+  '城市纪实': 'Urban realism',
+  '悬疑冷光': 'Cool suspense lighting',
+  '日常水彩手绘': 'Everyday watercolour',
+  '古装空间调度': 'Period staging',
+});
 
 const dialog = document.querySelector('#direction-dialog');
 const closeButton = document.querySelector('#direction-close');
@@ -111,7 +134,7 @@ export function createDirectionPanel(onAdopt) {
     adoptButton.disabled = isAdopted;
     adoptButton.textContent = isAdopted ? '已采用' : `采用到${context.chapterId ? '本章' : '全稿'}`;
     removeButton.hidden = !isAdopted;
-    savedStatus.textContent = context.adopted ? `当前采用 · ${context.adopted.label}` : '';
+    savedStatus.textContent = context.adopted ? t('当前采用', 'Current direction') + ' · ' + context.adopted.label : '';
   }
 
   function select(direction) {
@@ -155,6 +178,7 @@ export function createDirectionPanel(onAdopt) {
   closeButton.addEventListener('click', () => dialog.close());
   printButton.addEventListener('click', () => window.print());
   window.addEventListener('beforeprint', preparePrint);
+  document.addEventListener('desk:language', () => { if (dialog.open && context && selected) refreshAdoption(); });
   dialog.addEventListener('close', () => {
     printSheet.replaceChildren();
     if (context?.origin?.isConnected) context.origin.focus({ preventScroll: true });

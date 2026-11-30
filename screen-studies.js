@@ -1,3 +1,29 @@
+import { registerCopy, t } from './language.js';
+
+registerCopy({
+  '从原著到镜头': 'From page to screen',
+  '案例放映': 'Case screening',
+  '退出放映': 'Exit screening',
+  '客户放映': 'Screening mode',
+  '案例选片': 'Select a case',
+  '对照内容': 'Comparison views',
+  '原著线索': 'Source passage',
+  '分镜试写 · 项目创作': 'Storyboard draft · created for this project',
+  '剧版处理': 'Screen adaptation',
+  '场面怎样成立': 'How the scene works',
+  '用在自己的稿件上': 'Apply to your manuscript',
+  '对照依据': 'Comparison evidence',
+  '改编对照': 'Adaptation comparison',
+  '拍法与依据': 'Technique and evidence',
+  '场次对读': 'Scene comparison',
+  '场面对照': 'Scene comparison',
+  '并排看': 'Compare side by side',
+  '收起对照': 'Close comparison',
+  '选择时间点': 'Select a timecode',
+  '重新加载': 'Reload',
+  '镜头资料暂未载入。': 'Scene references could not be loaded.',
+});
+
 const mount = document.querySelector('#screen-studies');
 const library = document.querySelector('#case-library');
 
@@ -36,7 +62,9 @@ function reference(source) {
 
 function passageBlock(title, copy, extra) {
   const block = node('section', 'screen-passage');
-  block.append(node('h4', '', title), node('p', '', copy));
+  const paragraph = node('p', '', copy);
+  paragraph.translate = false;
+  block.append(node('h4', '', title), paragraph);
   if (extra) block.append(extra);
   return block;
 }
@@ -52,7 +80,7 @@ function display(studies) {
   }
   let film = films[0];
   let frameIndex = 0;
-  let view = '改编对照';
+  let view = 'comparison';
 
   const viewer = node('section', 'screen-viewer');
   viewer.setAttribute('aria-label', '从原著到镜头');
@@ -98,8 +126,8 @@ function display(studies) {
   mount.replaceChildren(viewer, dialog);
 
   function drawDetail() {
-    for (const item of tabs.children) item.setAttribute('aria-pressed', String(item.textContent === view));
-    if (view === '改编对照') {
+    for (const item of tabs.children) item.setAttribute('aria-pressed', String(item.dataset.view === view));
+    if (view === 'comparison') {
       detail.replaceChildren(
         passageBlock('原著线索', film.passage, reference(film.passageSource)),
         passageBlock('分镜试写 · 项目创作', film.beat.replace(/^项目试写\s*/u, '')),
@@ -113,8 +141,10 @@ function display(studies) {
       );
     }
   }
-  for (const name of ['改编对照', '拍法与依据']) {
-    tabs.append(control(name, '', () => { view = name; drawDetail(); }));
+  for (const [id, name] of [['comparison', '改编对照'], ['craft', '拍法与依据']]) {
+    const tab = control(name, '', () => { view = id; drawDetail(); });
+    tab.dataset.view = id;
+    tabs.append(tab);
   }
 
   function drawVisual() {
@@ -186,7 +216,7 @@ function display(studies) {
       const thumb = node('img');
       thumb.src = frame.src;
       thumb.alt = '';
-      button.append(thumb, node('span', '', time || '镜头 ' + (index + 1)));
+      button.append(thumb, node('span', '', time || t('镜头 ' + (index + 1), 'Shot ' + (index + 1))));
       strip.append(button);
     }
     const tools = node('div', 'screen-shot-tools');
@@ -224,7 +254,9 @@ function display(studies) {
       const row = document.getElementById('case-' + item.title.split('｜')[0]);
       const sources = row?.querySelector('.study-sources');
       if (!sources || Array.from(sources.querySelectorAll('[data-screen-link]')).some(link => link.dataset.screenLink === item.id)) continue;
-      const link = node('a', '', '场面对照 · ' + (item.title.split('｜')[1] || item.title));
+      const subject = item.title.split('｜')[1] || item.title;
+      const link = node('a', '', '场面对照');
+      link.append(document.createTextNode(' · ' + subject));
       link.dataset.screenLink = item.id;
       link.href = '#study-' + item.id;
       sources.prepend(link);

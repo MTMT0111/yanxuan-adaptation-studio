@@ -178,6 +178,75 @@
     ]
   },
   {
+    "title": "错嫁有喜",
+    "platform": "红果短剧",
+    "original": "《腐草为萤凉风至》· 鸠森",
+    "evidence": "盐言与听花岛合作发布稿列出原作，红果剧集简介与第一集播放入口可回看。原作未取得全文，剧集仅保存公开链接。",
+    "observation": "从红果梗概看，错上花轿建立外部误会，放纸鸢与教写名字等重复动作建立关系，到真相公开时主人公完成选择。选择获得力量来自前面数次低强度互动。",
+    "application": "同一屋檐下写两次练字。第一次由别人按住纸角，第二次让主人公自己把纸推回去。记录这一动作是否让观众读出人物主动性。此为项目试做，非成片分镜。",
+    "kind": "盐选改编",
+    "sources": [
+      {"label":"盐言与听花岛合作发布稿","url":"https://www.przwt.com/releases/story/24495.html"},
+      {"label":"作者及原作关系报道","url":"https://finance.sina.cn/stock/jdts/2026-05-12/detail-inhxrshk9878890.d.html?wm=3049_0015"},
+      {"label":"红果剧集梗概","url":"https://hongguoduanju.com/detail?series_id=7635671725174164504"},
+      {"label":"红果第 1 集播放入口","url":"https://hongguoduanju.com/player/7635671725174164504"}
+    ]
+  },
+  {
+    "title": "姐，他真是我姐夫",
+    "platform": "红果短剧",
+    "original": "《弟弟，别乱叫姐夫》",
+    "evidence": "盐言与听花岛合作发布稿确认故事名，红果剧集梗概确认开篇误认和纹身。原作未取得全文，剧集仅保存公开链接。",
+    "observation": "弟弟在办公室把姐姐的上司认作姐夫，引发公开尴尬。当弟弟知道一处隐蔽纹身，上司反过来追问其信息来源，笑料因此带出新的悬念。",
+    "application": "办公室三人同框，先让旁人听见不合时宜的称呼，随后移到走廊仅留知情者追问。先记录社会性后果，再检验线索是否强到值得下一集。",
+    "kind": "盐选改编",
+    "sources": [
+      {"label":"盐言与听花岛合作发布稿","url":"https://www.przwt.com/releases/story/24495.html"},
+      {"label":"红果剧集梗概","url":"https://hongguoduanju.com/detail?series_id=7639587190120401944"},
+      {"label":"红果第 1 集播放入口","url":"https://hongguoduanju.com/player/7639587190120401944"}
+    ]
+  },
+  {
+    "title": "二嫁上上签",
+    "platform": "红果短剧",
+    "original": "盐言与听花岛合作项目；原著题名待补",
+    "evidence": "合作发布稿把作品列为双方项目，红果简介确认柳棉、赵清河与馄饨摊。尚未取得单部原文与改编署名，仅收录公开链接。",
+    "observation": "平台梗概中，牢中初遇交代两人的顾虑，馄饨摊后来成为可以反复看见的会面地点。重复地点可以承接不同阶段的关系变化。",
+    "application": "写同一摊位的两次见面。锁定景别，每次只换一次围裙、碗的位置或交钱动作之一，测试观众能否读出两人关系的变化。",
+    "kind": "待核原作",
+    "sources": [
+      {"label":"盐言与听花岛合作发布稿","url":"https://www.przwt.com/releases/story/24495.html"},
+      {"label":"红果剧集梗概","url":"https://hongguoduanju.com/detail?series_id=7626612869479533593"}
+    ]
+  },
+  {
+    "title": "余生逢玉伴心安",
+    "platform": "抖音 / 红果短剧 · 漫剧",
+    "original": "《余岁尚逢春》· 落后就要挨揍",
+    "evidence": "盐言故事页确认原著及作者，季度披露的报道确认改编和平台。已核原著开头，待查正片版本，仅存公开资料。",
+    "observation": "公开原著用三天里先后发生的不同事件缩短叙述跨度，国公府的人由观察阿余转为认亲。把这段拆成连续镜头时，变化发生在接纳她的人。",
+    "application": "用连续三次在同一院门口停步作为时间基准，每次只改变迎接她的人和动作；最后一次交给主角回应。用于练习叙事压缩，待和漫剧正片核对。",
+    "kind": "盐选改编",
+    "sources": [
+      {"label":"盐言故事公开原著","url":"https://story.zhihu.com/mvip/polymeric/content/1760623776331587584"},
+      {"label":"季度披露的改编关系","url":"https://finance.sina.cn/stock/jdts/2026-10-28/detail-iniwukpz5954232.d.html?vt=4"}
+    ]
+  },
+  {
+    "title": "Biscuit: From Stray Dog to Superhero",
+    "platform": "The Studio · 开放竖屏动画",
+    "original": "The Studio 的 10 场英文制作剧本",
+    "evidence": "制作方工程仓库发布完整剧本、逐场提示词和 MP4，适用其 CC BY 4.0 授权及署名。已下载核对 720×1280、60.069 秒。",
+    "observation": "从成片取样可核对开头的阴暗街巷、接下来孩子递碗的双人互动、光效和造型变化，以及后段用正面群像表现关系结果。原始剧本写 100 秒，场次不可直接当成片时码。",
+    "application": "为同一角色留三项连续性锚点，限定在一个镜头首次发生的外形变化。提示词写清取景和单一动作，试看片时关掉旁白，核查前后状态是否可辨。",
+    "kind": "开放制作案例",
+    "sources": [
+      {"label":"制作方开放素材目录及授权","url":"https://www.thestudio.io/osvideo/"},
+      {"label":"制作方 GitHub 与署名说明","url":"https://github.com/dlaneycreative-design/studio-open/tree/6f2e628d62a7a4f7ce57617554e4d2a4e1e499f9"},
+      {"label":"下载获授权的竖屏成片","url":"https://cdn.jsdelivr.net/gh/dlaneycreative-design/studio-open@6f2e628d62a7a4f7ce57617554e4d2a4e1e499f9/biscuit/biscuit-from-stray-dog-to-superhero.mp4"}
+    ]
+  },
+  {
     "title": "低智商犯罪",
     "platform": "爱奇艺 / 咪咕视频 · 长篇剧集",
     "original": "紫金陈同名小说《低智商犯罪》",

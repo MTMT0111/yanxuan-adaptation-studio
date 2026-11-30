@@ -1,7 +1,34 @@
+import { registerCopy, t } from './language.js';
+
+const englishStages = {
+  submitted: 'Submitted, awaiting response', evidence: 'More evidence requested', held: 'Development on hold',
+  agreed: 'Test approved, not started', started: 'Adaptation test started',
+};
 const stages = {
   submitted: '已送审，待回复', evidence: '要求补证', held: '暂缓开发',
   agreed: '同意试改，尚未开工', started: '已实际启动试改',
 };
+const englishSources = {
+  hot_list: 'Trending', zhihu_search: 'Zhihu search', global_search: 'Web search', zhida: 'Zhihu Answers',
+};
+registerCopy({
+  ...Object.fromEntries(Object.entries(stages).map(([key,label]) => [label,englishStages[key]])),
+  '请先在采购提案中选择已审阅的章节。': 'Select a reviewed chapter in the acquisition brief first.',
+  '制片决定': 'Production decision',
+  '回复摘要或试改任务编号': 'Response summary or adaptation test ID',
+  '保存反馈': 'Save feedback',
+  '请填写可回查的回复摘要或试改任务编号。': 'Enter a traceable response summary or adaptation test ID.',
+  '已保存反馈。': 'Feedback saved.',
+  '移除记录': 'Remove record',
+  '已移除。': 'Record removed.',
+  '暂无已登记的送审记录。': 'No submissions recorded yet.',
+  '这个稿本已登记，请在已有记录中补充反馈。': 'This draft is already registered. Add feedback to its existing record.',
+  '记录未保存，请重新打开本页核对浏览器存储和最新记录。': 'The record could not be saved. Reopen the page to check browser storage and the latest records.',
+  '已登记演练。': 'Rehearsal recorded.',
+  '已登记实际送审。': 'Submission recorded.',
+  '无法读取本机反馈记录。': 'Unable to read local feedback records.',
+  '暂时无法读取每日索引，可重新进入此页重试。': 'Unable to load the daily index. Reopen this page to retry.',
+});
 const byId = id => document.getElementById(id);
 function node(tag, text) {
   const item = document.createElement(tag);
@@ -49,11 +76,24 @@ export function setupDevelopment(context) {
   function row(record) {
     const item = document.createElement('details');
     const last = record.events.at(-1);
-    item.append(node('summary', (record.practice ? '演练 · ' : '') + record.title + ' · ' + stages[last.stage]));
+    const heading = node('summary', '');
+    item.append(heading);
     const submitted = dateOf(record.events[0].time);
-    item.append(node('p', '登记于 ' + submitted + ' · 第 ' + record.chapter + ' 段 · ' + record.medium));
+    const metadata = node('p', '');
+    item.append(metadata);
     const history = document.createElement('ol');
-    for (const event of record.events) history.append(node('li', dateOf(event.time) + ' · ' + stages[event.stage] + (event.reference ? ' · ' + event.reference : '')));
+    for (const event of record.events) history.append(node('li', ''));
+    function updateLabels() {
+      const stage = key => t(stages[key], englishStages[key]);
+      heading.textContent = (record.practice ? t('演练 · ', 'Rehearsal · ') : '') + record.title + ' · ' + stage(last.stage);
+      metadata.textContent = t('登记于 ' + submitted + ' · 第 ' + record.chapter + ' 段', 'Logged ' + submitted + ' · Chapter ' + record.chapter) + ' · ' + record.medium;
+      Array.from(history.children).forEach((entry, index) => {
+        const event = record.events[index];
+        entry.textContent = dateOf(event.time) + ' · ' + stage(event.stage) + (event.reference ? ' · ' + event.reference : '');
+      });
+    }
+    updateLabels();
+    item.updateLabels = updateLabels;
     item.append(history);
     const select = document.createElement('select');
     select.setAttribute('aria-label', '制片决定');
@@ -80,13 +120,23 @@ export function setupDevelopment(context) {
     };
     const remove = node('button', '移除记录');
     remove.onclick = () => {
-      if (window.confirm('移除此稿本的送审记录和反馈？')) change(async () => {
+      if (window.confirm(t('移除此稿本的送审记录和反馈？', 'Remove the submission and feedback for this draft?'))) change(async () => {
         await records('readwrite', store => store.delete(record.id));
         return '已移除。';
       });
     };
     item.append(select, reason, save, remove);
     return item;
+  }
+  function renderMetrics() {
+    const live = visibleRecords.filter(item => !item.practice);
+    const started = live.filter(item => item.events.some(event => event.stage === 'started')).length;
+    const ratio = live.length ? (100 * started / live.length).toLocaleString(t('zh-CN','en'), {maximumFractionDigits:1}) + '%' : t('暂无实际样本','No live submissions');
+    const practice = visibleRecords.length - live.length;
+    byId('decision-metric').textContent = t(
+      '实际送审 ' + live.length + ' 份 · 启动试改 ' + started + ' 份 · ' + ratio + ' · 演练 ' + practice + ' 份',
+      'Submissions: ' + live.length + ' · Tests started: ' + started + ' · ' + ratio + ' · Rehearsals: ' + practice,
+    );
   }
   async function refresh() {
     let all = await records('readonly', store => store.getAll());
@@ -96,10 +146,7 @@ export function setupDevelopment(context) {
     }
     visibleRecords = all;
     byId('decision-export').disabled = !all.length;
-    const live = all.filter(item => !item.practice);
-    const started = live.filter(item => item.events.some(event => event.stage === 'started')).length;
-    const ratio = live.length ? (100 * started / live.length).toLocaleString('zh-CN', {maximumFractionDigits:1}) + '%' : '暂无实际样本';
-    byId('decision-metric').textContent = '实际送审 ' + live.length + ' 份 · 启动试改 ' + started + ' 份 · ' + ratio + ' · 演练 ' + (all.length - live.length) + ' 份';
+    renderMetrics();
     byId('decision-list').replaceChildren(...all.sort((a,b) => b.events.at(-1).time.localeCompare(a.events.at(-1).time)).map(row));
     if (!all.length) byId('decision-list').textContent = '暂无已登记的送审记录。';
   }
@@ -137,23 +184,31 @@ export function setupDevelopment(context) {
   }
   document.addEventListener('desk:view', open);
   document.addEventListener('development:report', open);
+  document.addEventListener('desk:language', () => {
+    if (location.hash !== '#decisions') return;
+    renderMetrics();
+    Array.from(byId('decision-list').children).forEach(item => item.updateLabels?.());
+  });
   open();
   setupSources();
 }
 
 function setupSources() {
-  let items = [], limit = 20, serial = 0;
+  let items = [], limit = 20, serial = 0, failed = false;
   function render() {
     const term = byId('daily-search').value.trim().toLowerCase();
     const matches = items.filter(item => [item.title,item.topic,item.via].join(' ').toLowerCase().includes(term));
-    byId('daily-count').textContent = matches.length + ' 条线索，已显示 ' + Math.min(limit, matches.length) + ' 条';
+    const count = Math.min(limit, matches.length);
+    byId('daily-count').textContent = failed ? '暂时无法读取每日索引，可重新进入此页重试。'
+      : t(matches.length + ' 条线索，已显示 ' + count + ' 条', 'Showing ' + count + ' of ' + matches.length + ' leads');
     byId('daily-more').hidden = matches.length <= limit;
     byId('daily-list').replaceChildren(...matches.slice(0,limit).map(item => {
       const entry = document.createElement('li');
       const anchor = node('a', item.title);
       anchor.href = item.url; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer';
-      const via = {hot_list:'热榜',zhihu_search:'站内搜索',global_search:'全网搜索',zhida:'直答'}[item.via] || item.via;
-      entry.append(anchor, node('small',[item.topic,via,item.quoteMatched ? '摘要摘录已核对' : '待编辑核验'].filter(Boolean).join(' · ')));
+      const via = t({hot_list:'热榜',zhihu_search:'站内搜索',global_search:'全网搜索',zhida:'直答'}[item.via] || item.via, englishSources[item.via] || item.via);
+      const label = item.quoteMatched ? t('摘要摘录已核对','Excerpt matched') : t('待编辑核验','Awaiting editorial verification');
+      entry.append(anchor, node('small',[item.topic,via,label].filter(Boolean).join(' · ')));
       return entry;
     }));
   }
@@ -165,15 +220,17 @@ function setupSources() {
       if (!response.ok) throw new Error();
       const data = await response.json();
       if (serial !== turn) return;
+      failed = false;
       items = data.items.filter(item => typeof item.title === 'string' && /^https:\/\//u.test(item.url)).sort((a,b) => String(b.foundAt).localeCompare(String(a.foundAt)));
       render();
     } catch {
       if (serial !== turn) return;
-      items = []; render(); byId('daily-count').textContent = '暂时无法读取每日索引，可重新进入此页重试。';
+      items = []; failed = true; render();
     }
   }
   byId('daily-search').oninput = () => { limit = 20; render(); };
   byId('daily-more').onclick = () => { limit += 20; render(); };
   document.addEventListener('desk:view', load);
+  document.addEventListener('desk:language', () => { if (location.hash === '#daily-research') render(); });
   load();
 }
