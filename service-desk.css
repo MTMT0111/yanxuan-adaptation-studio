@@ -5,6 +5,33 @@
 .desk-heading p { color: var(--subtle); font-size: 12px; }
 .desk-heading h1 { margin: 4px 0 0; font-size: 28px; }
 .desk-heading a,.library-nav a { font-size: 13px; color: var(--link); }
+.example-template { max-width: 1090px; }
+.template-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; padding-bottom: 17px; border-bottom: 1px solid var(--line); }
+.template-heading h1 { font-size: 28px; margin-bottom: 5px; }
+.template-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.template-actions > a { display: inline-flex; align-items: center; gap: 5px; min-height: 38px; text-decoration: none; }
+#template-sample-status:empty { display: none; }
+#template-sample-status { width: 100%; }
+.template-layout { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); align-items: start; gap: 28px; padding-top: 20px; }
+.template-review section { padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.template-review h2 { margin-bottom: 9px; font-size: 17px; }
+.template-review :is(p,li,dd,blockquote) { font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
+.template-review blockquote { margin: 0 0 8px; padding: 7px 10px; border-inline-start: 2px solid var(--link); background: var(--surface); }
+.template-shots { margin: 0; padding-inline-start: 24px; }
+.template-shots li { padding-block: 4px; }
+.template-shots li span { display: block; }
+.template-text-link { margin-top: 9px; }
+.template-acceptance { margin-bottom: 10px; }
+.template-acceptance div + div { margin-top: 8px; }
+.template-acceptance dt,.template-preview figcaption { font-weight: 650; }
+.template-preview { min-width: 0; margin: 0; }
+.template-preview figcaption { margin-bottom: 9px; }
+.template-preview img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+.template-preview p { margin-top: 6px; }
+@media(max-width: 680px) {
+  .template-heading h1 { font-size: 23px; }
+  .template-layout { grid-template-columns: minmax(0,1fr); gap: 14px; }
+}
 .panel-empty { padding-block: 22px; }
 .coop-empty { max-width: 630px; padding: 26px 0; border-block: 1px solid var(--line); }
 .coop-empty h2 { margin-bottom: 13px; font-size: 20px; line-height: 1.4; }

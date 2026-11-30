@@ -66,6 +66,10 @@ const staticFiles = new Map([
   ['/research/daily-sources.json', ['research/daily-sources.json', 'application/json; charset=utf-8']],
   ['/skills/worked-example.md', ['skills/worked-example.md', 'text/plain; charset=utf-8']],
   ['/skills/practitioner-sources.md', ['skills/practitioner-sources.md', 'text/plain; charset=utf-8']],
+  ['/docs/demo/scene-template.md', ['docs/demo/scene-template.md', 'text/plain; charset=utf-8']],
+  ['/docs/demo/scene-pilot.md', ['docs/demo/scene-pilot.md', 'text/plain; charset=utf-8']],
+  ['/docs/demo/buyer-decision.webp', ['docs/demo/buyer-decision.webp', 'image/webp']],
+  ['/docs/demo/editorial-buyer-brief.pdf', ['docs/demo/editorial-buyer-brief.pdf', 'application/pdf']],
 ]);
 
 function sendJson(response, status, body) {

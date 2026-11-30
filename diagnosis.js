@@ -10,6 +10,8 @@ import { setupDevelopment } from './development.js';
 import { setupAdaptationSpec } from './adaptation-spec.js';
 
 const samples = document.querySelector('#samples');
+const templateSample = document.querySelector('#template-open-sample');
+const templateSampleId = 'final-screening';
 const sampleStatus = document.querySelector('#sample-status');
 const form = document.querySelector('#story-form');
 const story = document.querySelector('#story');
@@ -909,6 +911,8 @@ async function loadSamples() {
     if (!response.ok) throw new Error();
     const data = await response.json();
     sampleText = new Map(data.samples.map(sample => [sample.id, sample]));
+    if (sampleText.has(templateSampleId)) templateSample.disabled = false;
+    else document.querySelector('#template-sample-status').textContent = '原创样稿暂时无法加载。';
     for (const sample of data.samples) {
       const option = element('option', sample.title);
       option.value = sample.id;
@@ -918,24 +922,35 @@ async function loadSamples() {
     samples.disabled = true;
     sampleStatus.hidden = false;
     sampleStatus.textContent = '原创样稿暂时无法加载。';
+    document.querySelector('#template-sample-status').textContent = '原创样稿暂时无法加载。';
   }
 }
 
-samples.addEventListener('change', () => {
-  const sample = sampleText.get(samples.value);
-  if (!sample || !confirmReviewReset('切换样稿')) {
-    samples.value = activeSampleId;
-    return;
-  }
+function loadSample(id) {
+  const sample = sampleText.get(id);
+  if (!sample || !confirmReviewReset('切换样稿')) return false;
   cancelImport();
   setImportStatus('', importHelp);
-  activeSampleId = samples.value;
+  activeSampleId = samples.value = id;
   story.value = sample.text;
   manuscriptTitle.value = sample.title;
   invalidateReport();
   samples.closest('details').open = false;
   requestDiagnosis(true);
+  return true;
+}
+
+samples.addEventListener('change', () => {
+  if (!loadSample(samples.value)) samples.value = activeSampleId;
 });
+templateSample.onclick = () => {
+  if (activeSampleId !== templateSampleId) {
+    if (story.value.trim() && !chapterNotes.size && !cooperation.isDirty() && !adaptationSpec.snapshot()
+      && !window.confirm(t('当前编辑区已有稿件。要换成示例稿件吗？','Replace the current manuscript with the example?'))) return;
+    if (!loadSample(templateSampleId)) return;
+  } else if (!currentReport) requestDiagnosis(true);
+  location.hash = 'workbench';
+};
 
 story.addEventListener('input', () => {
   cancelImport();

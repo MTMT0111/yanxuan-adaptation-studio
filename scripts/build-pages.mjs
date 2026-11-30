@@ -22,6 +22,7 @@ const browserFiles = [
   'screen-studies.json', 'service-desk.css', 'service-desk.js', 'site-runtime.js',
   'style-directions.mjs', 'styles.css', 'workspace.css',
   'docs/demo/scene-draft.json', 'reference-texts/a-small-incident.txt',
+  'docs/demo/scene-template.md', 'docs/demo/scene-pilot.md', 'docs/demo/buyer-decision.webp', 'docs/demo/editorial-buyer-brief.pdf',
   'reference-texts/biscuit.txt', 'reference-texts/kong-yiji.txt', 'research/review-sample.json',
   'research/daily-sources.json', 'skills/index.json', 'skills/practitioner-sources.md',
   'skills/worked-example.md', 'study-media/look-credits.json', 'vendor/Geist-1.8.0.woff2',
@@ -76,7 +77,7 @@ async function main() {
   for (const [input, destination] of [...Array.from(routes, file => [file, file]), ...pages]) {
     const content = await source(input);
     const type = extname(input);
-    if (['.webp', '.woff2'].includes(type)) {
+    if (['.webp', '.woff2', '.pdf'].includes(type)) {
       artifacts.set(destination, content);
       continue;
     }
