@@ -610,14 +610,14 @@ function drawChart() {
 
   if (selectedSegment) {
     const selectedX = x(selectedSegment.progress);
-    context.strokeStyle = color('--gold');
+    context.strokeStyle = color('--ink');
     context.beginPath();
     context.moveTo(selectedX, top);
     context.lineTo(selectedX, bottom);
     context.stroke();
   }
 
-  for (const [key, property, dash] of [['emotion', '--blue', []], ['intensity', '--green', [5, 4]]]) {
+  for (const [key, property, dash] of [['emotion', '--link', []], ['intensity', '--accent', [5, 4]]]) {
     context.strokeStyle = color(property);
     context.fillStyle = color(property);
     context.lineWidth = 2;

@@ -1,12 +1,12 @@
 #prompt-studio { scroll-margin-top: 14px; margin-block: 24px 34px; }
 .prompt-top, .prompt-source-head, .prompt-editors header, .prompt-actions, .prompt-handoff, .prompt-modes { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 12px; }
-.prompt-top { justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.prompt-top { justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .prompt-top h2 { font-size: 23px; }
-.prompt-top span, .prompt-editors header span { color: var(--muted); font-size: 12px; }
+.prompt-top span, .prompt-editors header span { color: var(--subtle); font-size: 12px; }
 .prompt-top span { overflow-wrap: anywhere; }
 .prompt-brief { padding: 13px 0; }
 #prompt-studio label, #prompt-studio legend { font-weight: 650; font-size: 13px; }
-#prompt-studio input, #prompt-studio textarea { border: 1px solid #484b42; border-radius: 4px; background: #191b18; padding: 8px 10px; }
+#prompt-studio input, #prompt-studio textarea { border: 1px solid var(--line); border-radius: 4px; background: var(--surface); padding: 8px 10px; }
 #prompt-studio textarea { display: block; width: 100%; line-height: 1.7; resize: vertical; font-size: 14px; }
 .prompt-source-head { margin-bottom: 6px; }
 .prompt-source-head button { margin-left: auto; }
@@ -16,31 +16,31 @@
 .prompt-options label { display: grid; gap: 6px; }
 .prompt-options input { width: 100%; min-width: 0; font-weight: 400; }
 .prompt-modes { gap: 0; margin-top: 6px; }
-#prompt-studio button:not(.primary) { padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; background: #242822; font-size: 13px; }
+#prompt-studio button:not(.primary) { padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font-size: 13px; }
 #prompt-studio .prompt-modes button { border-radius: 0; }
-#prompt-studio .prompt-modes button[aria-pressed='true'] { background: #37483d; color: #c2e4ce; border-color: #72987a; }
+#prompt-studio .prompt-modes button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 #prompt-studio button:disabled { cursor: default; opacity: .45; }
-#prompt-studio button:hover:not(:disabled):not(.primary) { border-color: #adb2a1; }
+#prompt-studio button:hover:not(:disabled):not(.primary) { border-color: var(--line); }
 .prompt-editors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 21px; padding-block: 8px 18px; }
 .prompt-editors header { justify-content: space-between; margin-bottom: 8px; }
-.prompt-editors header label { color: #f2dab1; }
-#prompt-after { border-left-color: #85a391; }
+.prompt-editors header label { color: var(--ink); }
+#prompt-studio #prompt-after { border-left: 3px solid var(--link); }
 .prompt-actions { margin-top: 8px; min-height: 35px; }
 .prompt-actions .primary { min-height: 35px; }
-.prompt-checks { border-block: 1px solid var(--border); padding: 10px 0; font-size: 13px; }
+.prompt-checks { border-block: 1px solid var(--line); padding: 10px 0; font-size: 13px; }
 .prompt-checks summary, .prompt-handoff summary { cursor: pointer; }
 #prompt-check-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 6px; margin: 11px 0; }
-#prompt-check-grid div { padding-left: 8px; border-left: 2px solid #b19166; min-width: 0; }
-#prompt-check-grid div[data-state='pass'] { border-color: #80a691; }
-#prompt-check-grid span { display:block; margin-top: 4px; font-size: 11px; color: #bdc4b9; }
-#prompt-changes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px 18px; list-style: none; padding: 0; margin: 0; color: #cbd0c5; font-size: 12px; line-height: 1.55; }
-#prompt-changes strong { margin-right: 7px; color: #e1c48f; }
+#prompt-check-grid div { padding-left: 8px; border-left: 2px solid var(--accent); min-width: 0; }
+#prompt-check-grid div[data-state='pass'] { border-color: var(--link); }
+#prompt-check-grid span { display:block; margin-top: 4px; font-size: 11px; color: var(--subtle); }
+#prompt-changes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px 18px; list-style: none; padding: 0; margin: 0; color: var(--subtle); font-size: 12px; line-height: 1.55; }
+#prompt-changes strong { margin-right: 7px; color: var(--ink); }
 .prompt-handoff { margin-top: 14px; align-items: baseline; gap: 10px 24px; font-size: 13px; }
 .prompt-handoff details > div { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 9px; }
-.prompt-handoff details > p, #prompt-message { margin-top: 7px; font-size: 12px; color: var(--muted); }
-.prompt-provider { border-bottom: 1px solid var(--border); padding-block: 10px; font-size: 13px; }
+.prompt-handoff details > p, #prompt-message { margin-top: 7px; font-size: 12px; color: var(--subtle); }
+.prompt-provider { border-bottom: 1px solid var(--line); padding-block: 10px; font-size: 13px; }
 .prompt-provider summary { cursor: pointer; }
-.prompt-provider > div { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-block: 8px; color: var(--muted); }
+.prompt-provider > div { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-block: 8px; color: var(--subtle); }
 .prompt-provider section { padding: 8px 0; }
 .prompt-provider textarea { margin: 6px 0; }
 .prompt-provider ul { margin: 8px 0; padding-left: 19px; }
