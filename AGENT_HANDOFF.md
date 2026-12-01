@@ -4,6 +4,8 @@
 
 本说明适用于 Codex、OpenClaw、Gemini/German 以及其他能够读取文件、运行命令或操作 GitHub 的 Agent。不同 Agent 的工具名称可以不同，但必须遵守本文的证据、版权、Git 和验收边界。
 
+当前多人任务分工、文件所有权和合并顺序见 [`AGENT_WORKSTREAMS.md`](AGENT_WORKSTREAMS.md)。执行 Agent 在开始修改前必须同时阅读该文件。
+
 ## 0. 接手模式
 
 ### 同一台 Windows 电脑
