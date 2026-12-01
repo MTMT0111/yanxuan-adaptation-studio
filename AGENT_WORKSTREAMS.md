@@ -16,7 +16,7 @@
 
 ## 2. 工作流 A：评分规范冻结
 
-负责人：Gemini/German  
+负责人：Gemini/German
 分支：`agent/refine-v02-rubric`
 
 ### 目标
@@ -61,7 +61,7 @@
 
 ## 3. 工作流 B：研究版结果展示组件
 
-负责人：OpenClaw  
+负责人：OpenClaw
 分支：`agent/evaluation-v02-view`
 
 ### 目标
