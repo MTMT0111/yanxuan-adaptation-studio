@@ -1,8 +1,8 @@
 {
   "version": "v0.2-research",
   "audience": "buyer",
-  "evidenceStatus": "complete",
-  "decision": "pilot",
+  "evidenceStatus": "partial",
+  "decision": null,
   "title": { "zh": "末场放映", "en": "The Last Screening" },
   "subtitle": {
     "zh": "演示用 fixture：结果由规范算好后传入，组件只负责展示。",
@@ -163,7 +163,7 @@
     }
   ],
   "limitations": [
-    { "zh": "「人物与关系」当前不可评：演示 fixture 未提供该维度的原文依据。", "en": "\"Character & relationships\" is not scorable: this fixture supplies no source evidence for it." },
+    { "zh": "「人物与关系」当前不可评：演示 fixture 未提供该维度的原文依据，因此证据状态为「局部可评」，不输出采购结论。", "en": "\"Character & relationships\" is not scorable: this fixture supplies no source evidence for it, so the evidence status is \"partial\" and no purchase conclusion is issued." },
     { "zh": "形态适配度为演示数值，按 5 分档取整展示，非实测成本。", "en": "Format fit values are illustrative, rounded to 5-point bands, not measured costs." },
     { "zh": "本页不显示百分位、爆款概率或成功率。", "en": "No percentile, hit-rate or success probability is shown." }
   ]

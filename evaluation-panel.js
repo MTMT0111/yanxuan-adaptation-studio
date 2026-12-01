@@ -83,6 +83,7 @@ function renderControls(view) {
     : (state.theme === 'dark' ? 'Light' : 'Dark'));
   themeButton.type = 'button';
   themeButton.id = 'theme-toggle';
+  themeButton.setAttribute('aria-pressed', String(state.theme === 'dark'));
   themeButton.addEventListener('click', () => {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     applyTheme();
@@ -193,11 +194,32 @@ function renderFeasibility(view) {
   return section;
 }
 
+function renderBlocked(view) {
+  const wrap = el('section', 'blocked-panel');
+  wrap.setAttribute('role', 'alert');
+  wrap.append(el('h1', 'blocked-title', state.lang === 'zh'
+    ? '演示数据校验失败'
+    : 'Demo data failed validation'));
+  wrap.append(el('p', 'blocked-lead', state.lang === 'zh'
+    ? '为避免展示不成立的结论，本页不渲染分数、结论与形态推荐。请先修正 fixture 后重试。'
+    : 'To avoid presenting an unsupported conclusion, scores, decision and format ranking are withheld. Fix the fixture and reload.'));
+  const list = el('ul', 'blocked-list');
+  for (const problem of view.problems) list.append(el('li', null, problem));
+  wrap.append(list);
+  return wrap;
+}
+
 function render() {
   if (!state.fixture) return;
   const view = buildView(state.fixture, { audience: state.audience, lang: state.lang });
 
   root.replaceChildren();
+
+  if (view.blocked) {
+    applyTheme();
+    root.append(renderBlocked(view));
+    return;
+  }
 
   const header = el('header', 'panel-header');
   const badges = el('div', 'badge-row');
@@ -213,12 +235,21 @@ function render() {
   root.append(header);
 
   const decision = el('section', 'decision');
-  decision.dataset.decision = view.decision;
-  decision.append(el('span', 'decision-label', state.lang === 'zh' ? '结论' : 'Decision'));
-  decision.append(el('strong', 'decision-value', view.decisionLabel[state.lang]));
-  decision.append(el('p', 'decision-note', state.lang === 'zh'
-    ? '切换采购端／作者端只改变措辞，底层状态不变。'
-    : 'Switching buyer/author changes wording only; the underlying state is unchanged.'));
+  if (view.showDecision) {
+    decision.dataset.decision = view.decision;
+    decision.append(el('span', 'decision-label', state.lang === 'zh' ? '结论' : 'Decision'));
+    decision.append(el('strong', 'decision-value', view.decisionLabel[state.lang]));
+    decision.append(el('p', 'decision-note', state.lang === 'zh'
+      ? '切换采购端／作者端只改变措辞，底层状态不变。'
+      : 'Switching buyer/author changes wording only; the underlying state is unchanged.'));
+  } else {
+    decision.dataset.decision = 'withheld';
+    decision.append(el('span', 'decision-label', state.lang === 'zh' ? '暂不形成结论' : 'No conclusion'));
+    decision.append(el('strong', 'decision-value', view.withheldNote));
+    decision.append(el('p', 'decision-note', state.lang === 'zh'
+      ? '证据状态为「局部可评」或材料不足时，不做采购判断。'
+      : 'When evidence is partial or insufficient, no purchase judgement is made.'));
+  }
   root.append(decision);
 
   const line = statusLine(view);
