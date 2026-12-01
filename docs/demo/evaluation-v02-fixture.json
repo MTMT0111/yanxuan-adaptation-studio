@@ -1,0 +1,170 @@
+{
+  "version": "v0.2-research",
+  "audience": "buyer",
+  "evidenceStatus": "complete",
+  "decision": "pilot",
+  "title": { "zh": "末场放映", "en": "The Last Screening" },
+  "subtitle": {
+    "zh": "演示用 fixture：结果由规范算好后传入，组件只负责展示。",
+    "en": "Demo fixture: results are computed upstream; this component only displays them."
+  },
+  "dimensions": [
+    {
+      "id": "hook",
+      "label": { "zh": "钩子", "en": "Hook" },
+      "score": 4,
+      "evidence": [
+        {
+          "chapter": { "zh": "第一章", "en": "Ch. 1" },
+          "paragraph": { "zh": "第 3 段", "en": "para. 3" },
+          "quote": {
+            "zh": "铁盒里是 27 张票根，机器只记了 26 张。",
+            "en": "The tin held 27 stubs; the machine had logged 26."
+          },
+          "reason": {
+            "zh": "开篇即给出可核对的数字差额，异常落在主角手上，而不是旁人转述。",
+            "en": "The opening hands the anomaly to the protagonist as a countable discrepancy, not hearsay."
+          }
+        }
+      ]
+    },
+    {
+      "id": "conflict",
+      "label": { "zh": "冲突推进", "en": "Conflict escalation" },
+      "score": 4,
+      "evidence": [
+        {
+          "chapter": { "zh": "第一章", "en": "Ch. 1" },
+          "paragraph": { "zh": "第 5 段", "en": "para. 5" },
+          "quote": {
+            "zh": "经理把清场记录推过来，笔停在两人之间。",
+            "en": "The manager slid the clearance sheet across; the pen rested between them."
+          },
+          "reason": {
+            "zh": "对抗有实体动作，签字与否构成一次可见的选择，不是情绪对峙。",
+            "en": "The confrontation is physical: signing or not is a visible choice rather than a mood."
+          }
+        },
+        {
+          "chapter": { "zh": "第一章", "en": "Ch. 1" },
+          "paragraph": { "zh": "第 9 段", "en": "para. 9" },
+          "quote": {
+            "zh": "他说，签了字，今晚的事就和你没关系。",
+            "en": "He said: sign it, and tonight has nothing to do with you."
+          },
+          "reason": {
+            "zh": "反制带着代价——签字等于替一件自己知道有疑点的事作证。",
+            "en": "The counter-move carries a cost: signing means vouching for something she doubts."
+          }
+        }
+      ]
+    },
+    {
+      "id": "emotion",
+      "label": { "zh": "情绪兑现", "en": "Emotional payoff" },
+      "score": 3,
+      "evidence": [
+        {
+          "chapter": { "zh": "第一章", "en": "Ch. 1" },
+          "paragraph": { "zh": "第 12 段", "en": "para. 12" },
+          "quote": {
+            "zh": "她把笔放回桌上，没有推回去。",
+            "en": "She set the pen back on the desk and did not push it away."
+          },
+          "reason": {
+            "zh": "拒绝被写成动作而非宣言，但首个明确兑现点偏后，故记 3 分。",
+            "en": "Refusal is staged as an action, but the first clear payoff arrives late, hence 3."
+          }
+        }
+      ]
+    },
+    {
+      "id": "relation",
+      "label": { "zh": "人物与关系", "en": "Character & relationships" },
+      "score": null,
+      "evidence": []
+    },
+    {
+      "id": "visual",
+      "label": { "zh": "影像外化能力", "en": "Screen realisation" },
+      "score": 5,
+      "evidence": [
+        {
+          "chapter": { "zh": "第一章", "en": "Ch. 1" },
+          "paragraph": { "zh": "第 3 段", "en": "para. 3" },
+          "quote": {
+            "zh": "她把票根一张张摊开，机器的小票压在最上面。",
+            "en": "She laid the stubs out one by one, the machine receipt on top."
+          },
+          "reason": {
+            "zh": "数字差额可以被拍成画面对照，无需台词解释。",
+            "en": "The discrepancy can be shot as a visual comparison with no dialogue."
+          }
+        },
+        {
+          "chapter": { "zh": "第一章", "en": "Ch. 1" },
+          "paragraph": { "zh": "第 5 段", "en": "para. 5" },
+          "quote": {
+            "zh": "笔停在两人之间。",
+            "en": "The pen rested between them."
+          },
+          "reason": {
+            "zh": "关键转折由一件道具承载，机位与距离即可说明权力关系。",
+            "en": "A prop carries the turning point; blocking and distance convey the power relation."
+          }
+        }
+      ]
+    }
+  ],
+  "feasibility": {
+    "scenePressure": 25,
+    "castPressure": 20,
+    "actionVfxPressure": 15,
+    "periodCostumePressure": 10
+  },
+  "formats": [
+    {
+      "id": "live-vertical",
+      "label": { "zh": "真人竖屏短剧", "en": "Live-action vertical" },
+      "roundedScore": 82,
+      "grade": "A",
+      "reasons": [
+        { "zh": "一个影院场地、两名角色即可预演核心冲突。", "en": "One cinema space and two roles cover the core conflict." },
+        { "zh": "关键信息由道具承载，不依赖特效。", "en": "Key information rides on props, not VFX." }
+      ],
+      "risks": [
+        { "zh": "票根与机器小票需要真实可读，道具制作影响可信度。", "en": "Stubs and receipt must read on camera; prop quality drives credibility." }
+      ]
+    },
+    {
+      "id": "anime-2d",
+      "label": { "zh": "2D AI 漫剧", "en": "2D AI motion comic" },
+      "roundedScore": 71,
+      "grade": "B",
+      "reasons": [
+        { "zh": "柜台前的静态对峙适合分格呈现。", "en": "The static standoff suits panel staging." },
+        { "zh": "单场景、少角色，人物一致性压力较低。", "en": "One location and few roles keep character consistency manageable." }
+      ],
+      "risks": [
+        { "zh": "数字差额依赖画面细节，AI 生成的文字与票根易失真。", "en": "The numeric gap needs readable detail; generated text and stubs distort easily." }
+      ]
+    },
+    {
+      "id": "anim-3d",
+      "label": { "zh": "3D 动画", "en": "3D animation" },
+      "roundedScore": 46,
+      "grade": "C",
+      "reasons": [
+        { "zh": "题材不依赖三维空间与动作。", "en": "The story does not need 3D space or action." }
+      ],
+      "risks": [
+        { "zh": "场景与资产搭建成本高于本片所需。", "en": "Set and asset build costs exceed what the scene needs." }
+      ]
+    }
+  ],
+  "limitations": [
+    { "zh": "「人物与关系」当前不可评：演示 fixture 未提供该维度的原文依据。", "en": "\"Character & relationships\" is not scorable: this fixture supplies no source evidence for it." },
+    { "zh": "形态适配度为演示数值，按 5 分档取整展示，非实测成本。", "en": "Format fit values are illustrative, rounded to 5-point bands, not measured costs." },
+    { "zh": "本页不显示百分位、爆款概率或成功率。", "en": "No percentile, hit-rate or success probability is shown." }
+  ]
+}
