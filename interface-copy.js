@@ -94,6 +94,7 @@ export const interfaceCopy = {
   '规则线索指数（非 v0.2 评估）': 'Rule-based clue index (not a v0.2 evaluation)',
   '旧规则线索指数': 'Legacy rule-based clue index',
   '证据式改编评估': 'Evidence-based adaptation review',
+  '研究版 v0.2': 'Research build v0.2',
   '结构线索较强': 'Strong structural signals',
   '可复核结构线索': 'Structural signals to review',
   '结构线索较弱': 'Few structural signals',

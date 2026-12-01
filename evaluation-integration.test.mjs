@@ -24,7 +24,7 @@ test('evaluation styles are scoped and do not reset the host workbench', async (
 });
 
 test('diagnosis integrates insufficient v0.2 evidence without deriving legacy scores', async () => {
-  const [html, js] = await Promise.all([read('./diagnosis.html'), read('./diagnosis.js')]);
+  const [html, js, copy] = await Promise.all([read('./diagnosis.html'), read('./diagnosis.js'), read('./interface-copy.js')]);
   assert.match(html, /id="evaluation-v02-root"/);
   assert.match(html, /规则线索指数（非 v0\.2 评估）/);
   assert.match(js, /evidenceStatus: 'insufficient'/);
@@ -33,6 +33,7 @@ test('diagnosis integrates insufficient v0.2 evidence without deriving legacy sc
   assert.doesNotMatch(js, /score:\s*(?:currentReport|report)\.score/);
   assert.match(js, /controls: false/);
   assert.match(await read('./evaluation-panel.js'), /view\.feasibility\.some\(item => item\.value != null\)/);
+  assert.match(copy, /'研究版 v0\.2': 'Research build v0\.2'/);
 });
 
 test('pages build publishes demo bootstrap and reusable panel', async () => {
