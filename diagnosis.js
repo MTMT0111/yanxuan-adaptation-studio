@@ -1,3 +1,4 @@
+import { createChapterReviewPanel } from './chapter-review-panel.js';
 import { initTaskTemplates } from './task-templates.js';
 import { createDirectionPanel } from './direction-panel.js';
 import { t } from './language.js';
@@ -240,6 +241,7 @@ function invalidateReport() {
   reportResearch.hidden = true;
   reviewExport.hidden = true;
   chapterNotes.clear();
+  chapterDeepReview?.refresh();
   updateDirectionSelection();
   syncReviewProtection();
   reviewTools.hidden = true;
@@ -321,7 +323,7 @@ function showSavedDirection(nodeId, chapterId) {
 
 function saveDirection(chapterId, direction) {
   const note = { ...chapterNotes.get(chapterId), direction };
-  if (direction || note.assessment || note.verdict || note.text?.trim() || note.annotations?.length) chapterNotes.set(chapterId, note);
+  if (direction || note.assessment || note.verdict || note.text?.trim() || note.annotations?.length || note.modelReview) chapterNotes.set(chapterId, note);
   else chapterNotes.delete(chapterId);
   syncReviewProtection();
   showSavedDirection('direction-overview-saved', null);
@@ -389,6 +391,7 @@ function renderChapterDirectory() {
 }
 
 
+let chapterDeepReview;
 const findingStatusLabels = {accepted:'接受', revised:'修改', rejected:'驳回'};
 function addFindingReview(row, entry, span, chapter, key) {
   const title = entry.label || entry.title || '';
@@ -397,7 +400,7 @@ function addFindingReview(row, entry, span, chapter, key) {
   const excerpt = element('blockquote', story.value.slice(span.start, Math.min(span.end, span.start + 240)) + (span.end - span.start > 240 ? '…' : ''));
   excerpt.className = 'finding-source'; excerpt.setAttribute('translate', 'no');
   row.append(excerpt);
-  const meta = element('small', t('规则初筛 · 原文字符 ', 'Rule-based finding · source characters ') + `${span.start + 1}–${span.end}`);
+  const meta = element('small', (entry.modelSource ? t('模型建议 · 原文字符 ', 'Model suggestion · source characters ') : t('规则初筛 · 原文字符 ', 'Rule-based finding · source characters ')) + `${span.start + 1}–${span.end}`);
   row.append(meta);
   const details = element('details',''); details.className='finding-review'; details.open=Boolean(saved);
   const summary = element('summary', '');
@@ -413,7 +416,7 @@ function addFindingReview(row, entry, span, chapter, key) {
     const annotations=(note.annotations || []).filter(a=>a.key!==key);
     if(status.value || comment.value.trim()) annotations.push({key,start:span.start,end:span.end,title,judgment,status:status.value,comment:comment.value});
     note.annotations=annotations;
-    if(annotations.length || note.direction || note.verdict || note.text?.trim())chapterNotes.set(chapter.id,note);else chapterNotes.delete(chapter.id);
+    if(annotations.length || note.direction || note.verdict || note.text?.trim() || note.modelReview)chapterNotes.set(chapter.id,note);else chapterNotes.delete(chapter.id);
     syncReviewProtection(); caption(); feedback.textContent=t('已记入当前审阅；保存项目或导出续审文件后可恢复。','Recorded in this review. Save the project or export a review file to retain it.');
   };
   status.addEventListener('change',save);comment.addEventListener('input',save);caption();
@@ -495,6 +498,7 @@ function selectChapter(index, scrollSource = false) {
   chapterVerdict.value = note?.verdict || '';
   chapterNote.value = note?.text || '';
   showSavedDirection('direction-chapter-saved', chapter.id);
+  chapterDeepReview?.refresh();
   if (scrollSource && sourceSpan(chapter)) scrollSourceTo(chapter.start, 14);
 }
 
@@ -505,7 +509,7 @@ function updateChapterNote() {
   const text = chapterNote.value;
   const previous = chapterNotes.get(chapter.id) || {};
   const direction = previous.direction;
-  if (direction || verdict || text.trim() || previous.annotations?.length) chapterNotes.set(chapter.id, { ...previous, verdict, text, direction });
+  if (direction || verdict || text.trim() || previous.annotations?.length || previous.modelReview) chapterNotes.set(chapter.id, { ...previous, verdict, text, direction });
   else chapterNotes.delete(chapter.id);
   syncReviewProtection();
   const marker = chapterDirectory.querySelector(`[data-chapter='${chapterIndex}'] .chapter-verdict-marker`);
@@ -583,6 +587,14 @@ function exportReview() {
       }
     } else lines.push('本章暂无具体建议。');
     lines.push('', '### 编辑批注', '', markdownText(note?.text) || '未填写。', '');
+    if (note?.modelReview) {
+      lines.push('### 模型深度审阅（待人工核实）', '', markdownText(note.modelReview.provider), '');
+      for (const item of note.modelReview.findings) lines.push(
+        `- 原文 ${item.start + 1}–${item.end}：${markdownText(item.quote)}`,
+        `- 判断：${markdownText(item.reason)}`,
+        `- 改编建议：${markdownText(item.suggestion)}`,
+        `- 待核实：${markdownText(item.uncertainty)}`, '');
+    }
     if (note?.annotations?.length) {
       lines.push('### 逐条分析复核（人工）', '');
       for (const item of note.annotations) lines.push(
@@ -1147,4 +1159,19 @@ initTaskTemplates({
   ready: () => Boolean(currentReport),
   review: () => { switchReviewView(true); chapterTitle.focus(); },
   analyze: () => requestDiagnosis(true),
+});
+
+chapterDeepReview = createChapterReviewPanel({
+  context: () => { const chapter=currentReport?.chapters[chapterIndex]; return {text:story.value,chapter,review:chapter && chapterNotes.get(chapter.id)?.modelReview}; },
+  save(review) { const chapter=currentReport?.chapters[chapterIndex];if(!chapter)return;chapterNotes.set(chapter.id,{...chapterNotes.get(chapter.id),modelReview:review});syncReviewProtection();selectChapter(chapterIndex); },
+  renderFindings(list,review) {
+    const labels={strength:t('值得保留','Strength'),risk:t('需要处理','Risk'),adaptation:t('建议试改','Adaptation proposal')};
+    review.findings.forEach((finding,index)=>{
+      const row=element('li','');row.append(element('strong',labels[finding.kind]),element('p',finding.reason));
+      row.append(element('p',t('改编建议：','Suggestion: ')+finding.suggestion),element('p',t('待核实：','To verify: ')+finding.uncertainty));
+      row.append(sourceButton('定位原文',finding));
+      addFindingReview(row,{title:{strength:'值得保留',risk:'需要处理',adaptation:'建议试改'}[finding.kind],detail:finding.reason+'\n'+finding.suggestion+'\n'+finding.uncertainty,modelSource:true},finding,currentReport.chapters[chapterIndex],`model:${review.selectionKey.slice(0,16)}:${index}`);
+      list.append(row);
+    });
+  },
 });

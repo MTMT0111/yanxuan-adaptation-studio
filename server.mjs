@@ -1,3 +1,5 @@
+import { prepareChapterReview, validateChapterReview, chapterReviewInstruction } from './chapter-review.mjs';
+import { requestSceneJSON } from './ark-review.mjs';
 import { readFile } from 'node:fs/promises';
 import { generateScene, prepareScene, sceneMarkdown, validateScene } from './scene-development.mjs';
 import { createServer } from 'node:http';
@@ -8,6 +10,8 @@ import { queryQuota } from './quota.mjs';
 import { reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus } from './ark-review.mjs';
 
 const staticFiles = new Map([
+  ['/chapter-review.mjs', ['chapter-review.mjs', 'text/javascript; charset=utf-8']],
+  ['/chapter-review-panel.js', ['chapter-review-panel.js', 'text/javascript; charset=utf-8']],
   ['/task-templates.js', ['task-templates.js', 'text/javascript; charset=utf-8']],
   ['/', ['diagnosis.html', 'text/html; charset=utf-8']],
   ['/diagnosis.css', ['diagnosis.css', 'text/css; charset=utf-8']],
@@ -155,6 +159,22 @@ const server = createServer(async (request, response) => {
     if (request.method === 'POST' && pathname === '/api/story/analyze') {
       const text = await readStory(request);
       sendJson(response, 200, analyzeManuscript(text));
+      return;
+    }
+    if (request.method === 'POST' && pathname === '/api/chapter/review') {
+      const body = await readJson(request, 150_000, '章节内容过长。');
+      if (!body || !Object.hasOwn(reviewSettings, body.provider)) throw new AgentError(400,'REVIEW_INPUT_INVALID','请选择模型服务。');
+      let card;
+      try { card = await prepareChapterReview(body.text,{start:0,end:body.text?.length},body.mode); }
+      catch(error) { throw new AgentError(400,'REVIEW_INPUT_INVALID',error.message); }
+      const settings=reviewSettings[body.provider];
+      const status=reviewProviderStatus(body.provider,settings);
+      if(!status.configured) throw new AgentError(503,'MODEL_NOT_CONFIGURED',status.hint);
+      try {
+        const raw=await requestSceneJSON(body.provider,settings,chapterReviewInstruction,{selectionKey:card.selectionKey,mode:card.mode,evidence:card.evidence.map(({id,text})=>({id,text}))});
+        const review=validateChapterReview(card,raw,body.provider+' · '+settings.model);
+        sendJson(response,200,{raw,provider:review.provider});
+      } catch { throw new AgentError(502,'CHAPTER_REVIEW_FAILED','模型请求或原文引用核验失败；已有审阅记录保持不变。'); }
       return;
     }
     if (request.method === 'GET' && pathname === '/api/scene/example') {

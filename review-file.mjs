@@ -1,3 +1,4 @@
+import { validateSavedChapterReview } from './chapter-review.mjs';
 import { listDirections, suggestDirections } from './style-directions.mjs';
 
 export const MAX_REVIEW_FILE_BYTES = 8 * 1024 * 1024;
@@ -27,9 +28,9 @@ function scopes(text, chapters) {
   return result;
 }
 
-function checkNote(id, verdict, text, direction, assessment, annotations = []) {
+function checkNote(id, verdict, text, direction, assessment, annotations = [], modelReview = null) {
   if (!verdicts.has(verdict) || typeof text !== 'string' || text.length > 500
-    || (id === null && (verdict || text)) || (!verdict && !text.trim() && !direction && !assessment && !annotations.length)) {
+    || (id === null && (verdict || text)) || (!verdict && !text.trim() && !direction && !assessment && !annotations.length && !modelReview)) {
     throw new Error('续审文件中的人工结论或批注无效。');
   }
 }
@@ -94,13 +95,16 @@ export async function makeReviewFile(text, chapters, notes) {
     }
     const assessment = note.assessment === undefined ? undefined : checkAssessment(note.assessment, chapterId, byId);
     const annotations = checkAnnotations(note.annotations ?? [], chapterId, scope);
-    checkNote(chapterId, verdict, comment, direction, assessment, annotations);
+    const modelReview = note.modelReview ? await validateSavedChapterReview(note.modelReview, text, scope) : null;
+    if (modelReview && chapterId === null) throw new Error('模型审阅必须属于一个章节。');
+    checkNote(chapterId, verdict, comment, direction, assessment, annotations, modelReview);
     const entry = { chapterId, start: scope.start, end: scope.end, verdict, text: comment, direction };
     if (assessment) {
       entry.assessment = assessment;
       version = Math.max(version, 2);
     }
-    if (annotations.length) { entry.annotations = annotations; version = 3; }
+    if (annotations.length) { entry.annotations = annotations; version = Math.max(version, 3); }
+    if (modelReview) { entry.modelReview = modelReview; version = 4; }
     entries.push(entry);
   }
   return { format, version, length: text.length, fingerprint: await fingerprint(text), entries };
@@ -116,7 +120,7 @@ export async function readReviewFile(raw, text, chapters) {
   } catch {
     throw new Error('无法解析续审文件，请检查文件是否完整。');
   }
-  if (!file || file.format !== format || ![1, 2, 3].includes(file.version)) throw new Error('不支持此续审文件格式或版本。');
+  if (!file || file.format !== format || ![1, 2, 3, 4].includes(file.version)) throw new Error('不支持此续审文件格式或版本。');
   if (!fields(file, ['format', 'version', 'length', 'fingerprint', 'entries'])
     || !Number.isSafeInteger(file.length) || typeof file.fingerprint !== 'string' || !/^[a-f0-9]{64}$/u.test(file.fingerprint)
     || !Array.isArray(file.entries) || !file.entries.length) {
@@ -132,6 +136,7 @@ export async function readReviewFile(raw, text, chapters) {
     const keys = ['chapterId', 'start', 'end', 'verdict', 'text', 'direction'];
     if (file.version >= 2 && entry && Object.hasOwn(entry, 'assessment')) keys.push('assessment');
     if (file.version >= 3 && entry && Object.hasOwn(entry, 'annotations')) keys.push('annotations');
+    if (file.version >= 4 && entry && Object.hasOwn(entry, 'modelReview')) keys.push('modelReview');
     if (!fields(entry, keys)) {
       throw new Error('续审文件中的记录格式无效。');
     }
@@ -142,8 +147,11 @@ export async function readReviewFile(raw, text, chapters) {
     }
     const assessment = Object.hasOwn(entry, 'assessment') ? checkAssessment(entry.assessment, chapterId, byId) : undefined;
     const annotations = checkAnnotations(entry.annotations ?? [], chapterId, scope);
-    checkNote(chapterId, verdict, comment, direction, assessment, annotations);
+    const modelReview = entry.modelReview ? await validateSavedChapterReview(entry.modelReview, text, scope) : null;
+    if (modelReview && chapterId === null) throw new Error('模型审阅必须属于一个章节。');
+    checkNote(chapterId, verdict, comment, direction, assessment, annotations, modelReview);
     const note = { verdict, text: comment };
+    if (modelReview) note.modelReview = modelReview;
     if (annotations.length) note.annotations = annotations;
     if (assessment) note.assessment = assessment;
     if (direction !== null) {

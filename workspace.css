@@ -140,3 +140,10 @@
 .finding-review select,.finding-review textarea {display:block;width:100%;max-width:100%;margin-top:12px;padding:10px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;font:inherit}
 .finding-review textarea {resize:vertical;line-height:1.7}
 .chapter-findings>li>small {font-size:.875rem;color:var(--muted)}
+.deep-review {margin:20px 0;padding:18px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.deep-review summary {font-size:1rem;font-weight:600;cursor:pointer}
+.deep-review p {font-size:.9375rem;line-height:1.8;margin:12px 0}
+.deep-review small {display:block;font-size:.875rem;line-height:1.7}
+.deep-review-actions {display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:16px 0}
+.deep-review-actions select {display:block;max-width:100%;padding:8px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;font:inherit}
+.deep-review-actions label {font-size:.875rem}
