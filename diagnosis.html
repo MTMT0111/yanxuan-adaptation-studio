@@ -31,7 +31,7 @@
           <a class="nav-link is-current" href="#workbench">稿件审阅</a>
           <a class="nav-link" href="#projects">项目库</a>
           <a class="nav-link" href="#cooperation">采购提案</a>
-          <a class="nav-link" href="#example-template">实例模板</a>
+          <a class="nav-link" href="#example-template">模板与实例</a>
           <a class="nav-link" href="#resources">资料与工具</a>
         </nav>
         <div class="desk-preferences">
@@ -141,13 +141,14 @@
       </section>
 
       <section class="report" id="report" aria-labelledby="report-title">
+        <aside id="task-guide" class="task-guide" hidden aria-label="任务引导"></aside>
         <div class="report-header">
           <h2 id="report-title" tabindex="-1">改编初评</h2>
           <div class="report-actions">
             <span class="report-state" id="report-state" role="status">等待分析</span>
           </div>
         </div>
-        <div class="empty panel" id="report-empty">导入稿件或粘贴正文，开始分析。</div>
+        <div class="empty panel" id="report-empty">导入稿件或粘贴正文，开始分析。<p><a href="#example-template">第一次使用？选择一个任务模板</a></p></div>
         <details id="review-files" class="review-files" hidden>
           <summary>审阅工具与隔天续审</summary>
           <div class="resume-actions">
@@ -357,8 +358,8 @@
       <section id="example-template" data-pane="example-template" class="shell desk-section example-template" aria-labelledby="example-template-title" hidden>
         <header class="template-heading">
           <div>
-            <h1 id="example-template-title">《末场放映》改编实例</h1>
-            <p class="field-status">原创案例 · 第一章「多出来的票根」</p>
+            <h1 id="example-template-title">模板与实例</h1>
+            <p class="field-status">从你的任务开始，带走一份可讨论的改编方案。</p>
           </div>
           <div class="template-actions">
             <button type="button" class="primary" id="template-open-sample" disabled>载入样稿并分析 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowRight"></use></svg></button>
@@ -366,6 +367,8 @@
             <p class="field-status" id="template-sample-status" role="status"></p>
           </div>
         </header>
+        <div id="task-templates"></div>
+        <details class="template-original"><summary>完整入门实例 · 《末场放映》</summary>
         <div class="template-layout">
           <div class="template-review">
             <section aria-labelledby="template-source-title">
@@ -398,6 +401,7 @@
             <p class="field-status">原创演练 · 成本待询价 · 展示范围待确认</p>
           </figure>
         </div>
+        </details>
       </section>
       <section id="resources" data-pane="resources" class="shell resource-desk" aria-labelledby="resources-title" hidden>
         <header class="resource-title"><h1 id="resources-title">资料与工具</h1></header>

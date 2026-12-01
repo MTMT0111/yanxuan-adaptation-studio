@@ -10,7 +10,7 @@ const output = resolve(values.output ?? resolve(root, 'dist/pages'));
 
 // The artifact is public. Only reviewed static assets and browser modules belong here.
 const browserFiles = [
-  'adaptation-spec.js', 'agent-panel.js', 'analysis.mjs', 'appearance.css', 'appearance.js',
+  'task-templates.js', 'adaptation-spec.js', 'agent-panel.js', 'analysis.mjs', 'appearance.css', 'appearance.js',
   'audience-library.css', 'audience-library.js', 'audience-library.json', 'case-library.css',
   'case-library.js', 'cases.json', 'cooperation.js', 'cover.webp', 'development.css',
   'development.js', 'diagnosis.css', 'diagnosis.js', 'direction-panel.css', 'direction-panel.js',

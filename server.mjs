@@ -8,6 +8,7 @@ import { queryQuota } from './quota.mjs';
 import { reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus } from './ark-review.mjs';
 
 const staticFiles = new Map([
+  ['/task-templates.js', ['task-templates.js', 'text/javascript; charset=utf-8']],
   ['/', ['diagnosis.html', 'text/html; charset=utf-8']],
   ['/diagnosis.css', ['diagnosis.css', 'text/css; charset=utf-8']],
   ['/workspace.css', ['workspace.css', 'text/css; charset=utf-8']],

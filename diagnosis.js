@@ -1,3 +1,4 @@
+import { initTaskTemplates } from './task-templates.js';
 import { createDirectionPanel } from './direction-panel.js';
 import { t } from './language.js';
 import { siteFetch } from './site-runtime.js';
@@ -1097,3 +1098,10 @@ document.addEventListener('desk:language', () => {
 });
 loadSamples();
 updateIntake();
+
+initTaskTemplates({
+  example: () => { templateSample.click(); return location.hash === '#workbench'; },
+  ready: () => Boolean(currentReport),
+  review: () => { switchReviewView(true); chapterTitle.focus(); },
+  analyze: () => requestDiagnosis(true),
+});

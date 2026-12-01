@@ -106,3 +106,31 @@
   #scene-picks span { grid-column: 2; grid-row: 1 / 3; align-self: center; }
 }
 @media print { .back-resources { display: none; } }
+
+/* Task templates retain the existing cinematic imagery and monochrome controls. */
+.template-library-intro {font-size:1rem;line-height:1.7;margin:1rem 0 1.5rem;max-width:65ch;color:var(--muted)}
+.task-template-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-bottom:28px}
+.task-template-card {border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);min-width:0}
+.task-template-card>img {width:100%;height:170px;object-fit:cover;display:block}
+.task-template-body {padding:22px}
+.task-template-body h2 {font-size:1.3rem;margin:10px 0}
+.task-template-body p {font-size:1rem;line-height:1.7;margin-bottom:16px}
+.task-template-body small,.task-example-detail small {font-size:.875rem;color:var(--muted)}
+.task-template-body .template-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.task-template-body button {text-align:left;min-height:42px;font-size:.875rem}
+.task-example-detail {border:1px solid var(--line);background:var(--surface);padding:clamp(20px,4vw,44px);border-radius:10px;margin-bottom:32px;scroll-margin-top:80px}
+.task-example-detail h2 {font-size:1.7rem;margin:12px 0 28px}
+.task-example-detail section {max-width:78ch;margin:22px 0}
+.task-example-detail h3 {font-size:1rem;margin-bottom:8px}
+.task-example-detail p {font-size:1rem;line-height:1.9}
+.task-example-detail .template-actions {display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.template-original {border-top:1px solid var(--line);padding-top:20px}
+.template-original>summary {font-size:1rem;cursor:pointer;margin-bottom:24px}
+.task-guide {border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:20px;margin-bottom:24px}
+.task-guide-head {display:flex;justify-content:space-between;align-items:center;gap:12px}
+.task-guide p {font-size:1rem;line-height:1.7;margin:12px 0}
+.task-guide .template-actions {display:flex;gap:10px;flex-wrap:wrap}
+.task-guide small {display:block;font-size:.875rem;line-height:1.6;margin-top:12px;color:var(--muted)}
+@media(max-width:900px){.task-template-grid{grid-template-columns:1fr}.task-template-card{display:grid;grid-template-columns:30% minmax(0,1fr)}.task-template-card>img{height:100%;min-height:200px}.task-template-body{padding:18px}}
+@media(max-width:480px){.task-template-card{display:block}.task-template-card>img{height:140px;min-height:0}.task-guide-head{align-items:flex-start}.task-guide .template-actions{flex-direction:column}}
+@media print{.task-guide{display:none}}
