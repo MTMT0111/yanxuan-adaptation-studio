@@ -11,6 +11,8 @@ test('evaluation panel is reusable and demo owns automatic fixture loading', asy
   assert.doesNotMatch(panel, /fetch\(/);
   assert.match(demo, /fetch\(['"]\.\/docs\/demo\/evaluation-v02-fixture\.json/);
   assert.match(demo, /mountEvaluationPanel/);
+  assert.match(demo, /params\.get\('theme'\)/);
+  assert.match(demo, /panel\?\.update\(undefined, \{ lang \}\)/);
 });
 
 test('evaluation styles are scoped and do not reset the host workbench', async () => {
