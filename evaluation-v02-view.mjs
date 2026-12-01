@@ -211,6 +211,9 @@ export function validateFixture(fixture) {
     if (naCount > 0) problems.push('「完整可评」要求五个维度全部有效');
     if (missingEvidence > 0) problems.push('「完整可评」要求每个维度都有完整证据');
     if (invalidScore > 0) problems.push('「完整可评」要求五个维度分数均在 1–5');
+    if (fixture.decision == null) {
+      problems.push('「完整可评」时必须给出 pilot / revise / hold 结论');
+    }
   }
 
   for (const format of fixture.formats ?? []) {

@@ -112,6 +112,31 @@ test('evidenceStatus=complete + 五维完整 + decision=pilot → 合法并展�
   assert.equal(view.decisionLabel.en, 'Recommend a pilot adaptation');
 });
 
+test('complete + decision=null → 校验失败并阻断', () => {
+  const bad = completeFixture({ decision: null });
+  const problems = validateFixture(bad);
+  assert.ok(problems.some(text => text.includes('必须给出')));
+
+  const view = buildView(bad);
+  assert.equal(view.blocked, true);
+  assert.equal(view.showDecision, false);
+});
+
+test('partial + decision=null → 合法', () => {
+  const view = buildView(partialFixture());
+  assert.deepEqual(view.problems, []);
+  assert.equal(view.blocked, false);
+  assert.equal(view.showDecision, false);
+});
+
+test('insufficient + decision=null → 合法', () => {
+  const view = buildView(partialFixture({ evidenceStatus: 'insufficient' }));
+  assert.deepEqual(view.problems, []);
+  assert.equal(view.blocked, false);
+  assert.equal(view.showDecision, false);
+  assert.equal(view.evidenceBadge.zh, '信息不足');
+});
+
 // ---------- 二、输入契约 ----------
 
 test('五维缺项、重复、未知 id → 校验失败', () => {
