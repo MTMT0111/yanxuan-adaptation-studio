@@ -28,7 +28,7 @@ const browserFiles = [
   'skills/worked-example.md', 'study-media/look-credits.json', 'vendor/Geist-1.8.0.woff2',
   'vendor/Geist-OFL.txt', 'vendor/LICENSE-fflate.txt', 'vendor/LICENSE-lucide.txt',
   'vendor/fflate-0.8.3.js', 'vendor/review-tools.svg',
-  'evaluation-v02-view.mjs', 'evaluation-panel.js', 'evaluation-panel.css',
+  'evaluation-v02-view.mjs', 'evaluation-panel.js', 'evaluation-panel.css', 'evaluation-demo.js',
   'docs/demo/evaluation-v02-fixture.json',
 ];
 const pages = [['diagnosis.html', 'index.html'], ['index.html', 'agent.html'], ['evaluation-demo.html', 'evaluation-demo.html']];

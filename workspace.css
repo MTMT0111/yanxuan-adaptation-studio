@@ -40,6 +40,9 @@
 .assessment-excerpt { margin-bottom: 6px; padding-left: 9px; border-left: 2px solid var(--line); color: var(--subtle); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
 .assessment-next { margin-top: 9px; color: var(--subtle); font-size: 13px; line-height: 1.6; }
 .assessment-next .primary { margin-top: 8px; }
+.evaluation-integration { margin-bottom: 14px; padding: 12px 0 15px; border-bottom: 1px solid var(--line); }
+.evaluation-integration > .assessment-head { margin-bottom: 9px; }
+.evaluation-integration > .assessment-head span { color: var(--subtle); font-size: 12px; }
 .scene-picker { margin-top: 20px; }
 .scene-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; }
 .scene-picker h3 { font-size: 16px; }
