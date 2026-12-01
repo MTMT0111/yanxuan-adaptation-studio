@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="/workspace.css">
     <link rel="stylesheet" href="/development.css">
     <link rel="stylesheet" href="/reference-shelf.css">
+    <link rel="stylesheet" href="/evaluation-panel.css">
     <link rel="stylesheet" href="/appearance.css">
     <script type="module" src="/service-desk.js"></script>
     <script type="module" src="/language.js"></script>
@@ -224,11 +225,18 @@
               <button id="assessment-invite" type="button" class="primary" hidden>起草作者邀请 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowRight"></use></svg></button>
             </div>
           </section>
+          <section class="evaluation-integration" aria-labelledby="evaluation-v02-heading">
+            <div class="assessment-head">
+              <h3 id="evaluation-v02-heading">证据式改编评估</h3>
+              <span>研究版 v0.2</span>
+            </div>
+            <div id="evaluation-v02-root"></div>
+          </section>
           <section class="summary panel" aria-labelledby="summary-title">
             <div class="score-box">
-              <h3 id="summary-title">结构初筛分</h3>
+              <h3 id="summary-title">规则线索指数（非 v0.2 评估）</h3>
               <p class="score-value"><strong id="score"></strong><span> / 100</span></p>
-              <meter id="score-meter" min="0" max="100" aria-label="结构适配分"></meter>
+              <meter id="score-meter" min="0" max="100" aria-label="旧规则线索指数"></meter>
               <p class="band" id="score-band"></p>
             </div>
             <div class="summary-copy">

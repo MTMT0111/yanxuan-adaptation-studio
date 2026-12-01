@@ -10,6 +10,7 @@ import { setupProjects } from './project-library.js';
 import { createSceneDialog } from './scene-dialog.js';
 import { setupDevelopment } from './development.js';
 import { setupAdaptationSpec } from './adaptation-spec.js';
+import { mountEvaluationPanel } from './evaluation-panel.js';
 
 const samples = document.querySelector('#samples');
 const templateSample = document.querySelector('#template-open-sample');
@@ -68,6 +69,7 @@ const assessmentRisk = document.querySelector('#assessment-risk');
 const assessmentDetails = document.querySelector('#assessment-details');
 const assessmentInvite = document.querySelector('#assessment-invite');
 const assessmentLocate = document.querySelector('#assessment-locate');
+const evaluationRoot = document.querySelector('#evaluation-v02-root');
 const chapterPageSize = 24;
 const maxManuscriptLength = 300_000;
 const localAnalysisStatus = '本机分析，手动保存才入库。';
@@ -84,7 +86,37 @@ let chapterPage = 0;
 let directoryIndices = [];
 let activeSampleId = '';
 let projectSampleText = '';
+let evaluationPanel;
 const isSample = () => story.value === projectSampleText || Boolean(activeSampleId) || [...sampleText.values()].some(sample => sample.text === story.value);
+
+function insufficientEvaluationFixture() {
+  return {
+    version: 'v0.2-research', audience: 'buyer', evidenceStatus: 'insufficient', decision: null,
+    title: { zh: manuscriptTitle.value.trim() || '当前稿件', en: manuscriptTitle.value.trim() || 'Current manuscript' },
+    subtitle: {
+      zh: '旧规则分析已完成，但尚无符合 v0.2 锚点要求的五维原文证据。',
+      en: 'The legacy rule analysis is complete, but verified source evidence for the five v0.2 dimensions is not yet available.',
+    },
+    dimensions: [
+      ['hook', '钩子', 'Hook'], ['conflict', '冲突推进', 'Conflict escalation'],
+      ['emotion', '情绪兑现', 'Emotional payoff'], ['relation', '人物与关系', 'Character & relationships'],
+      ['visual', '影像外化能力', 'Screen realisation'],
+    ].map(([id, zh, en]) => ({ id, label: { zh, en }, score: null, evidence: [] })),
+    feasibility: {}, formats: [],
+    limitations: [{
+      zh: '当前页面不会从旧规则线索指数反推 v0.2 分数；完成逐项原文取证后才能形成采购结论。',
+      en: 'This page never derives v0.2 scores from the legacy clue index. A purchase conclusion requires source evidence for every dimension.',
+    }],
+  };
+}
+
+function renderEvaluationPanel() {
+  if (!evaluationRoot || !currentReport) return;
+  const fixture = insufficientEvaluationFixture();
+  const options = { audience: 'buyer', lang: t('zh', 'en'), controls: false };
+  if (evaluationPanel) evaluationPanel.update(fixture, options);
+  else evaluationPanel = mountEvaluationPanel(evaluationRoot, fixture, options);
+}
 const cooperation = createCooperation(() => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes, spec:adaptationSpec.snapshot() }), syncReviewProtection);
 const adaptationSpec = setupAdaptationSpec(syncReviewProtection, spec => cooperation.recommendChapter(chapterIndex, spec.medium));
 setupDevelopment(() => ({
@@ -248,6 +280,8 @@ function invalidateReport() {
   chapterContent.hidden = true;
   reportContent.hidden = true;
   reportEmpty.hidden = false;
+  evaluationPanel?.destroy();
+  evaluationPanel = undefined;
 
   if (currentReport || reportState.dataset.state === 'stale') {
     currentReport = undefined;
@@ -548,7 +582,7 @@ function exportReview() {
     `# ${markdownText(documentTitle)} 审阅单`, '',
     '## 全稿摘要', '',
     `- 题材：${markdownText(genre.label)}`,
-    `- 结构适配分：${formatValue(score)} / 100`,
+    `- 旧规则线索指数（非 v0.2 评估）：${formatValue(score)} / 100`,
     `- 规则版本：${markdownText(modelVersion)}`, '',
     markdownText(summary), '',
   ];
@@ -864,6 +898,7 @@ function renderReport(report) {
   updateDocumentTitle();
   assessmentChapter.replaceChildren(new Option('选择章节', ''), ...chapters.map(chapter => new Option(chapter.title,chapter.id)));
   showAssessment(true);
+  renderEvaluationPanel();
   showSavedDirection('direction-overview-saved', null);
   reviewTools.hidden = false;
   const picks = document.getElementById('scene-picks');
@@ -1143,6 +1178,7 @@ document.addEventListener('desk:appearance', drawChart);
 document.addEventListener('desk:language', () => {
   showCount();
   if (!currentReport) return;
+  renderEvaluationPanel();
   showReportCaption(currentReport);
   showChapterProgress();
   const chapter = currentReport.chapters[chapterIndex];
