@@ -321,7 +321,7 @@ function showSavedDirection(nodeId, chapterId) {
 
 function saveDirection(chapterId, direction) {
   const note = { ...chapterNotes.get(chapterId), direction };
-  if (direction || note.assessment || note.verdict || note.text?.trim()) chapterNotes.set(chapterId, note);
+  if (direction || note.assessment || note.verdict || note.text?.trim() || note.annotations?.length) chapterNotes.set(chapterId, note);
   else chapterNotes.delete(chapterId);
   syncReviewProtection();
   showSavedDirection('direction-overview-saved', null);
@@ -388,8 +388,40 @@ function renderChapterDirectory() {
   document.querySelector('#chapter-pager').hidden = pageCount <= 1;
 }
 
+
+const findingStatusLabels = {accepted:'接受', revised:'修改', rejected:'驳回'};
+function addFindingReview(row, entry, span, chapter, key) {
+  const title = entry.label || entry.title || '';
+  const judgment = entry.text || entry.detail || '';
+  const saved = chapterNotes.get(chapter.id)?.annotations?.find(a => a.key === key && a.start === span.start && a.end === span.end && a.title === title && a.judgment === judgment);
+  const excerpt = element('blockquote', story.value.slice(span.start, Math.min(span.end, span.start + 240)) + (span.end - span.start > 240 ? '…' : ''));
+  excerpt.className = 'finding-source'; excerpt.setAttribute('translate', 'no');
+  row.append(excerpt);
+  const meta = element('small', t('规则初筛 · 原文字符 ', 'Rule-based finding · source characters ') + `${span.start + 1}–${span.end}`);
+  row.append(meta);
+  const details = element('details',''); details.className='finding-review'; details.open=Boolean(saved);
+  const summary = element('summary', '');
+  const statusLabels = {accepted:t('接受','Accept'),revised:t('修改','Revise'),rejected:t('驳回','Reject')};
+  const status = element('select',''); status.setAttribute('aria-label',t('处理这条分析','Review this finding'));
+  for(const [value,label] of [['',t('待复核','Unreviewed')],...Object.entries(statusLabels)]) {const option=element('option',label);option.value=value;status.append(option);}
+  status.value=saved?.status || '';
+  const comment=element('textarea','');comment.maxLength=800;comment.rows=3;comment.value=saved?.comment || '';comment.setAttribute('aria-label',t('修订意见与理由','Revision and reasoning'));comment.placeholder=t('写下你的判断、具体改法或驳回原因。','Record your reasoning, specific revision or reason for rejection.');
+  const feedback=element('p','');feedback.className='field-status';feedback.setAttribute('role','status');
+  const caption=()=>{summary.textContent=t('编辑复核 · ','Editorial review · ')+(statusLabels[status.value] || t('待复核','Unreviewed'));};
+  const save=()=>{
+    const note={...chapterNotes.get(chapter.id)};
+    const annotations=(note.annotations || []).filter(a=>a.key!==key);
+    if(status.value || comment.value.trim()) annotations.push({key,start:span.start,end:span.end,title,judgment,status:status.value,comment:comment.value});
+    note.annotations=annotations;
+    if(annotations.length || note.direction || note.verdict || note.text?.trim())chapterNotes.set(chapter.id,note);else chapterNotes.delete(chapter.id);
+    syncReviewProtection(); caption(); feedback.textContent=t('已记入当前审阅；保存项目或导出续审文件后可恢复。','Recorded in this review. Save the project or export a review file to retain it.');
+  };
+  status.addEventListener('change',save);comment.addEventListener('input',save);caption();
+  details.append(summary,status,comment,feedback);row.append(details);
+}
+
 function renderFindings(listId, emptyId, entries, directionContext = null) {
-  const items = entries.map(entry => {
+  const items = entries.map((entry, entryIndex) => {
     const row = element('li', '');
     row.append(element('strong', entry.label || entry.title), element('p', entry.text || entry.detail));
     const span = sourceSpan(entry);
@@ -408,6 +440,7 @@ function renderFindings(listId, emptyId, entries, directionContext = null) {
         actions.append(button);
       }
       row.append(actions);
+      if (directionContext) addFindingReview(row, entry, span, directionContext, `${listId}:${entryIndex}`);
     }
     return row;
   });
@@ -457,7 +490,7 @@ function selectChapter(index, scrollSource = false) {
   plotNotice.textContent = chapter.plotNotice || '';
   plotNotice.hidden = !chapter.plotNotice;
   if (chapter.plotNotice) document.querySelector('#chapter-plot-empty').hidden = true;
-  renderFindings('chapter-recommendations', 'chapter-advice-empty', chapter.recommendations ?? []);
+  renderFindings('chapter-recommendations', 'chapter-advice-empty', chapter.recommendations ?? [], chapter);
   const note = chapterNotes.get(chapter.id);
   chapterVerdict.value = note?.verdict || '';
   chapterNote.value = note?.text || '';
@@ -470,8 +503,9 @@ function updateChapterNote() {
   if (!chapter) return;
   const verdict = chapterVerdict.value;
   const text = chapterNote.value;
-  const direction = chapterNotes.get(chapter.id)?.direction;
-  if (direction || verdict || text.trim()) chapterNotes.set(chapter.id, { verdict, text, direction });
+  const previous = chapterNotes.get(chapter.id) || {};
+  const direction = previous.direction;
+  if (direction || verdict || text.trim() || previous.annotations?.length) chapterNotes.set(chapter.id, { ...previous, verdict, text, direction });
   else chapterNotes.delete(chapter.id);
   syncReviewProtection();
   const marker = chapterDirectory.querySelector(`[data-chapter='${chapterIndex}'] .chapter-verdict-marker`);
@@ -549,6 +583,15 @@ function exportReview() {
       }
     } else lines.push('本章暂无具体建议。');
     lines.push('', '### 编辑批注', '', markdownText(note?.text) || '未填写。', '');
+    if (note?.annotations?.length) {
+      lines.push('### 逐条分析复核（人工）', '');
+      for (const item of note.annotations) lines.push(
+        `- 原分析：${markdownText(item.title)} — ${markdownText(item.judgment)}`,
+        `- 原文位置：${item.start + 1}–${item.end}`,
+        `- 原文摘录：${markdownText(story.value.slice(item.start, Math.min(item.end, item.start + 240)))}`,
+        `- 编辑处理：${findingStatusLabels[item.status] || '待复核'}`,
+        `- 编辑意见：${markdownText(item.comment) || '未填写'}`, '');
+    }
     appendSavedDirection(lines, note?.direction);
   }
 

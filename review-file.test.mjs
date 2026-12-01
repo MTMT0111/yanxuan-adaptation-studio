@@ -111,3 +111,28 @@ test('validates all records including final entry, rejecting duplicates, wrong r
   await assert.rejects(readReviewFile('字'.repeat(Math.ceil(MAX_REVIEW_FILE_BYTES / 3)), text, chapters), /8 MiB/);
   await assert.rejects(readReviewFile(JSON.stringify(file), text, [{ ...chapters[0], end: first.length - 1 }, chapters[1]]), /章节位置/);
 });
+
+test('version 3 preserves individual editorial decisions alongside chapter notes and assessments', async () => {
+  const annotation = {key:'chapter-plot:0',start,end:first.length,title:'冲突线索',judgment:'建议复核动机',status:'revised',comment:'先明确谁承担责任。'};
+  const notes = new Map([
+    ['chapter-1',{verdict:'keep',text:'保留证物',annotations:[annotation]}],
+    [null,{assessment:{decision:'pilot',chapterId:'chapter-1',reason:'先看证物能否读懂',uncertainty:'待看片'}}],
+  ]);
+  const file = await makeReviewFile(text,chapters,notes);
+  assert.equal(file.version,3);
+  const restored=await readReviewFile(JSON.stringify(file),text,chapters);
+  assert.deepEqual(restored.get('chapter-1').annotations,[annotation]);
+  assert.equal(restored.get(null).assessment.decision,'pilot');
+  await assert.rejects(readReviewFile(JSON.stringify(file),text.replace('监控','录像'),chapters),/版本不匹配/);
+});
+
+test('individual decisions reject cross-chapter spans, duplicate keys, invalid status and oversized comments', async () => {
+  const item={key:'chapter-plot:0',start,end:first.length,title:'线索',judgment:'复核',status:'rejected',comment:'依据不足'};
+  const base=await makeReviewFile(text,chapters,new Map([['chapter-1',{annotations:[item]}]]));
+  for(const patch of [{end:text.length},{start:-1},{status:'approved-by-producer'},{comment:'字'.repeat(801)},{extra:'hidden'}]) {
+    const file=structuredClone(base);Object.assign(file.entries[0].annotations[0],patch);
+    await assert.rejects(readReviewFile(JSON.stringify(file),text,chapters),/批注/);
+  }
+  const duplicate=structuredClone(base);duplicate.entries[0].annotations.push(item);
+  await assert.rejects(readReviewFile(JSON.stringify(duplicate),text,chapters),/批注/);
+});

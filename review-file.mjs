@@ -27,11 +27,29 @@ function scopes(text, chapters) {
   return result;
 }
 
-function checkNote(id, verdict, text, direction, assessment) {
+function checkNote(id, verdict, text, direction, assessment, annotations = []) {
   if (!verdicts.has(verdict) || typeof text !== 'string' || text.length > 500
-    || (id === null && (verdict || text)) || (!verdict && !text.trim() && !direction && !assessment)) {
+    || (id === null && (verdict || text)) || (!verdict && !text.trim() && !direction && !assessment && !annotations.length)) {
     throw new Error('续审文件中的人工结论或批注无效。');
   }
+}
+
+function checkAnnotations(items, chapterId, scope) {
+  if (!Array.isArray(items) || items.length > 100 || (chapterId === null && items.length)) throw new Error('逐条批注数量或所属章节无效。');
+  const keys = new Set();
+  return items.map(item => {
+    if (!fields(item, ['key', 'start', 'end', 'title', 'judgment', 'status', 'comment'])
+      || typeof item.key !== 'string' || !item.key || item.key.length > 120 || keys.has(item.key)
+      || !Number.isInteger(item.start) || !Number.isInteger(item.end)
+      || item.start < scope.start || item.end > scope.end || item.start >= item.end
+      || typeof item.title !== 'string' || item.title.length > 200
+      || typeof item.judgment !== 'string' || item.judgment.length > 4000
+      || !['', 'accepted', 'revised', 'rejected'].includes(item.status)
+      || typeof item.comment !== 'string' || item.comment.length > 800
+      || (!item.status && !item.comment.trim())) throw new Error('逐条批注内容、原文范围或处理状态无效。');
+    keys.add(item.key);
+    return {...item};
+  });
 }
 
 function checkAssessment(value, chapterId, byId) {
@@ -75,12 +93,14 @@ export async function makeReviewFile(text, chapters, notes) {
       checkDirection(direction, scope);
     }
     const assessment = note.assessment === undefined ? undefined : checkAssessment(note.assessment, chapterId, byId);
-    checkNote(chapterId, verdict, comment, direction, assessment);
+    const annotations = checkAnnotations(note.annotations ?? [], chapterId, scope);
+    checkNote(chapterId, verdict, comment, direction, assessment, annotations);
     const entry = { chapterId, start: scope.start, end: scope.end, verdict, text: comment, direction };
     if (assessment) {
       entry.assessment = assessment;
-      version = 2;
+      version = Math.max(version, 2);
     }
+    if (annotations.length) { entry.annotations = annotations; version = 3; }
     entries.push(entry);
   }
   return { format, version, length: text.length, fingerprint: await fingerprint(text), entries };
@@ -96,7 +116,7 @@ export async function readReviewFile(raw, text, chapters) {
   } catch {
     throw new Error('无法解析续审文件，请检查文件是否完整。');
   }
-  if (!file || file.format !== format || ![1, 2].includes(file.version)) throw new Error('不支持此续审文件格式或版本。');
+  if (!file || file.format !== format || ![1, 2, 3].includes(file.version)) throw new Error('不支持此续审文件格式或版本。');
   if (!fields(file, ['format', 'version', 'length', 'fingerprint', 'entries'])
     || !Number.isSafeInteger(file.length) || typeof file.fingerprint !== 'string' || !/^[a-f0-9]{64}$/u.test(file.fingerprint)
     || !Array.isArray(file.entries) || !file.entries.length) {
@@ -110,7 +130,8 @@ export async function readReviewFile(raw, text, chapters) {
   const restored = new Map();
   for (const entry of file.entries) {
     const keys = ['chapterId', 'start', 'end', 'verdict', 'text', 'direction'];
-    if (file.version === 2 && entry && Object.hasOwn(entry, 'assessment')) keys.push('assessment');
+    if (file.version >= 2 && entry && Object.hasOwn(entry, 'assessment')) keys.push('assessment');
+    if (file.version >= 3 && entry && Object.hasOwn(entry, 'annotations')) keys.push('annotations');
     if (!fields(entry, keys)) {
       throw new Error('续审文件中的记录格式无效。');
     }
@@ -120,8 +141,10 @@ export async function readReviewFile(raw, text, chapters) {
       throw new Error('续审记录与章节位置不匹配，或包含重复章节。');
     }
     const assessment = Object.hasOwn(entry, 'assessment') ? checkAssessment(entry.assessment, chapterId, byId) : undefined;
-    checkNote(chapterId, verdict, comment, direction, assessment);
+    const annotations = checkAnnotations(entry.annotations ?? [], chapterId, scope);
+    checkNote(chapterId, verdict, comment, direction, assessment, annotations);
     const note = { verdict, text: comment };
+    if (annotations.length) note.annotations = annotations;
     if (assessment) note.assessment = assessment;
     if (direction !== null) {
       checkDirection(direction, scope);

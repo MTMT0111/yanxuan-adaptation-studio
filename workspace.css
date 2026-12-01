@@ -134,3 +134,9 @@
 @media(max-width:900px){.task-template-grid{grid-template-columns:1fr}.task-template-card{display:grid;grid-template-columns:30% minmax(0,1fr)}.task-template-card>img{height:100%;min-height:200px}.task-template-body{padding:18px}}
 @media(max-width:480px){.task-template-card{display:block}.task-template-card>img{height:140px;min-height:0}.task-guide-head{align-items:flex-start}.task-guide .template-actions{flex-direction:column}}
 @media print{.task-guide{display:none}}
+.finding-source {border-left:2px solid var(--line);margin:14px 0;padding:10px 14px;background:var(--surface);font-size:1rem;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
+.finding-review {margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.finding-review summary {cursor:pointer;font-size:.875rem;font-weight:600}
+.finding-review select,.finding-review textarea {display:block;width:100%;max-width:100%;margin-top:12px;padding:10px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;font:inherit}
+.finding-review textarea {resize:vertical;line-height:1.7}
+.chapter-findings>li>small {font-size:.875rem;color:var(--muted)}
