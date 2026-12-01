@@ -1,6 +1,6 @@
 # 故事 IP 改编开发工作台
 
-> 协作者与 OpenClaw 接手项目前，请先阅读 [项目交接说明](OPENCLAW_HANDOFF.md)。评分模型的 Git 权威版本位于 [`research/evaluation-model/`](research/evaluation-model/README.md)。
+> 协作者或任何 Agent 接手项目前，请先阅读 [通用 Agent 交接说明](AGENT_HANDOFF.md)。评分模型的 Git 权威版本位于 [`research/evaluation-model/`](research/evaluation-model/README.md)。
 
 **为短剧制作公司的 IP 编辑提供改编初评服务：读一篇来稿，找出值得先试的一场戏，交给制片人一份有原文依据的采购推荐稿。**
 
