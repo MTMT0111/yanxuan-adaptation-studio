@@ -121,7 +121,8 @@ function renderEvaluationPanel() {
   if (evaluationPanel) evaluationPanel.update(fixture, options);
   else evaluationPanel = mountEvaluationPanel(evaluationRoot, fixture, options);
 }
-const cooperation = createCooperation(() => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes, spec:adaptationSpec.snapshot() }), syncReviewProtection);
+let projects;
+const cooperation = createCooperation(() => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes, spec:adaptationSpec.snapshot() }), syncReviewProtection, () => projects?.sourceProjectId());
 const adaptationSpec = setupAdaptationSpec(syncReviewProtection, spec => cooperation.recommendChapter(chapterIndex, spec.medium));
 setupDevelopment(() => ({
   report: currentReport, text: story.value, title: manuscriptTitle.value.trim() || '未命名稿件',
@@ -143,7 +144,7 @@ const reviewTransfer = createReviewTransfer(
     cooperation.sync();
   },
 );
-const projects = setupProjects({
+projects = setupProjects({
   context: () => ({report:currentReport,text:story.value,title:manuscriptTitle.value.trim(),sample:isSample(),notes:chapterNotes,spec:adaptationSpec.snapshot()}),
   cooperation,
   async prepare(record) {

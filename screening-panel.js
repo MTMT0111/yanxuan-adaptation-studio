@@ -59,7 +59,36 @@ export function setupScreening(openReview) {
   const files = field('files');
   const selection = setupSelectionDesk(openReview);
   const drafts = new Map();
+  const draftKey='story-diagnosis.screening-drafts.v1:'+new URL('.',location.href).pathname;
+  let preferredId='', storageFailed=false;
+  try {
+    const saved=JSON.parse(sessionStorage.getItem(draftKey));
+    if(saved && typeof saved.selected==='string')preferredId=saved.selected;
+    for(const draft of saved?.drafts || []) {
+      if(typeof draft?.projectId==='string' && Number.isSafeInteger(draft.revision)
+          && Object.hasOwn(decisions,draft.decision) && Object.hasOwn(adaptation,draft.adaptationStatus)
+          && typeof draft.reason==='string' && draft.reason.length<=500)drafts.set(draft.projectId,draft);
+    }
+  } catch {storageFailed=true;}
   let records = [], selectedId, busy = false, sequence = 0, receipt = [];
+  const discard=document.createElement('button');
+  discard.id='screening-discard';discard.type='button';discard.className='import-action';
+  field('save').after(discard);
+  function persistDrafts() {
+    try {
+      sessionStorage.setItem(draftKey,JSON.stringify({selected:preferredId,
+        drafts:Array.from(drafts,([projectId,draft])=>({...draft,projectId}))}));
+      storageFailed=false;
+    } catch {storageFailed=true;}
+  }
+  discard.onclick=()=>{
+    if(busy || !drafts.has(selectedId) || !window.confirm(t('放弃这篇稿件的未保存意见，恢复已保存的判断？','Discard this manuscript’s unsaved edits and restore the saved decision?')))return;
+    drafts.delete(selectedId);persistDrafts();render();
+    refresh();
+  };
+  window.addEventListener('beforeunload',event=>{
+    if(storageFailed && drafts.size){event.preventDefault();event.returnValue='';}
+  });
   let activeRubricKey, rubricOrder=0, sampleText='', sampleBusy=false;
   const rubric = mountRubric(field('rubric'),{async openEvidence(evidence) {
     const candidate=records.find(row=>row.projectId===selectedId);
@@ -115,7 +144,16 @@ export function setupScreening(openReview) {
   }
 
   function updateButtons() {
-    const changed = drafts.has(selectedId);
+    const draft=drafts.get(selectedId);
+    const changed = !!draft;
+    const record=records.find(r=>r.projectId===selectedId);
+    discard.textContent=t('放弃草稿','Discard draft');
+    discard.hidden=!changed;discard.disabled=busy;
+    field('note').textContent=!changed ? '' : storageFailed
+      ? t('仅在内存中保留草稿，请在刷新前保存判断。','Draft held in memory. Save the decision before refreshing.')
+      : draft.revision!==record?.revision
+      ? t('本稿已有新版本。你的草稿已保留，保存时可核对已存意见。','A newer decision exists. Your draft is retained. Compare the saved decision before replacing it.')
+      : t('草稿已暂存在此标签页，尚未保存为编辑判断。','Draft retained in this tab. The editorial decision has not been saved.');
     field('save').disabled = !changed || busy;
     field('open').disabled = busy;
     field('open').textContent = changed ? t('保存并打开原文','Save & review source') : t('打开原文复审','Review source passage');
@@ -133,6 +171,8 @@ export function setupScreening(openReview) {
       const revision = drafts.get(selectedId)?.revision ?? record.revision;
       drafts.set(selectedId,{revision,decision,adaptationStatus,reason});
     }
+    preferredId=selectedId;
+    persistDrafts();
     field('reason').required = decision !== 'pending';
     field('reason').setCustomValidity('');
     field('note').textContent = '';
@@ -152,7 +192,7 @@ export function setupScreening(openReview) {
     field('empty').hidden = records.length !== 0;
     field('workspace').hidden = records.length === 0;
     field('count').textContent = t(matches.length + ' / ' + records.length + ' 篇', matches.length + ' / ' + records.length + ' manuscripts');
-    const active = matches.find(r => r.projectId === selectedId) || matches[0];
+    const active = matches.find(r => r.projectId === preferredId) || matches.find(r=>r.projectId===selectedId) || matches[0];
     selectedId = active?.projectId;
     showRubric(active);
     const buttons = matches.map(record => {
@@ -171,6 +211,7 @@ export function setupScreening(openReview) {
       button.append(title,shape,meta);
       if (active === record) button.setAttribute('aria-current','true');
       button.onclick = () => {
+        preferredId=record.projectId;persistDrafts();
         selectedId = record.projectId;
         field('note').textContent = '';
         render();
@@ -215,6 +256,16 @@ export function setupScreening(openReview) {
       const data = await listScreeningCandidates();
       if (token !== sequence) return;
       records = data;
+      let removedDraft=false;
+      const byId=new Map(records.map(r=>[r.projectId,r]));
+      for(const [id,draft] of drafts) {
+        const row=byId.get(id);
+        if(!row || (row.revision!==draft.revision && row.decision===draft.decision &&
+          row.adaptationStatus===draft.adaptationStatus && row.reason===draft.reason.trim())) {
+          drafts.delete(id);removedDraft=true;
+        }
+      }
+      if(removedDraft)persistDrafts();
       selection.setCandidates(data);
       render();
     } catch {
@@ -289,6 +340,7 @@ export function setupScreening(openReview) {
       if (draft) {
         await setScreeningDecision(id,record.revision,draft.decision,draft.reason,draft.adaptationStatus);
         drafts.delete(id);
+        persistDrafts();
         document.dispatchEvent(new Event('screening:projects-changed'));
       }
       await refresh();
@@ -358,6 +410,10 @@ export function setupScreening(openReview) {
   }
   labels();
   document.addEventListener('desk:language',labels);
+  function refreshVisible() { if(!root.hidden && !document.hidden && !busy)refresh(); }
+  window.addEventListener('focus',refreshVisible);
+  document.addEventListener('visibilitychange',refreshVisible);
+  document.addEventListener('screening:projects-changed',refreshVisible);
   document.addEventListener('desk:view',event => {
     if (event.detail === 'screening' && !busy) refresh();
   });

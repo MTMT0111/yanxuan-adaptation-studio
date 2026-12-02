@@ -111,6 +111,7 @@
       </section>
       <section class="shell global-desk" id="global-desk" data-pane="global-desk" aria-labelledby="global-heading" hidden>
         <header class="global-head"><h1 id="global-heading">出海对接</h1><a href="#exchange">返回作品书架</a></header>
+        <div class="global-drafts"><label>当前标签页工作单<select id="global-picker"></select></label><button type="button" id="global-new" class="import-action">新建工作单</button></div>
         <div class="global-inputs">
           <label>作品名称<input id="global-work" maxlength="160" autocomplete="off"></label>
           <label>目标市场<select id="global-market"><option value="en-US">美国 · 英语</option><option value="en-GB">英国 · 英语</option></select></label>
@@ -119,6 +120,7 @@
         <div id="global-options" class="global-options" role="group" aria-label="出海路径"><button type="button" value="development" aria-pressed="true">原作本地化开发</button><button type="button" value="distribution" aria-pressed="false">成片译配发行</button></div>
         <div class="global-columns"><section><h2>对接工作单</h2><dl id="global-plan"></dl>
           <label>本次待验证问题与编辑记录<textarea id="global-note" rows="2" maxlength="1000"></textarea></label>
+          <small role="status" id="global-save-status"></small>
           <div class="global-command"><button type="button" class="import-action" id="global-download" disabled><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 下载英文工作单</button><span id="global-develop-links"><a href="#buyer-desk">按海外采购需求选稿</a></span></div>
           <p id="global-distribution-note" hidden>送样前由权利方确认发行地区与样片展示范围。</p>
         </section><section><h2>同类项目与发行依据</h2><div id="global-cases"></div></section></div>

@@ -216,6 +216,7 @@ export function setupProjects({context, prepare, cooperation}) {
   refresh().catch(() => showStatus('暂时无法读取项目库。'));
   return {
     update: showControls,
+    sourceProjectId() { return active?.text === context().text ? active?.id : undefined; },
     async openForReview(id) {
       if (active?.id === id && active.text === context().text) {
         const saved = await getProject(id);

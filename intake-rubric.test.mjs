@@ -65,3 +65,25 @@ test('visible handling of money needs an affirmative action and a physical objec
     assert.equal(byId(summarizeScreening(line+quiet).rubric,'visual').state,'needs-reading');
   }
 });
+
+test('visual evidence belongs to an affirmed verb and its nearby prop in either word order',()=>{
+  for (const line of ['门锁差点被打开。','信封不曾被拆开。','她拒绝拿起钥匙。','她拿起勇气想要推开房门。','如果他拿起钥匙，却没有推开房门。']) {
+    assert.equal(byId(summarizeScreening(line+quiet).rubric,'visual').state,'needs-reading',line);
+  }
+  for (const line of ['她没拿起钥匙却推开房门。','房门被她推开。','她没有犹豫就推开房门。']) {
+    const q=byId(summarizeScreening(line+quiet).rubric,'visual').evidence[0];
+    assert.equal(q.excerpt,line);
+    assert.equal((line+quiet).slice(q.start,q.end),line);
+  }
+});
+
+test('relationship evidence requires two local character references near the exchange',()=>{
+  for (const line of ['母亲在院子里晒太阳，远处有人拒绝签字。','母亲拒绝签字。','我的母亲拒绝签字。','我母亲拒绝签字。','母亲先签字，又向女儿借钱。']) {
+    assert.equal(byId(summarizeScreening(line+quiet).rubric,'relation').state,'needs-reading',line);
+  }
+  for (const line of ['母亲把钥匙交给女儿。','她向母亲借钱。','母亲先签字，她又向女儿借钱。']) {
+    const q=byId(summarizeScreening(line+quiet).rubric,'relation').evidence[0];
+    assert.equal(q.excerpt,line);
+    assert.equal((line+quiet).slice(q.start,q.end),line);
+  }
+});
