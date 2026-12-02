@@ -2,7 +2,7 @@ export const markets = {
   'en-US': ['美国 · 英语', 'United States · English'],
   'en-GB': ['英国 · 英语', 'United Kingdom · English'],
 };
-const marketReadbacks = {
+export const marketReadbacks = {
   'en-US':'Ask a US English reader to flag ambiguous dates, units and institutional terms. Read the revised line aloud and record which details need an on-screen cue.',
   'en-GB':'Ask a UK English reader to flag imported US wording and unfamiliar roles. Check whether the revised British English dialogue preserves the original relationship and timing.',
 };

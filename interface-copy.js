@@ -1,4 +1,9 @@
 export const interfaceCopy = {
+  '出海对接':'International desk','初筛试读':'Screen a manuscript','出海路径':'International routes',
+  '查看本作出海路径':'Open international routes for this title',
+  '返回作品书架':'Back to catalogue','对接工作单':'Buyer worksheet','本次待验证问题与编辑记录':'Test question and editorial note',
+  '下载英文工作单':'Download English worksheet','同类项目与发行依据':'Comparable productions and sources',
+  '送样前由权利方确认发行地区与样片展示范围。':'Confirm the territorial and screener permissions with the rights holder before delivery.',
   '盐选改编工作台':'Yanxuan Adaptation Studio','盐选改编工作台 · 作品选片厅':'Yanxuan Adaptation Studio · Rights catalogue',
   '作品选片厅':'Rights catalogue','编辑工作台':'Editorial desk','送审记录':'Decision log',
   '重新加载选片厅':'Reload catalogue',

@@ -129,6 +129,7 @@ export function mountStoryShelf(root) {
       if(main)footer.append(main);
       for(const source of row.sources || []){if(source.url===row.sourceUrl)continue;const cited=external(t(source.label,source.en||source.label),source.url);if(cited)footer.append(cited);}
       if(row.detailHref)footer.append(a(t('查看完整镜头对照 →','Full scene comparison →'),row.detailHref));
+      footer.append(a(t('查看出海路径','Explore international routes'),'#global-desk/ref/'+row.id));
       const lookup=button(t('按本作查知乎资料','Look up this title on Zhihu'),'ex-text');
       lookup.onclick=()=>{lookupId=row.id;dialog.close();document.dispatchEvent(new CustomEvent('shelf:open-zhihu',{detail:{title:row.title}}));};
       footer.append(lookup);

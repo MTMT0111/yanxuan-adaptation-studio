@@ -1,0 +1,26 @@
+.global-desk {padding-block:24px 44px}
+.global-desk h1 {font-size:28px;margin:0}
+.global-desk h2 {font-size:18px;margin:0 0 12px}
+.global-desk h3 {font-size:16px;line-height:1.4;margin:0 0 6px}
+.global-desk .global-head,.global-desk .global-command {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.global-desk .global-inputs {display:grid;grid-template-columns:minmax(12em,2fr) minmax(10em,1fr);gap:14px;margin-top:18px}
+.global-desk label {display:grid;gap:4px;font-size:13px}
+.global-desk :is(input,textarea,select) {max-width:100%;width:100%;min-width:0;background:var(--surface);color:var(--ink);padding:8px;border:1px solid var(--line);font:inherit}
+.global-desk .global-options {display:inline-flex;border-bottom:1px solid var(--line);gap:4px;margin:16px 0}
+.global-options button {font:inherit;color:var(--muted);background:transparent;border:0;border-bottom:2px solid transparent;padding:8px;cursor:pointer}
+.global-options button[aria-pressed=true] {color:var(--ink);border-color:var(--accent);font-weight:650}
+.global-desk .global-columns {display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:clamp(20px,4%,56px)}
+.global-desk .global-columns > section {min-width:0}
+.global-desk article {padding-block:12px;border-top:1px solid var(--line)}
+.global-desk article figure {margin:8px 0}
+.global-desk article img {display:block;width:100%;height:auto;max-height:190px;object-fit:contain;object-position:left}
+.global-desk article figcaption {margin-top:4px;color:var(--muted);font-size:12px}
+.global-desk :is(p,dd,dt,summary,a) {line-height:1.55}
+.global-desk p {margin:4px 0 9px}
+.global-desk details {margin-top:7px;font-size:13px}
+.global-desk dl {display:grid;grid-template-columns:minmax(7em,auto) 1fr;gap:0;margin:0 0 14px}
+.global-desk dt,.global-desk dd {border-top:1px solid var(--line);margin:0;padding:8px 0}
+.global-desk dt {padding-right:14px;color:var(--muted)}
+.global-desk .global-command {justify-content:flex-start;margin-top:12px}
+.global-desk article a {margin-right:12px}
+@media (max-width:760px) {.global-desk .global-columns,.global-desk .global-inputs {grid-template-columns:1fr}.global-desk .global-options {flex-wrap:wrap}.global-desk dl {grid-template-columns:6em 1fr}}
