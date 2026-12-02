@@ -1,0 +1,265 @@
+import { registerCopy, t } from './language.js';
+import { siteFetch, staticPages } from './site-runtime.js';
+import {
+  anchors, buildInternationalBrief, buildLocalizationTask, dimensions, emptyReview, markets,
+  observedStatus, sceneKey, shareable, statuses, validSnapshot,
+} from './international-review.mjs';
+
+const copy = {
+  '海外采购简报':'International acquisition brief',
+  '目标市场':'Target market', '出海参考':'International references',
+  '出海资料库':'International references', '查看填写实例':'View a worked brief',
+  '本场评审':'Scene review', '记录每项判断的依据与出处。可逐项选择附给采购方的笔记。':'Record each observation and its source. Choose which notes the buyer may receive.',
+  '英文提案':'English pitch', '一句话故事梗概':'One-sentence English logline',
+  '编辑推荐或暂缓理由':'Editorial rationale in English', '本地化处理':'Localization note in English',
+  '预览英文简报':'Preview English brief', '下载英文简报':'Download English brief',
+  '导出本地化任务':'Export localization task', '证据状态':'Evidence status', '出处与观察':'Source and observation',
+  '记录来源、所见事实或待补证的差异':'Record a source, observation or unresolved difference',
+  '附给已获准的接收方':'Include for the cleared recipient', '通过条件':'Acceptance anchor',
+  '模型试拟英文提案':'Draft with a language model', '模型服务':'Model provider',
+  '发送选段并试拟':'Send passage and draft', '采用建议并替换三项英文文本':'Apply suggestion and replace all three fields',
+};
+for (const pair of [...Object.values(markets), ...Object.values(statuses), ...Object.values(anchors), ...dimensions.flatMap(d => [d.label,d.test])]) {
+  copy[pair[0]] = pair[1];
+}
+registerCopy(copy);
+
+const get = name => document.getElementById('overseas-' + name);
+const fields = ['logline','rationale','localization'];
+
+function node(tag, text) {
+  const element = document.createElement(tag);
+  if (text) element.textContent = text;
+  return element;
+}
+function addOptions(select, entries) {
+  for (const [value,label] of Object.entries(entries)) select.add(new Option(label[0],value));
+}
+function download(text,filename) {
+  const url = URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'}));
+  const link = node('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+
+export function createOverseasDesk(onChange) {
+  const root = get('desk');
+  const records = new Map();
+  const rows = new Map();
+  let context;
+  let key;
+  let review;
+  let market = 'en-US';
+  let modelRequest;
+  let modelSignature;
+  let suggestion;
+  let providersLoaded = false;
+  addOptions(get('market'),markets);
+
+  function refreshPreview() {
+    const evidenced = dimensions.filter(d => observedStatus(review.checks[d.id]) !== 'pending').length;
+    get('progress').textContent = t(market + ' · 已记录依据 ' + evidenced + '/' + dimensions.length,market + ' · Evidence recorded ' + evidenced + '/' + dimensions.length);
+    get('preview').textContent = buildInternationalBrief(context,market,review);
+    get('scope').textContent = shareable(context)
+      ? t('已确认这位接收方可阅读选段与英文提案。地区改编权须另行核实。','This recipient is cleared to read the passage and pitch. Territorial adaptation rights require separate confirmation.')
+      : t('当前导出仅含审阅状态及原文位置。填入接收方并确认选段展示范围后，简报才会附上选段与英文提案。','The draft includes review status and source locations. Name the recipient and clear the passage in Proposal settings to include the excerpt and English pitch.');
+    for (const d of dimensions) {
+      const row = review.checks[d.id];
+      const status = observedStatus(row);
+      const {badge,summary} = rows.get(d.id);
+      badge.textContent = row && row.status !== 'pending' && !row.note.trim()
+        ? t('待补来源','Evidence required') : t(...statuses[status]);
+      summary.dataset.status = status;
+    }
+  }
+  function changed() {
+    invalidateSuggestion();
+    records.set(key,review);
+    get('message').textContent = '';
+    refreshPreview();
+    onChange();
+  }
+  for (const d of dimensions) {
+    const section = node('details');
+    section.className = 'overseas-row';
+    const summary = node('summary');
+    const badge = node('span');
+    summary.append(node('b',d.label[0]),badge);
+    const statusLabel = node('label','证据状态');
+    const select = node('select');
+    select.id = 'overseas-' + d.id + '-status';
+    statusLabel.append(select);
+    addOptions(select,statuses);
+    const noteLabel = node('label','出处与观察');
+    const note = node('textarea');
+    note.id = 'overseas-' + d.id + '-note';
+    note.rows = 2;
+    note.maxLength = 480;
+    note.placeholder = '记录来源、所见事实或待补证的差异';
+    noteLabel.append(note);
+    const include = node('input');
+    include.type = 'checkbox';
+    include.id = 'overseas-' + d.id + '-include';
+    const includeLabel = node('label');
+    includeLabel.className = 'overseas-include';
+    includeLabel.append(include,document.createTextNode('附给已获准的接收方'));
+    const anchor = node('p');
+    anchor.append(node('strong','通过条件'),document.createTextNode(' · '),node('span',anchors[d.id][0]));
+    section.append(summary,node('p',d.test[0]),anchor,statusLabel,noteLabel,includeLabel);
+    get('dimensions').append(section);
+    rows.set(d.id,{section,summary,badge,select,note,include});
+    function record() {
+      review.checks[d.id] = {status:select.value,note:note.value,include:include.checked};
+      changed();
+    }
+    select.onchange = record;
+    include.onchange = record;
+    note.oninput = record;
+  }
+  for (const field of fields) get(field).oninput = () => {
+    review[field] = get(field).value;
+    changed();
+  };
+
+  function render(next) {
+    context = next;
+    if (!next?.range || next.material !== 'buyer') {
+      invalidateSuggestion();
+      root.hidden = true;
+      return;
+    }
+    root.hidden = false;
+    const nextKey = sceneKey(next,market);
+    const signature = JSON.stringify([nextKey,next.rights,next.decision,next.quote]);
+    if (modelSignature !== signature) invalidateSuggestion();
+    modelSignature = signature;
+    if (key !== nextKey) {
+      key = nextKey;
+      review = records.get(key) || emptyReview();
+      get('message').textContent = '';
+      for (const field of fields) get(field).value = review[field];
+      for (const [id,row] of rows) {
+        row.select.value = review.checks[id]?.status || 'pending';
+        row.note.value = review.checks[id]?.note || '';
+        row.include.checked = review.checks[id]?.include === true;
+      }
+    }
+    const rationale = next.assessment?.reason?.trim();
+    get('context').textContent = [next.chapter.title, next.buyer || t('接收方待填','Recipient pending'),
+      rationale ? t('编辑全稿依据（原文） · ','Original editorial rationale · ') + rationale : ''].filter(Boolean).join('  /  ');
+    get('market').value = market;
+    updateDisclosure();
+    refreshPreview();
+  }
+  get('market').onchange = () => {
+    market = get('market').value;
+    render(context);
+    onChange();
+  };
+  function invalidateSuggestion() {
+    modelRequest?.abort();
+    modelRequest = suggestion = undefined;
+    get('suggestion').hidden = true;
+    get('suggestion').querySelector('pre').textContent = '';
+    get('model-status').textContent = '';
+    get('send').disabled = false;
+  }
+  function updateDisclosure() {
+    const provider = get('provider').selectedOptions[0];
+    if (!provider || !context) return;
+    const tooLong = !context.quote?.trim() || context.quote.length > 1500;
+    get('send').disabled = Boolean(modelRequest) || tooLong;
+    get('disclosure').textContent = tooLong
+      ? t('请选择 1 至 1500 个字符的选段。','Choose a passage of 1 to 1,500 characters.')
+      : t('点击即向 ' + provider.text + ' 发送本场选段、市场、制作形式和编辑结论。请确认该选段可交给此服务处理。',
+        'Sending shares the selected passage, market, format and decision with ' + provider.text + '. Use a passage you may share with this provider.');
+  }
+  get('provider').onchange = () => { invalidateSuggestion(); updateDisclosure(); };
+  root.addEventListener('toggle',async () => {
+    if (staticPages || !root.open || providersLoaded) return;
+    providersLoaded = true;
+    try {
+      const response = await siteFetch('/api/prompt/providers');
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      for (const p of data.providers) {
+        if (p.configured && ['ark','deepseek'].includes(p.id)) get('provider').add(new Option(p.label,p.id));
+      }
+      get('model').hidden = !get('provider').options.length;
+      updateDisclosure();
+    } catch { providersLoaded = false; }
+  });
+  get('send').onclick = async () => {
+    const provider = get('provider').value;
+    if (staticPages || !context || context.material !== 'buyer' || !provider || !context.quote?.trim() || context.quote.length > 1500) return;
+    invalidateSuggestion();
+    const request = new AbortController();
+    modelRequest = request;
+    get('send').disabled = true;
+    get('model-status').textContent = t('正在试拟…','Drafting…');
+    try {
+      const response = await siteFetch('/api/localization/draft?provider=' + encodeURIComponent(provider),{
+        method:'POST',headers:{'Content-Type':'application/json'},signal:request.signal,
+        body:JSON.stringify({market,format:context.format,passage:context.quote,decision:context.decision}),
+      });
+      const body = await response.json();
+      if (modelRequest !== request) return;
+      if (!response.ok) throw new Error(body.error?.message || t('试拟失败。','Draft unavailable.'));
+      if (!fields.every(f => typeof body.draft?.[f] === 'string' && body.draft[f].trim() && body.draft[f].length <= 800)) {
+        throw new Error(t('模型建议格式无效。','The provider returned an incomplete draft.'));
+      }
+      suggestion = body.draft;
+      get('suggestion').hidden = false;
+      get('suggestion').querySelector('pre').textContent = ['Logline','Rationale','Localization'].map((label,i) => label + ' · ' + suggestion[fields[i]]).join('\n\n');
+      get('model-status').textContent = t('模型建议待编辑复核。','Model suggestion awaiting editorial review.');
+    } catch (error) {
+      if (modelRequest === request) get('model-status').textContent = error.message;
+    } finally {
+      if (modelRequest === request) { modelRequest = undefined; updateDisclosure(); }
+    }
+  };
+  get('apply').onclick = () => {
+    if (!suggestion) return;
+    for (const field of fields) {
+      review[field] = suggestion[field];
+      get(field).value = review[field];
+    }
+    changed();
+    get('model-status').textContent = t('建议已写入英文提案。','Suggestion applied to the English pitch.');
+  };
+  for (const [action,builder] of [['download',buildInternationalBrief],['task',buildLocalizationTask]]) {
+    get(action).onclick = () => {
+      if (!context?.range || context.material !== 'buyer') return;
+      const type = action === 'task' ? 'localization-task' : 'buyer-brief';
+      download(builder(context,market,review), type + '-' + market + '-' + context.chapter.id + '.txt');
+      get('message').textContent = action === 'task'
+        ? t('任务文件已导出，含选段位置与任务要求。','Task exported with a source locator and instructions.')
+        : t('英文简报已导出。','English brief exported.');
+    };
+  }
+  function clear() {
+    invalidateSuggestion();
+    modelSignature = undefined;
+    records.clear();
+    market = 'en-US';
+    key = review = context = undefined;
+    root.hidden = true;
+    root.open = false;
+    root.querySelectorAll('details').forEach(el => { el.open = false; });
+    get('preview').textContent = get('context').textContent = get('message').textContent = '';
+    for (const field of fields) get(field).value = '';
+    for (const row of rows.values()) { row.note.value = ''; row.select.value = 'pending'; row.include.checked = false; }
+  }
+  return {
+    render,clear,validSnapshot,
+    snapshot:() => ({version:1,market,records:Array.from(records)}),
+    restore(data) {
+      clear();
+      if (!data) return;
+      market = data.market;
+      for (const [recordKey,item] of data.records) records.set(recordKey,structuredClone(item));
+    },
+  };
+}

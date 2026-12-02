@@ -1,5 +1,7 @@
 import { interfaceCopy } from './interface-copy.js';
 import { registerCopy, t } from './language.js';
+import { getBuyerDecision } from './editorial-decision.mjs';
+import { createOverseasDesk } from './overseas-desk.js';
 
 registerCopy({
   '选择提案来源': 'Choose a proposal source',
@@ -41,6 +43,20 @@ const prompts = {
   '现实': '观众是否理解角色当下能做的选择，并相信这个选择在现实中成立？',
 };
 const savedFieldIds = ['author', 'buyer', 'team', 'stage'];
+const decisionLabels = {
+  hold: ['暂缓开发', 'Hold development'],
+  revise: ['补证后复审', 'Revise and reassess'],
+  pilot: ['建议试改', 'Recommend a pilot'],
+  unreviewed: ['待编辑完成初评', 'Editorial review pending'],
+  'other-chapter': ['当前选章待复核', 'Selected chapter needs review'],
+};
+const nextSteps = {
+  hold: ['保留暂缓依据，记录哪些变化值得重启讨论。', 'Record the grounds for holding development and what would warrant reopening the discussion.'],
+  revise: ['按待核问题补充材料，交回编辑复审。', 'Gather evidence for the outstanding questions and return the brief for editorial review.'],
+  unreviewed: ['请编辑填写全稿结论、支撑章节和依据，再交付采购意见。', 'Record an editorial decision, its supporting chapter and rationale before handing off the brief.'],
+  'other-chapter': ['回到初评选定的支撑章节，或由编辑补评当前章节。', 'Return to the supporting chapter, or have an editor assess the selected chapter.'],
+  pilot: ['建议安排一次选片会，核对受众、试做预算和授权范围。', 'Discuss the audience, pilot budget and rights scope in an acquisitions meeting.'],
+};
 const textWithin = (text, limit) => typeof text === 'string' && text.length <= limit;
 const inChapter = (range, entry) => entry && Number.isInteger(range?.start) && Number.isInteger(range?.end)
   && range.start >= entry.start && range.end <= entry.end && range.start < range.end;
@@ -62,6 +78,10 @@ export function createCooperation(getContext, onEdit) {
   const replies = new Map();
   const replyFields = ['decision', 'preserve', 'scope', 'recipient', 'reference'];
   let dirty = false;
+  const overseas = createOverseasDesk(() => {
+    dirty = true;
+    onEdit();
+  });
   function editOnMobile(open) {
     $('content').dataset.mobileEdit = String(open);
     $('toggle').setAttribute('aria-expanded', String(open));
@@ -127,24 +147,29 @@ export function createCooperation(getContext, onEdit) {
     const quote = selected();
     const reply = replies.get(replyKey());
     const buyer = value('buyer');
-    const blocked = reply && !canShareReply(reply, buyer);
+    const blocked = !buyer || (reply && !canShareReply(reply, buyer));
     if (blocked) $('rights').value = 'pending';
     $('rights').disabled = Boolean(blocked);
     const rights = value('rights') === 'approved';
     const author = material === 'author';
-    const pausePilot = !author && (reply?.decision === 'hold' || reply?.decision === 'revise');
     $('content').dataset.materialView = material;
     const recipient = author ? value('author') || t('作者老师', 'the author') : value('buyer') || t('内容采购团队', 'the acquisitions team');
     $('recipient').textContent = t('致 ', 'To ') + recipient;
-    $('scope').textContent = author ? '附试读选段' : rights ? '已确认可附选段' : '仅附编辑意见';
+    $('scope').textContent = author ? '附试读选段' : rights ? '已确认可附选段' : buyer ? '仅附编辑意见'
+      : t('采购接收方待填 · 仅附编辑意见', 'Recipient pending · Editorial notes only');
     $('note').textContent = '';
     const note = context.notes.get(c.id);
     const assessment = context.notes.get(null)?.assessment;
-    const invitedForAssessment = author && assessment?.decision === 'pilot' && assessment.chapterId === c.id && assessment.reason.trim();
+    const supportingChapter = assessment?.chapterId && current.chapters.find(entry => entry.id === assessment.chapterId);
+    const decision = getBuyerDecision({assessment, chapterId:c.id, reply});
+    const pilot = decision === 'pilot';
+    const invitedForAssessment = author && pilot;
     const direction = note?.direction || context.notes.get(null)?.direction;
     const target = value('format');
     const format = t(target, interfaceCopy[target] || target);
     const range = choices[Number(value('quote'))];
+    overseas.render({title, chapter:c, range, quote, sourceText:context.text, assessment, assessmentChapterTitle:supportingChapter?.title,
+      decision, rights, buyer, format:target, material, reply});
     $('reply-context').textContent = [c.title, format, range && excerpt(range.text, 30)].filter(Boolean).join(' · ');
     $('reply-status').textContent = replyStatus(reply, buyer);
     const draft = $('letter');
@@ -158,63 +183,69 @@ export function createCooperation(getContext, onEdit) {
       lines.push(localized);
     }
     write('small', author ? '作者沟通草稿' : '采购初评草稿');
-    write('h2', author ? t('《' + title + '》改编试读邀请', 'Adaptation invitation: ' + title)
-      : t('《' + title + '》改编项目推荐', 'Adaptation pitch: ' + title));
+    const decisionLabel = t(...decisionLabels[decision]);
+    write('h2', invitedForAssessment ? t('《' + title + '》改编试读邀请', 'Adaptation invitation · ' + title)
+      : t('《' + title + '》' + decisionLabel, title + ' · ' + decisionLabel));
     write('p', t(recipient + '，您好。', 'Hello ' + recipient + ','));
-    if (author) {
+    if (invitedForAssessment) {
       write('p', t('我们读了您的作品，想邀请您一起讨论能否把「' + c.title + '」试改成一场' + target + '。先从这一场看改编效果，再由您决定是否继续。',
         'We would like to explore adapting “' + c.title + '” as a ' + format + ' pilot. You can decide whether to continue after reviewing the scene.'));
-    } else if (pausePilot) {
-      write('p', t('当前仅供内部复核，待与作者确认下一步。', 'Internal review only while the next step is confirmed with the author.'));
-    } else {
+    } else if (pilot) {
       write('p', t('提请贵团队初评一部' + current.genre.label + '题材作品。建议从「' + c.title + '」试做' + target + '，以单场效果决定是否进入整稿评估。',
         'We recommend piloting “' + c.title + '” as a ' + format + ' before taking the full manuscript into evaluation.'));
     }
+    if (reply?.decision === 'hold') write('p', t('作者回复 · 暂不推进本次选段。', 'Author response · Hold work on this passage.'));
+    if (reply?.decision === 'revise') write('p', t('作者回复 · 本次选段需要调整。', 'Author response · Revise the proposed treatment.'));
     const spec = context.spec;
     if (spec?.medium === target && Number.isFinite(spec.minutes) && spec.minutes > 0 && Number.isInteger(spec.episodes) && spec.episodes > 0) {
       write('p', t('规划规格 · ' + spec.minutes + ' 分钟/集 × ' + spec.episodes + ' 集',
         'Planned format · ' + spec.minutes + ' min per episode × ' + spec.episodes + ' episodes'));
     }
-    write('h3', author ? '我们想和您一起打磨的场面' : '选片依据与待验卖点');
+    write('h3', t('选段与依据', 'Passage and editorial evidence'));
+    write('p', t('当前选章 · ', 'Selected chapter · ') + c.title, false);
+    if (supportingChapter) write('p', t('全稿初评支撑章 · ', 'Supporting chapter · ') + supportingChapter.title, false);
     if (author || rights) write('blockquote', excerpt(quote), false);
-    write('p', value('editor') || (invitedForAssessment ? t('全稿初评依据 · ', 'Editorial rationale · ') + assessment.reason
-      : t('结构初筛提示 · ' + (c.recommendations?.[0]?.detail || '先从一个能看见结果的动作开始试读。'), 'Choose an action that changes the character’s situation and review it in the source.')), false);
+    if (assessment?.decision && supportingChapter && assessment.reason?.trim()) {
+      write('p', t('编辑结论 · ', 'Editorial decision · ') + t(...decisionLabels[assessment.decision]), false);
+    }
+    if (assessment?.reason) write('p', t('全稿初评依据 · ', 'Editorial rationale · ') + assessment.reason, false);
+    if (assessment?.uncertainty) write('p', t('仍需验证 · ', 'Open question · ') + assessment.uncertainty, false);
+    if (value('editor')) write('p', t('选段理由 · ', 'Passage rationale · ') + value('editor'), false);
     if (note?.text) write('p', t('编辑批注 · ', 'Editor notes · ') + note.text);
     if (!author) {
       write('p', value('audience') ? t('受众假设 · ', 'Audience hypothesis · ') + value('audience') : t('受众待验证 · ' + (prompts[current.genre.label] || '让试读者复述主角目标、阻力和这一场的变化。'), 'Audience test: ask what the character wanted, what stood in the way, and what changed.'));
       write('p', t('结构规则初筛为 ' + current.score + '/100。成本待按演员、场景、镜头返工和授权范围询价。', 'Rule-based structure score: ' + current.score + '/100. Estimate cast, locations, retakes and rights separately.'));
     }
-    write('h3', author ? '第一轮会交付什么' : '试做与验收');
+    if (pilot) write('h3', author ? '第一轮会交付什么' : '试做与验收');
     if (invitedForAssessment) write('p', t('我们可提供单场试改剧本、真人与 AIGC 的试做条件，并请您核对最希望保留的情节。您确认可分享的范围后，我们再商议是否向制作方或播出平台推荐。',
       'We can draft the scene and define a live-action and AI pilot. Please tell us what the adaptation should preserve. After you confirm sharing permission, we can discuss a producer or platform pitch.'));
-    if (!pausePilot) write('p', t(plans[target], englishPlans[target]));
+    if (pilot) write('p', t(plans[target], englishPlans[target]));
     if (!author && rights && reply) {
       write('p', t('已同意的试改范围 · ', 'Agreed pilot scope · ') + reply.scope, false);
       if (reply.preserve) write('p', t('作者希望保留 · ', 'Preserve at the author’s request · ') + reply.preserve, false);
     }
     const candidate = sceneDrafts.get(c.id);
-    const selectedRange = choices[Number(value('quote'))];
-    const scene = candidate?.source.start === selectedRange?.start && candidate?.source.end === selectedRange?.end ? candidate?.draft : null;
+    const scene = candidate?.source.start === range?.start && candidate?.source.end === range?.end ? candidate?.draft : null;
     const plan = target === '真人竖屏短剧' ? scene?.live : target === 'AIGC 竖屏短剧' ? scene?.aigc : null;
-    if (!author && scene && !pausePilot) {
+    if (!author && scene && pilot) {
       write('p', t('本章已附试改计划 · 待编辑复核。', 'Pilot plan attached for editorial review.'));
       if (plan) write('p', rights ? t('看片问题 · ', 'Screening question · ') + excerpt(plan.test, 160) : t('可在确认材料分享范围后附上试改验收问题。', 'Confirm sharing permission to include the screening question.'));
     }
     if (direction) write('p', t('已选艺术方向 · ', 'Art direction · ') + direction.label + '。' + direction.tradeoff);
     const delivery = deliveries.get(quote);
-    if (delivery && !pausePilot) {
+    if (delivery && pilot) {
       write('p', t('已整理试做提示词 · ', 'Pilot prompt · ') + delivery.modeLabel + ' · ' + (author || rights ? excerpt(delivery.prompt, 200) : t('可在确认材料分享范围后提供。', 'Available once sharing permission is confirmed.')));
     }
     write('h3', '下一步沟通');
-    write('p', author ? t('如您愿意试读，请告诉我们最希望保留的情节、希望参与的环节，以及可以向谁展示试做材料。我们据此约一次选段讨论。', 'Please tell us which story elements you want to preserve, how you would like to participate, and who may see the pilot materials.')
-      : pausePilot ? t('编辑复核作者意见后，再决定是否调整试改方案。', 'Review the reply before revising the pilot plan.')
-      : t('建议安排一次选片会，先核对故事受众、试做预算和可评审的时间，再决定是否联系权利方推进授权。', 'Discuss the audience, pilot budget and review date before approaching the rights holder.'));
+    write('p', invitedForAssessment ? t('如您愿意试读，请告诉我们最希望保留的情节、希望参与的环节，以及可以向谁展示试做材料。我们据此约一次选段讨论。', 'Please tell us which story elements you want to preserve, how you would like to participate, and who may see the pilot materials.')
+      : t(...nextSteps[decision]));
     const stage = value('stage');
     write('p', t('当前进展 · ' + stage + '。选段对外展示 · ' + (rights ? '编辑已确认本次接收范围' : '待权利方确认') + '。',
       'Status: ' + (interfaceCopy[stage] || stage) + '. Sharing: ' + (rights ? 'cleared for this recipient.' : 'awaiting rights clearance.')));
     write('footer', value('team') || t('项目开发组', 'Development team'), false);
   }
   function clear() {
+    overseas.clear();
     $('form').reset();
     opened = false;
     $('empty').hidden = false;
@@ -266,6 +297,7 @@ export function createCooperation(getContext, onEdit) {
     const passage = choices[Number(value('quote'))];
     const content = structuredClone({
       version: 1, material, chapterId: chapter()?.id,
+      overseas: overseas.snapshot(),
       passage: passage ? {start: passage.start, end: passage.end} : null,
       format: value('format'),
       fields: Object.fromEntries(savedFieldIds.map(id => [id, value(id)])),
@@ -278,7 +310,7 @@ export function createCooperation(getContext, onEdit) {
     const byId = new Map(chapters.map(entry => [entry.id, entry]));
     const stage = Array.from($('stage').options, option => option.value);
     const dataFields = data.fields;
-    if (!dataFields || !['buyer','author'].includes(data.material) || !Object.hasOwn(plans, data.format)
+    if (!dataFields || !overseas.validSnapshot(data.overseas, chapters) || !['buyer','author'].includes(data.material) || !Object.hasOwn(plans, data.format)
       || !byId.has(data.chapterId) || (data.passage !== null && !inChapter(data.passage, byId.get(data.chapterId)))
       || !stage.includes(dataFields.stage) || !textWithin(dataFields.author, 80)
       || !textWithin(dataFields.buyer, 100) || !textWithin(dataFields.team, 80)) return false;
@@ -341,6 +373,7 @@ export function createCooperation(getContext, onEdit) {
     }
     $('rights').value = 'pending';
     displayReply();
+    overseas.restore(data.overseas);
     setMaterial(data.material);
     onEdit();
     return true;
@@ -391,11 +424,12 @@ export function createCooperation(getContext, onEdit) {
     const objectURL = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n\n')], {type:'text/plain;charset=utf-8'}));
     const link = document.createElement('a');
     link.href = objectURL;
-    const name = [getContext().title || '稿件', chapter().title, material === 'author' ? '邀请函' : '采购推荐稿'];
+    const label = material === 'author' ? t('作者沟通稿', 'Author letter') : t('采购初评', 'Acquisition review');
+    const name = [getContext().title || '稿件', chapter().title, label];
     link.download = name.map(s => s.replace(/[\\/:*?"<>|]/gu, '_').slice(0,65)).join('-') + '.txt';
     link.click();
     setTimeout(() => URL.revokeObjectURL(objectURL), 1000);
-    $('note').textContent = '已导出' + (material === 'author' ? '作者邀请函' : '采购推荐稿');
+    $('note').textContent = t('已导出', 'Exported · ') + label;
   };
   $('print').onclick = () => window.print();
   $('prompt').onclick = () => {

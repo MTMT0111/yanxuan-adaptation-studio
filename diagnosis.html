@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="/development.css">
     <link rel="stylesheet" href="/reference-shelf.css">
     <link rel="stylesheet" href="/evaluation-panel.css">
+    <link rel="stylesheet" href="/overseas-desk.css">
     <link rel="stylesheet" href="/appearance.css">
     <script type="module" src="/service-desk.js"></script>
     <script type="module" src="/language.js"></script>
@@ -51,6 +52,7 @@
         <div class="shell cover-content">
           <h1 id="cover-title">盐选改编潜力诊断器</h1>
           <p>从来稿中选一场戏，交给制片人决定是否试拍。</p>
+          <a class="cover-example" href="#international-example">查看英文采购简报实例</a>
         </div>
       </section>
 
@@ -372,6 +374,7 @@
           </div>
           <div class="template-actions">
             <button type="button" class="primary" id="template-open-sample" disabled>载入样稿并分析 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowRight"></use></svg></button>
+            <a class="import-action" href="#international-example">查看英文采购简报实例</a>
             <a class="import-action" href="/docs/demo/scene-template.md" download><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 下载空白模板</a>
             <p class="field-status" id="template-sample-status" role="status"></p>
           </div>
@@ -412,6 +415,21 @@
         </div>
         </details>
       </section>
+      <section id="international-example" data-pane="international-example" class="shell desk-section" aria-labelledby="international-example-title" hidden>
+        <header class="desk-heading"><h1 id="international-example-title">英文采购简报实例</h1><a href="#example-template">模板与实例</a></header>
+        <div class="international-example-layout">
+          <article id="international-example-text" lang="en" translate="no" aria-live="polite"></article>
+          <aside class="international-example-actions">
+            <figure class="international-evidence">
+              <a href="/docs/demo/editorial-review.webp" target="_blank" rel="noopener noreferrer"><img src="/docs/demo/editorial-review.webp" alt="《末场放映》第一章的编辑审阅记录" width="380" height="220"><span>查看第一章审阅记录 ↗</span></a>
+              <blockquote lang="zh-CN" translate="no">她把铁盒倒在桌上，数出二十七张。售票机只记了二十六张。</blockquote>
+            </figure>
+            <button class="primary" type="button" id="international-example-run" disabled>用此样稿开始审阅</button>
+            <a href="/docs/demo/international-buyer-brief.md" download>下载英文简报</a>
+            <a href="#materials-overseas">出海案例与交付参考</a>
+          </aside>
+        </div>
+      </section>
       <section id="resources" data-pane="resources" class="shell resource-desk" aria-labelledby="resources-title" hidden>
         <header class="resource-title"><h1 id="resources-title">资料与工具</h1></header>
         <div class="resource-collections">
@@ -421,6 +439,7 @@
         </div>
         <div class="resource-groups">
           <section><h2>选场参考</h2>
+            <a href="#materials-overseas"><span>出海案例与交付参考</span><small>中英发行对照、译配与采购规范</small></a>
             <a href="#daily-research"><span>知乎每日线索</span><small>检索出处与核验状态</small></a>
             <a href="#reference-shelf"><span>原著书架</span><small>试读与可导入稿件</small></a>
             <a href="#screen-studies"><span>原著与镜头对照</span><small>选段、剧照与时间点</small></a>
@@ -490,6 +509,46 @@
               <button type="button" id="coop-export"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 导出 TXT</button>
             </div>
           </div>
+          <details id="overseas-desk" class="overseas-desk" hidden>
+            <summary><strong>海外采购简报</strong><span id="overseas-progress"></span></summary>
+            <div class="overseas-body">
+              <div class="overseas-top">
+                <label>目标市场<select id="overseas-market"></select></label>
+                <nav aria-label="出海参考"><a href="#materials-overseas">出海资料库</a><a href="#international-example">查看填写实例</a></nav>
+              </div>
+              <p id="overseas-context" class="overseas-caption"></p>
+              <div class="overseas-columns">
+                <div>
+                  <h3>本场评审</h3>
+                  <p class="overseas-caption">记录每项判断的依据与出处。可逐项选择附给采购方的笔记。</p>
+                  <div id="overseas-dimensions"></div>
+                </div>
+                <div class="overseas-copy">
+                  <h3>英文提案</h3>
+                  <label>一句话故事梗概<textarea id="overseas-logline" lang="en" rows="2" maxlength="800" placeholder="What choice changes the scene?"></textarea></label>
+                  <label>编辑推荐或暂缓理由<textarea id="overseas-rationale" lang="en" rows="2" maxlength="800" placeholder="What supports this editorial decision?"></textarea></label>
+                  <label>本地化处理<textarea id="overseas-localization" lang="en" rows="2" maxlength="800" placeholder="What should travel intact, and what needs context?"></textarea></label>
+                  <p id="overseas-scope" class="overseas-caption"></p>
+                  <details id="overseas-model" hidden>
+                    <summary>模型试拟英文提案</summary>
+                    <label>模型服务<select id="overseas-provider"></select></label>
+                    <p id="overseas-disclosure" class="overseas-caption"></p>
+                    <button type="button" id="overseas-send" class="import-action">发送选段并试拟</button>
+                    <p id="overseas-model-status" role="status"></p>
+                    <div id="overseas-suggestion" hidden><pre lang="en" translate="no"></pre>
+                      <button type="button" id="overseas-apply" class="import-action">采用建议并替换三项英文文本</button>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <details class="overseas-preview"><summary>预览英文简报</summary><pre id="overseas-preview" lang="en" translate="no"></pre></details>
+              <div class="overseas-actions">
+                <button type="button" id="overseas-download" class="import-action"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 下载英文简报</button>
+                <button type="button" id="overseas-task" class="import-action"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 导出本地化任务</button>
+                <span id="overseas-message" role="status"></span>
+              </div>
+            </div>
+          </details>
           <div class="coop-layout">
             <form id="coop-form" class="coop-fields">
               <fieldset><legend>提案设置</legend>

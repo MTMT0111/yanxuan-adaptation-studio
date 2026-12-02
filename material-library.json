@@ -277,6 +277,94 @@
           "tags": ["悬疑","公开试读"]
         }
       ]
+    },
+    {
+      "id": "overseas",
+      "title": "出海案例与交付参考",
+      "en": "International adaptations and delivery references",
+      "items": [
+        {
+          "title": "《执笔》两种语言里的女主处境",
+          "titleEn": "Fortune Writer · What is at stake for the heroine?",
+          "platform": "WeTV",
+          "basis": "中文发行简介写“炮灰女配”，英文简介用 supporting character。两版都保留了命书。请英语读者只读你的提案，复述女主现在必须采取行动的原因，再检查译文是否交代了她会失去什么。",
+          "basisEn": "The Chinese synopsis describes a disposable supporting character. The English synopsis retains the Book of Fate and calls her a supporting character. Ask an English reader to explain what she stands to lose from your pitch alone.",
+          "link": "https://wetv.vip/en/play/rxduxs2spk1qw5i-Fortune%20Writer",
+          "sources": [{"label":"中文发行简介","labelEn":"Chinese synopsis","url":"https://wetv.vip/zh-cn/play/rxduxs2spk1qw5i/h004877kg3b-%E6%89%A7%E7%AC%94_01"}],
+          "tags": ["发行简介","文化语义","人物动机","synopsis","stakes"],
+          "image": "/study-media/zhibi-1532.webp"
+        },
+        {
+          "title": "《借宁安》宫廷称谓与交换条件",
+          "titleEn": "Love in A Dream · The price of the bargain",
+          "platform": "WeTV",
+          "basis": "同一集的中英文简介都涉及苏芩的身份、婚约和弑君约定。给试读者看一句英文梗概，请对方指出谁想结婚、要付什么代价，据此决定哪个称谓需要解释。",
+          "basisEn": "WeTV's two synopses introduce Su Qin's court rank, a proposed marriage and a plot against the ruler. Ask a reader who wants the marriage and at what price. Their answer shows which title or relationship needs explaining.",
+          "link": "https://wetv.vip/en/play/woe5kj2opebcw91/k4100wyydjg",
+          "sources": [{"label":"中文发行简介","labelEn":"Chinese synopsis","url":"https://wetv.vip/zh-tw/play/woe5kj2opebcw91/k4100wyydjg-%E5%80%9F%E5%AF%A7%E5%AE%89_01"}],
+          "tags": ["宫廷","人物关系","试读","court","reader test"]
+        },
+        {
+          "title": "The Divorced Billionaire Heiress · 谁先知道她的身份",
+          "titleEn": "The Divorced Billionaire Heiress · Who knows her identity?",
+          "platform": "DramaBox",
+          "basis": "DramaBox 的 75 集短剧简介向读者揭开女主家世，也交代前夫对她的误判。选自己的一个身份反转段落，分别写下观众、主角、对手在段末各知道什么，检查下一集还留下了什么悬念。",
+          "basisEn": "The synopsis for this 75-episode series reveals the heroine's wealth to readers while her ex-husband misjudges her. For one reveal in your manuscript, note what the viewer, lead and opponent know at the end of the scene. What question carries into the next episode?",
+          "link": "https://www.dramaboxdb.com/movie/41000105042/the-divorced-billionaire-heiress",
+          "sources": [],
+          "tags": ["逆袭","分集钩子","身份","reveal","episode hook"]
+        },
+        {
+          "title": "The Heiress They Underestimated · 英语配音对照",
+          "titleEn": "The Heiress They Underestimated · Comparing the English dub",
+          "platform": "DramaBox",
+          "basis": "平台分别列有同名剧和标注 ENG DUB 的版本，各 81 集。挑同一场对话，记录两版的集数和时码，请英语听众只听声音，复述是谁提出了什么要求。把实际听辨结果填进试配记录。",
+          "basisEn": "DramaBox lists two editions of this 81-episode series, including an English dub. Find the same exchange in both and record each episode and timecode. Ask an English listener to identify the speaker and their demand from audio alone.",
+          "link": "https://www.dramaboxdb.com/movie/42000036321/the-heiress-they-underestimated",
+          "sources": [{"label":"英语配音发行页","labelEn":"English dub listing","url":"https://www.dramaboxdb.com/movie/42000036118/%5Beng-dub%5D-the-heiress-they-underestimated"}],
+          "tags": ["配音","听辨","时码","dub","dialogue"]
+        },
+        {
+          "title": "《三体》哪些地点可以移，哪些经历必须留",
+          "titleEn": "3 Body Problem · What can change location?",
+          "platform": "Netflix Tudum",
+          "basis": "长剧主创介绍了把当代故事主要移到英国的决定，剧中也保留了叶文洁在中国的早年经历。取自己稿件的一处地点替换，写清哪些人物选择依赖原来的历史环境，以及迁移后要补哪条因果。",
+          "basisEn": "In this long-form adaptation, the creators moved much of the present-day story to the UK and kept Ye Wenjie's earlier life in China. Pick one proposed setting change. Identify a choice rooted in the original history and the cause your new version would need to establish.",
+          "link": "https://www.netflix.com/tudum/articles/3-body-problem-teaser-release-date",
+          "sources": [{"label":"英文改编授权公告","labelEn":"English adaptation rights announcement","url":"https://about.netflix.com/en/news/the-three-body-problem-netflix-original-series"}],
+          "tags": ["长剧","文化迁移","历史语境","long-form","setting"]
+        },
+        {
+          "title": "美式英文字幕里的对白与画面文字",
+          "titleEn": "US English subtitles · Dialogue and text on screen",
+          "platform": "Netflix Partner Help Center",
+          "basis": "Netflix 英文字幕指南按剧情重要性处理同时出现的对白与画面文字。拿试拍中的一条短信或票据和一句台词，标出观众必须先读懂哪条线索，再用手机播放验证。此处参考 Netflix 的交付规范。",
+          "basisEn": "Netflix's US English guide prioritizes plot-critical information when dialogue overlaps text on screen. Pick one exchange involving a message or receipt, mark the clue a viewer needs first, then check a subtitled cut on a phone.",
+          "link": "https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977-English-USA-Timed-Text-Style-Guide",
+          "sources": [{"label":"画面文字翻译与字幕位置","labelEn":"Forced narrative subtitles","url":"https://partnerhelp.netflixstudios.com/hc/en-us/articles/217558918-Understanding-Forced-Narrative-Subtitles"}],
+          "tags": ["字幕","可读性","小屏","subtitles","legibility"]
+        },
+        {
+          "title": "国际合制提案中的人物、分集与制作条件",
+          "titleEn": "Series Mania Forum · Preparing a producer pitch",
+          "platform": "Series Mania Forum",
+          "basis": "国际合制项目征集面向单集至少 26 分钟的真人剧，英文材料包含故事一句话、人物弧线、调性与融资计划。借用这些字段检查自己的短剧提案，圈出买方能当场决定的一件事，另列仍需询价的投入。",
+          "basisEn": "The forum requests an English logline, character arcs, tone and financing plan for live-action series with episodes of at least 26 minutes. Borrow these fields for a short-drama pitch. Identify the decision the buyer can make today and the costs still needing a quote.",
+          "link": "https://seriesmania.com/forum/en/co-pro-pitching-sessions/",
+          "sources": [],
+          "tags": ["采购","合制","提案","pitch","buyer","production"]
+        },
+        {
+          "title": "三个市场的短剧观众如何发现下一部剧",
+          "titleEn": "Short-drama discovery in the US, UK and Saudi Arabia",
+          "platform": "Snap Inc. × Ipsos",
+          "basis": "2026 年 Snap 与 Ipsos 的研究讨论美国、英国和沙特阿拉伯受访者如何经推荐和社交分享发现短剧。选定一个目标市场，让当地试读者说出愿意把本项目的哪一场发给谁、为什么，把原话作为受众假设的证据。",
+          "basisEn": "A 2026 Snap and Ipsos study examines recommendations and social sharing among respondents in the US, UK and Saudi Arabia. Choose one target market and ask a local reader which scene they would share, with whom and why. Record their actual words as evidence for the audience hypothesis.",
+          "link": "https://forbusiness.snapchat.com/blog/exploring-rise-of-short-dramas",
+          "sources": [],
+          "tags": ["受众","市场","调查","audience","research","discovery"]
+        }
+      ]
     }
   ]
 }

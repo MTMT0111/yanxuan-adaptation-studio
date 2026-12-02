@@ -1,5 +1,6 @@
 import { prepareChapterReview, validateChapterReview, chapterReviewInstruction } from './chapter-review.mjs';
 import { requestSceneJSON } from './ark-review.mjs';
+import { draftLocalization } from './localization-draft.mjs';
 import { readFile } from 'node:fs/promises';
 import { generateScene, prepareScene, sceneMarkdown, validateScene } from './scene-development.mjs';
 import { createServer } from 'node:http';
@@ -10,6 +11,12 @@ import { queryQuota } from './quota.mjs';
 import { reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus } from './ark-review.mjs';
 
 const staticFiles = new Map([
+  ['/editorial-decision.mjs', ['editorial-decision.mjs', 'text/javascript; charset=utf-8']],
+  ['/international-review.mjs', ['international-review.mjs', 'text/javascript; charset=utf-8']],
+  ['/overseas-desk.js', ['overseas-desk.js', 'text/javascript; charset=utf-8']],
+  ['/overseas-desk.css', ['overseas-desk.css', 'text/css; charset=utf-8']],
+  ['/docs/demo/international-buyer-brief.md', ['docs/demo/international-buyer-brief.md', 'text/plain; charset=utf-8']],
+  ['/docs/demo/editorial-review.webp', ['docs/demo/editorial-review.webp', 'image/webp']],
   ['/chapter-review.mjs', ['chapter-review.mjs', 'text/javascript; charset=utf-8']],
   ['/chapter-review-panel.js', ['chapter-review-panel.js', 'text/javascript; charset=utf-8']],
   ['/task-templates.js', ['task-templates.js', 'text/javascript; charset=utf-8']],
@@ -230,6 +237,13 @@ const server = createServer(async (request, response) => {
     if (request.method === 'GET' && pathname === '/api/prompt/providers') {
       const providers = Object.entries(reviewSettings).map(([id, settings]) => reviewProviderStatus(id, settings));
       sendJson(response, 200, { providers });
+      return;
+    }
+    if (request.method === 'POST' && pathname === '/api/localization/draft') {
+      const body = await readJson(request, 12_000, '选段超过本地化起草上限。');
+      const provider = searchParams.get('provider') ?? 'ark';
+      const settings = Object.hasOwn(reviewSettings, provider) ? reviewSettings[provider] : {};
+      sendJson(response, 200, await draftLocalization(provider, body, settings));
       return;
     }
     if (request.method === 'POST' && pathname === '/api/prompt/review') {

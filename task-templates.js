@@ -1,5 +1,13 @@
 import {t, registerCopy} from './language.js';
 
+registerCopy({
+  '英文采购简报实例':'International acquisition brief',
+  '用此样稿开始审阅':'Review this sample',
+  '下载英文简报':'Download English brief',
+  '查看第一章审阅记录 ↗':'Open the chapter review ↗',
+  '《末场放映》第一章的编辑审阅记录':'Original editorial review of chapter one of The Last Screening',
+});
+
 registerCopy({'模板与实例':'Templates & examples','从你的任务开始，带走一份可讨论的改编方案。':'Start with a task. Leave with an adaptation plan to discuss.','完整入门实例 · 《末场放映》':'Complete introduction · The Last Screening','第一次使用？选择一个任务模板':'First visit? Choose a task template'});
 const templates = [
   {id:'review', title:['故事改编初评','Story assessment'], audience:['作者 / IP 编辑','Authors / IP editors'], image:'look-suspense-cold',
@@ -31,13 +39,41 @@ const templates = [
 export function initTaskTemplates(api) {
   const root = document.querySelector('#task-templates');
   const guide = document.querySelector('#task-guide');
+  const internationalRun = document.querySelector('#international-example-run');
+  const sampleButton = document.querySelector('#template-open-sample');
+  const internationalTask = {id:'overseas', title:['英文采购简报','International acquisition brief']};
+  let briefLoaded = false;
+  async function showInternationalExample() {
+    if (briefLoaded || location.hash !== '#international-example') return;
+    briefLoaded = true;
+    const reader = document.querySelector('#international-example-text');
+    try {
+      const response = await fetch(new URL('./docs/demo/international-buyer-brief.md', import.meta.url));
+      if (!response.ok) throw new Error('Brief unavailable');
+      const paragraphs = (await response.text()).trim().split(/\r?\n\s*\r?\n/u);
+      reader.replaceChildren(...paragraphs.map(text => {
+        if (text.startsWith('## ')) return node('h3', text.slice(3));
+        if (text.startsWith('# ')) return node('h2', text.slice(2));
+        return node('p', text);
+      }));
+    } catch {
+      briefLoaded = false;
+      reader.replaceChildren(button(t('重新加载简报','Reload brief'),showInternationalExample));
+    }
+  }
+  internationalRun.onclick = () => start('overseas',true);
+  function syncInternationalRun() { internationalRun.disabled = sampleButton.disabled; }
+  new MutationObserver(syncInternationalRun).observe(sampleButton,{attributes:true,attributeFilter:['disabled']});
+  syncInternationalRun();
+  window.addEventListener('hashchange',showInternationalExample);
+  showInternationalExample();
   let selected = 'review', opened = false, task = null;
   const label = pair => t(...pair);
   function node(tag, text, className) { const n=document.createElement(tag); if(text) n.textContent=text; if(className)n.className=className; return n; }
   function button(text, fn, className='import-action') {const b=node('button',text,className);b.type='button';b.onclick=fn;return b;}
   function start(id, demo) {
     if(demo && !api.example()) return;
-    task=templates.find(x=>x.id===id);
+    task=id==='overseas' ? internationalTask : templates.find(x=>x.id===id);
     location.hash='workbench';
     renderGuide();
     if(!demo) {document.querySelector('#story').focus();}
@@ -55,10 +91,12 @@ export function initTaskTemplates(api) {
     const review=button(t('审阅章节依据','Review chapter evidence'),()=>api.review());review.disabled=!ready;
     const deliver=button(t('准备交付','Prepare deliverable'),()=>{
       if(!api.ready())return;
+      if(task.id==='overseas'){api.openInternational();return;}
       if(task.id==='review'){document.querySelector('#review-files').open=true;document.querySelector('#review-files').scrollIntoView({block:'center'});}
       else { const preset=document.querySelector('#spec-preset'); preset.value='custom';preset.dispatchEvent(new Event('change')); const medium=document.querySelector('#spec-medium');medium.value=task.id==='live'?'真人竖屏短剧':'AIGC 竖屏短剧';medium.dispatchEvent(new Event('input'));for(const [id,value] of [['spec-minutes','1'],['spec-episodes','1']]){const field=document.getElementById(id);field.value=value;field.dispatchEvent(new Event('input'));}document.querySelector('#spec-propose').click(); }
     });deliver.disabled=!ready;
     actions.append(analyze,review,deliver);guide.append(actions);
+    if(task.id==='overseas')return;
     guide.append(node('small',task.id==='review'?t('交付：填写审阅意见后，在“审阅工具与隔天续审”导出审阅单。','Deliverable: record your review, then export it from the review tools.'):t('交付：一集、约一分钟的试做起点，可自行调整。进入提案后填写选场理由与验收条件。','Deliverable: a one-minute, one-episode starting point, editable in the pitch. Add your scene rationale and acceptance criteria.')));
   }
   function render() {
