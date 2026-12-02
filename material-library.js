@@ -3,6 +3,9 @@ import { registerCopy, t } from './language.js';
 registerCopy({
   '显示设置':'Display settings',
   '素材库':'Material library',
+  '出海案例与交付参考':'International adaptations and delivery',
+  '中英发行对照、译配与采购规范':'Bilingual releases, localization and buyer guidance',
+  '查看英文采购简报实例':'See an international acquisition brief',
   '素材分类':'Material categories',
   '红果热门短剧':'Hongguo chart titles',
   '平台榜单与正片入口':'Official charts and series links',
@@ -54,17 +57,17 @@ function card(item) {
   }
   const text = node('div');
   const metadata = [item.original, item.author, item.platform].filter(Boolean).join(' · ');
-  const title = node('h2',item.title); title.translate = false;
+  const title = node('h2',t(item.title,item.titleEn || item.title)); title.translate = false;
   text.append(title);
   if (metadata) { const p = node('p',metadata); p.className = 'field-status'; p.translate = false; text.append(p); }
-  const basis = node('p',item.basis); basis.className = 'material-basis'; basis.translate = false;
+  const basis = node('p',t(item.basis,item.basisEn || item.basis)); basis.className = 'material-basis'; basis.translate = false;
   text.append(basis);
   const sources = node('div'); sources.className = 'material-sources';
   const primary = external('查看出处',item.link);
   if (primary) sources.append(primary);
   for (const source of item.sources || []) {
     if (source.url === item.link) continue;
-    const link = external(source.label,source.url);
+    const link = external(t(source.label,source.labelEn || source.label),source.url);
     if (link) sources.append(link);
   }
   text.append(sources); li.append(text);
@@ -81,7 +84,7 @@ function render() {
     return a;
   }));
   const query = search.value.trim().toLowerCase();
-  const items = group.items.filter(item => [item.title,item.author,item.original,item.platform,item.basis,...(item.tags || [])]
+  const items = group.items.filter(item => [item.title,item.titleEn,item.author,item.original,item.platform,item.basis,item.basisEn,...(item.tags || [])]
     .filter(Boolean).join(' ').toLowerCase().includes(query));
   status.textContent = items.length ? t(items.length + ' 条素材', items.length + ' entries') : '没有找到匹配的素材。';
   list.replaceChildren(...items.slice(0,count).map(card));

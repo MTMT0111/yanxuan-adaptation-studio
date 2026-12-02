@@ -1191,6 +1191,13 @@ loadSamples();
 updateIntake();
 
 initTaskTemplates({
+  openInternational: () => {
+    if (!currentReport?.chapters[chapterIndex]) return;
+    cooperation.recommendChapter(chapterIndex, adaptationSpec.snapshot()?.medium);
+    const panel = document.getElementById('overseas-desk');
+    panel.open = true;
+    requestAnimationFrame(() => { panel.querySelector('summary')?.focus(); panel.scrollIntoView({block:'start'}); });
+  },
   example: () => { templateSample.click(); return location.hash === '#workbench'; },
   ready: () => Boolean(currentReport),
   review: () => { switchReviewView(true); chapterTitle.focus(); },
