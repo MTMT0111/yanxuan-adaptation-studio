@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/audience-library.css">
     <link rel="stylesheet" href="/workspace.css">
     <link rel="stylesheet" href="/screening.css">
+    <link rel="stylesheet" href="/buyer-desk.css">
     <link rel="stylesheet" href="/development.css">
     <link rel="stylesheet" href="/reference-shelf.css">
     <link rel="stylesheet" href="/evaluation-panel.css">
@@ -157,6 +158,11 @@
         <section id="screening-handoff" class="screening-handoff" hidden>
           <h3>初筛记录</h3>
           <p><span id="screening-handoff-state"></span><span id="screening-handoff-reason" translate="no"></span></p>
+          <div id="mandate-handoff" hidden>
+            <p id="mandate-summary" translate="no"></p>
+            <button class="import-action" type="button" id="mandate-prepare">按本次需求准备英文简报</button>
+            <span id="mandate-next" class="field-status" role="status"></span>
+          </div>
           <button type="button" class="import-action" id="screening-assess">填写全稿初评</button>
           <a href="#screening">返回来稿初筛</a>
         </section>
@@ -481,9 +487,60 @@
         <div id="audience-library"></div>
         <div id="works-index"></div>
       </section>
+      <section id="buyer-desk" data-pane="buyer-desk" class="shell desk-section" aria-labelledby="buyer-heading" hidden>
+        <header class="desk-heading"><h1 id="buyer-heading">海外采购选稿</h1><a href="#screening">来稿初筛</a></header>
+        <div class="buyer-toolbar">
+          <label>采购需求<select id="buyer-brief-select"></select></label>
+          <div class="buyer-actions">
+            <button type="button" class="import-action" id="buyer-new">新建需求</button>
+            <button type="button" class="import-action" id="buyer-export" disabled><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 导出英文内部清单</button>
+          </div>
+        </div>
+        <p id="buyer-status" role="status"></p>
+        <details id="buyer-brief-details" class="buyer-fold">
+          <summary><strong>买方需求</strong> <small id="buyer-caption" translate="no"></small></summary>
+          <form id="buyer-form" class="buyer-fields">
+            <label>采购方 / 内部代称<input id="buyer-name" required maxlength="100"></label>
+            <label>目标市场<select id="buyer-market"></select></label>
+            <label>所需题材<select id="buyer-genre"></select></label>
+            <label>制作形态<select id="buyer-format"></select></label>
+            <label>目标受众<textarea id="buyer-audience" rows="2" maxlength="400"></textarea></label>
+            <label>预算、集数及创作条件<textarea id="buyer-constraints" rows="2" maxlength="400"></textarea></label>
+            <label class="buyer-check buyer-wide"><input id="buyer-unadapted" type="checkbox"> 只考虑尚未改编的作品</label>
+            <div class="buyer-actions buyer-wide"><button id="buyer-save" type="submit" class="primary">保存需求</button>
+              <button id="buyer-cancel" type="button" class="import-action">取消编辑</button>
+              <button id="buyer-delete" type="button" class="review-export">删除需求</button></div>
+          </form>
+        </details>
+        <div id="buyer-empty" class="buyer-empty"><p id="buyer-empty-message"></p><a href="#screening" id="buyer-import">导入授权来稿</a></div>
+        <div id="buyer-results" hidden>
+          <div class="buyer-result-header"><h2>来稿与需求对照</h2><span id="buyer-count"></span></div>
+          <dl id="buyer-criteria" class="buyer-criteria"></dl>
+          <div class="buyer-result-layout">
+            <ul id="buyer-titles" aria-label="来稿"></ul>
+            <article id="buyer-candidate">
+              <header><h3 id="buyer-title" translate="no" tabindex="-1"></h3><span id="buyer-fit"></span></header>
+              <ul id="buyer-reasons"></ul>
+              <details id="buyer-supply-details" class="buyer-fold">
+                <summary><strong>稿源与作者意愿</strong></summary>
+                <form id="buyer-supply-form" class="buyer-fields">
+                  <label>稿源类型<select id="buyer-supply-source"></select></label>
+                  <label>稿源凭据（内部）<input id="buyer-supply-source-ref" maxlength="300"></label>
+                  <label>作者洽谈意愿<select id="buyer-supply-willingness"></select></label>
+                  <label>沟通记录出处（内部）<input id="buyer-supply-contact-ref" maxlength="300"></label>
+                  <label>编辑核实的题材<select id="buyer-supply-genre"></select></label>
+                  <fieldset id="buyer-supply-formats" class="buyer-wide"><legend>编辑判定适用的形态</legend></fieldset>
+                  <div class="buyer-actions buyer-wide"><button type="submit" class="import-action" id="buyer-supply-save">保存稿源记录</button><button type="button" class="review-export" id="buyer-supply-cancel">取消编辑</button></div>
+                </form>
+              </details>
+              <button type="button" class="primary" id="buyer-open">回到原文复审 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowRight"></use></svg></button>
+            </article>
+          </div>
+        </div>
+      </section>
       <section id="screening" data-pane="screening" class="shell desk-section" aria-labelledby="screening-heading" hidden>
         <header class="screening-heading">
-          <div><h1 id="screening-heading">来稿初筛</h1><p class="field-status">逐篇核对候选章节，决定哪些故事进入复审。</p></div>
+          <div><h1 id="screening-heading">来稿初筛</h1><p class="field-status">逐篇核对候选章节，决定哪些故事进入复审。</p><a href="#buyer-desk">按海外采购需求选稿</a></div>
           <div class="screening-import">
             <button type="button" id="screening-import" class="primary"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileUp"></use></svg> 导入并保存来稿</button>
             <input type="file" multiple id="screening-files" accept=".docx,.txt,.md,.markdown,.fountain" hidden>
@@ -538,7 +595,7 @@
       </section>
       <section id="prompt-studio" data-pane="prompt-studio" class="shell desk-section" aria-label="提示词修订" hidden></section>
       <section id="cooperation" data-pane="cooperation" class="shell desk-section" aria-labelledby="cooperation-title" hidden>
-        <header class="desk-heading"><div><h1 id="cooperation-title">采购提案</h1></div><a href="#decisions">送审与试改记录</a><a href="#workbench">返回稿件审阅</a></header>
+        <header class="desk-heading"><div><h1 id="cooperation-title">采购提案</h1></div><a href="#buyer-desk">按海外采购需求选稿</a><a href="#decisions">送审与试改记录</a><a href="#workbench">返回稿件审阅</a></header>
         <div class="project-toolbar">
           <label for="project-select">项目</label><select id="project-select"></select>
           <label for="project-plan">方案</label><select id="project-plan"></select>

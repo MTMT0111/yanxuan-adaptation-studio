@@ -9,24 +9,38 @@ with sync_playwright() as p:
     b = p.chromium.launch(channel=os.environ.get('PLAYWRIGHT_CHANNEL', 'msedge'), headless=True)
     ctx = b.new_context(accept_downloads=True)
     errors = []
-    # Create an existing v2 library before the new client opens its connection.
-    legacy = ctx.new_page()
-    legacy.route('**/upgrade-seed', lambda route: route.fulfill(body='<html></html>',content_type='text/html'))
-    legacy.goto(base + 'upgrade-seed')
-    legacy.evaluate("""async () => {
+    def seed_library(context, prior_store=None):
+        legacy = context.new_page()
+        legacy.route('**/upgrade-seed', lambda route: route.fulfill(body='<html></html>',content_type='text/html'))
+        legacy.goto(base + 'upgrade-seed')
+        legacy.evaluate("""async priorStore => {
       const name='yanxuan-adaptation-projects';
       await new Promise((ok,fail) => {
-        const r=indexedDB.open(name,2);
+        const r=indexedDB.open(name,priorStore ? 3 : 2);
         r.onupgradeneeded=()=>{
           const db=r.result;
           db.createObjectStore('projects',{keyPath:'id'});
           db.createObjectStore('catalog',{keyPath:'id'}).add({id:'legacy',name:'Legacy',updatedAt:'2001'});
           const s=db.createObjectStore('screening',{keyPath:'projectId'});
           s.createIndex('fingerprint','fingerprint',{unique:true});
+          if (priorStore) db.createObjectStore(priorStore,{keyPath:'id'}).add({id:'prior-record'});
         };
         r.onsuccess=()=>{r.result.close();ok()};r.onerror=fail;
       });
-    }""")
+    }""", prior_store)
+        return legacy
+
+    for prior_store in ['buyerBriefs', 'selectionBatches']:
+        with b.new_context() as migration:
+            probe = seed_library(migration, prior_store)
+            ids = probe.evaluate("""async base => {
+                const store = await import(base+'project-store.js');
+                return Promise.all([store.listBuyerBriefs(),store.listSelectionBatches()])
+                    .then(tables => tables.map(rows => rows.map(row => row.id)));
+            }""",base)
+            assert ids == ([['prior-record'],[]] if prior_store == 'buyerBriefs' else [[],['prior-record']]), ids
+    print('both v3 layouts retained the original record and acquired the missing store')
+    seed_library(ctx)
     page = ctx.new_page(); page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(base+'#screening'); page.wait_for_selector('#screening-import')
     assert page.evaluate("async base => (await (await import(base+'project-store.js')).listProjects()).some(x=>x.id==='legacy')",base)

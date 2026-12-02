@@ -1,4 +1,6 @@
 export const interfaceCopy = {
+  '按海外采购需求选稿':'Screen for an overseas buyer',
+  '按本次需求准备英文简报':'Prepare English brief for this request',
   '来稿初筛':'Manuscript shortlist',
   '从一批故事里选出值得复审的作品，再和作者讨论改编。':'Shortlist stories for editorial review and discuss adaptations with their authors.',
   '进入来稿初筛':'Open manuscript shortlist',

@@ -46,10 +46,21 @@ export const formats = {
 export function emptyReview() {
   return {logline:'', rationale:'', localization:'', checks:{}};
 }
-export function sceneKey(context, market) {
-  return JSON.stringify([context.chapter.id, context.range.start, context.range.end, context.format, context.buyer, market]);
+export function sceneKey(context, market, brief) {
+  const parts = [context.chapter.id, context.range.start, context.range.end, context.format, context.buyer, market];
+  if (brief) parts.push(brief.id,brief.revision);
+  return JSON.stringify(parts);
 }
 const within = (value, max) => typeof value === 'string' && value.length <= max;
+const briefFields = ['id','revision','buyer','market','format','genre','audience','constraints','requireUnadapted'];
+export function proposalRequirements(brief) {
+  if (!brief || !within(brief.id,100) || !brief.id.trim() || !Number.isSafeInteger(brief.revision) || brief.revision < 1
+    || !within(brief.buyer,100) || !brief.buyer.trim() || brief.buyer !== brief.buyer.trim()
+    || !Object.hasOwn(markets,brief.market) || !Object.hasOwn(formats,brief.format)
+    || !['any','逆袭','甜宠','悬疑','现实'].includes(brief.genre) || typeof brief.requireUnadapted !== 'boolean'
+    || !within(brief.audience,400) || !within(brief.constraints,400)) return null;
+  return Object.fromEntries(briefFields.map(field => [field,brief[field]]));
+}
 export function validSnapshot(data, chapters) {
   if (data === undefined) return true;
   if (data?.version !== 1 || !Object.hasOwn(markets,data.market) || !Array.isArray(data.records)) return false;
@@ -62,8 +73,13 @@ export function validSnapshot(data, chapters) {
     keys.add(key);
     let parts;
     try { parts = JSON.parse(key); } catch { return false; }
-    if (!Array.isArray(parts) || parts.length !== 6) return false;
-    const [id,start,end,format,buyer,market] = parts;
+    if (!Array.isArray(parts) || ![6,8].includes(parts.length) || !review || typeof review !== 'object' || Array.isArray(review)) return false;
+    const [id,start,end,format,buyer,market,briefId,revision] = parts;
+    if (parts.length === 8) {
+      const brief = proposalRequirements(review.brief);
+      if (!brief || Object.keys(review.brief).length !== briefFields.length || brief.market !== market || brief.buyer !== buyer
+        || brief.format !== format || brief.id !== briefId || brief.revision !== revision) return false;
+    } else if (review.brief !== undefined) return false;
     const chapter = knownChapters.get(id);
     return key === JSON.stringify(parts) && chapter
       && Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= chapter.start && end <= chapter.end && end > start
