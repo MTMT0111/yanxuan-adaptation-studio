@@ -165,6 +165,22 @@ with sync_playwright() as p:
     page.locator('#selection-desk > summary').click()
     page.get_by_label('选择批次',exact=True).select_option(label='第一批 · QA-studio')
     expect(page.locator('.selection-editor')).to_contain_text('根据场地档期补充说明')
+    expect(f('kind')).to_be_disabled()
+    expect(btn('移出本批')).to_be_disabled()
+    protected = page.evaluate("""async base => {
+      const {listSelectionBatches,saveSelectionBatch,registerSelectionSubmission}=await import(base+'project-store.js');
+      const {listSelectionSubmissions}=await import(base+'submission-history.mjs');
+      const record=(await listSelectionSubmissions()).find(r=>!r.practice);
+      const batch=(await listSelectionBatches()).find(b=>b.id===record.selection.batchId);
+      const withoutEntry=batch.entries.filter(e=>e.projectId!==record.selection.projectId);
+      const changed=await Promise.allSettled([
+        saveSelectionBatch({...batch,kind:'practice'}),
+        saveSelectionBatch({...batch,entries:withoutEntry}),
+        registerSelectionSubmission({...record.selection,projectId:'removed-project'},false,()=>{throw Error('unexpected write')})
+      ]);
+      return changed.map(r=>r.reason?.message);
+    }""", base)
+    assert protected == ['selectionHistory'] * 3
     page.locator('#language').click(); expect(btn('Save batch')).to_be_visible()
     page.set_viewport_size({'width':390,'height':844})
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -185,6 +201,26 @@ with sync_playwright() as p:
     page.locator('#decision-return').click()
     expect(f('name')).to_have_value('黑客松演练')
     expect(page.locator('.selection-editor')).to_contain_text('V1')
+    race = page.evaluate("""async base => {
+      const {listSelectionBatches,saveSelectionBatch,registerSelectionSubmission}=await import(base+'project-store.js');
+      const {submissionRecords,listSelectionSubmissions}=await import(base+'submission-history.mjs');
+      const reference=(await listSelectionSubmissions()).find(r=>!r.practice);
+      const source=(await listSelectionBatches()).find(b=>b.id===reference.selection.batchId);
+      const entry=source.entries.find(e=>e.projectId===reference.selection.projectId);
+      const copy=await saveSelectionBatch({...source,id:crypto.randomUUID(),revision:0,paid:'',entries:[entry]});
+      const selection={...reference.selection,batchId:copy.id};
+      let acquired,release;
+      const inProgress=new Promise(resolve=>acquired=resolve), resume=new Promise(resolve=>release=resolve);
+      const registering=registerSelectionSubmission(selection,false,async()=>{
+        acquired(); await resume;
+        await submissionRecords('readwrite',s=>s.add({...reference,id:crypto.randomUUID(),selection}));
+      });
+      await inProgress;
+      const removing=saveSelectionBatch({...copy,entries:[]}).then(()=>'removed',e=>e.message);
+      release(); await registering;
+      return removing;
+    }""", base)
+    assert race == 'selectionHistory'
     assert not errors, errors
     print('PASS: fast screening, exact second scene, rights-gated export, two submission versions, feedback history, reload, rehearsal without client, legacy pilot flows, mobile and English')
     b.close()

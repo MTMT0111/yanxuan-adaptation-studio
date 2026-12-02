@@ -1,3 +1,5 @@
+import { listSelectionSubmissions } from './submission-history.mjs';
+
 const projectStore = 'projects';
 const catalogStore = 'catalog';
 const screeningStore = 'screening';
@@ -241,12 +243,45 @@ export async function saveSelectionBatch(batch) {
   const {batchError,isPracticeText,locateSelection} = await import('./selection-batch.mjs');
   const failure = batchError(batch);
   if (failure) throw new Error(failure);
+  return navigator.locks.request('selection-history:' + batch.id, async () => {
+    const history = batch.revision ? (await listSelectionSubmissions()).filter(row=>row.selection.batchId === batch.id) : [];
+    return persistSelectionBatch(batch,history,isPracticeText,locateSelection);
+  });
+}
+
+// Batch membership and the recipient's copy live in separate IndexedDB databases.
+// Use the same origin-wide lock for batch edits and first-time/revised submissions.
+export function registerSelectionSubmission(selection, practice, write) {
+  if (!selection) return write();
+  return navigator.locks.request('selection-history:' + selection.batchId, async () => {
+    const batch = await transact(['selectionBatches'],'readonly',(tx,done) => {
+      const read = tx.objectStore('selectionBatches').get(selection.batchId);
+      read.onsuccess = () => done(read.result);
+    });
+    if (!batch || batch.kind !== (practice ? 'practice' : 'live') ||
+        !batch.entries.some(entry=>entry.projectId===selection.projectId && entry.fingerprint===selection.fingerprint)) {
+      throw new Error('selectionHistory');
+    }
+    return write();
+  });
+}
+
+function persistSelectionBatch(batch,history,isPracticeText,locateSelection) {
   return transact(['selectionBatches',screeningStore,projectStore],'readwrite',(tx,done,abort) => {
     const store = tx.objectStore('selectionBatches');
     const read = store.get(batch.id);
     read.onsuccess = () => {
       const before = read.result;
       if ((before?.revision ?? 0) !== batch.revision) return abort(revisionConflict());
+      if (before) {
+        const matches = (entry, selection) => entry.projectId === selection.projectId && (!selection.fingerprint || entry.fingerprint === selection.fingerprint);
+        for (const {selection,practice} of history) {
+          if ((before.kind !== batch.kind && batch.kind !== (practice ? 'practice' : 'live')) ||
+              (before.entries.some(entry=>matches(entry,selection)) && !batch.entries.some(entry=>matches(entry,selection)))) {
+            return abort(new Error('selectionHistory'));
+          }
+        }
+      }
       const saved = {...batch, revision:batch.revision + 1, updatedAt:new Date().toISOString()};
       // Verify newly attached sources and every source promoted from rehearsal to a live pilot.
       const previous = new Map(before?.entries.map(entry => [entry.projectId,entry]));
