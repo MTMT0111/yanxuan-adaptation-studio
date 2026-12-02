@@ -11,6 +11,9 @@ import { queryQuota } from './quota.mjs';
 import { reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus } from './ark-review.mjs';
 
 const staticFiles = new Map([
+  ['/samples.mjs', ['samples.mjs','text/javascript; charset=utf-8']],
+  ['/selection-batch.mjs', ['selection-batch.mjs','text/javascript; charset=utf-8']],
+  ['/selection-panel.js', ['selection-panel.js','text/javascript; charset=utf-8']],
   ['/analysis.mjs', ['analysis.mjs','text/javascript; charset=utf-8']],
   ['/manuscript.mjs', ['manuscript.mjs','text/javascript; charset=utf-8']],
   ['/screening-intake.mjs', ['screening-intake.mjs','text/javascript; charset=utf-8']],

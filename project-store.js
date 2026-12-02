@@ -6,14 +6,17 @@ let database;
 function openDatabase() {
   if (database) return database;
   database = new Promise((resolve, reject) => {
-    const request = indexedDB.open('yanxuan-adaptation-projects', 2);
+    const request = indexedDB.open('yanxuan-adaptation-projects', 3);
     request.onupgradeneeded = ({oldVersion}) => {
       if (oldVersion < 1) {
         request.result.createObjectStore(projectStore, { keyPath: 'id' });
         request.result.createObjectStore(catalogStore, { keyPath: 'id' });
       }
-      const screenings = request.result.createObjectStore(screeningStore, {keyPath:'projectId'});
-      screenings.createIndex('fingerprint','fingerprint',{unique:true});
+      if (oldVersion < 2) {
+        const screenings = request.result.createObjectStore(screeningStore, {keyPath:'projectId'});
+        screenings.createIndex('fingerprint','fingerprint',{unique:true});
+      }
+      request.result.createObjectStore('selectionBatches', {keyPath:'id'});
     };
     request.onsuccess = () => {
       const db = request.result;
@@ -220,6 +223,68 @@ export function readScreenings() {
   return transact([screeningStore], 'readonly', (tx, setResult) => {
     const request = tx.objectStore(screeningStore).getAll();
     request.onsuccess = () => setResult(request.result);
+  });
+}
+
+export function listSelectionBatches() {
+  return transact(['selectionBatches'],'readonly',(tx,done) => {
+    const read = tx.objectStore('selectionBatches').getAll();
+    read.onsuccess = () => done(read.result.sort((a,b) => b.updatedAt.localeCompare(a.updatedAt)));
+  });
+}
+
+export async function saveSelectionBatch(batch) {
+  const {batchError,isPracticeText,locateSelection} = await import('./selection-batch.mjs');
+  const failure = batchError(batch);
+  if (failure) throw new Error(failure);
+  return transact(['selectionBatches',screeningStore,projectStore],'readwrite',(tx,done,abort) => {
+    const store = tx.objectStore('selectionBatches');
+    const read = store.get(batch.id);
+    read.onsuccess = () => {
+      const before = read.result;
+      if ((before?.revision ?? 0) !== batch.revision) return abort(revisionConflict());
+      const saved = {...batch, revision:batch.revision + 1, updatedAt:new Date().toISOString()};
+      // Verify newly attached sources and every source promoted from rehearsal to a live pilot.
+      const previous = new Map(before?.entries.map(entry => [entry.projectId,entry]));
+      const verify = batch.entries.filter(entry => {
+        const old = previous.get(entry.projectId);
+        return !old || old.fingerprint !== entry.fingerprint || before.kind !== batch.kind ||
+          JSON.stringify(old.anchor) !== JSON.stringify(entry.anchor);
+      });
+      let remaining = verify.length;
+      function persist() {
+        if (saved.kind !== 'live' || !(Number(saved.paid) > 0)) { store.put(saved); done(saved); return; }
+        const scan = store.openCursor();
+        scan.onsuccess = () => {
+          const cursor = scan.result;
+          if (!cursor) { store.put(saved); done(saved); return; }
+          const other = cursor.value;
+          if (other.id !== saved.id && other.kind === 'live' && Number(other.paid) > 0 &&
+              other.client.trim() === saved.client.trim() &&
+              (other.order.trim() === saved.order.trim() || other.receipt.trim() === saved.receipt.trim())) {
+            abort(new Error('paymentConflict')); return;
+          }
+          cursor.continue();
+        };
+      }
+      if (!remaining) return persist();
+      for (const entry of verify) {
+        const check = tx.objectStore(screeningStore).get(entry.projectId);
+        check.onsuccess = () => {
+          if (check.result?.fingerprint !== entry.fingerprint) return abort(new Error('missing'));
+          const source = tx.objectStore(projectStore).get(entry.projectId);
+          source.onsuccess = () => {
+            if (!source.result) return abort(new Error('missing'));
+            if (batch.kind === 'live' && (source.result.sample || isPracticeText(source.result.text))) return abort(new Error('demo'));
+            if (entry.anchor) {
+              try { entry.anchor = locateSelection(source.result.text,entry.anchor.excerpt); }
+              catch (error) { return abort(error); }
+            }
+            if (--remaining === 0) persist();
+          };
+        };
+      }
+    };
   });
 }
 
