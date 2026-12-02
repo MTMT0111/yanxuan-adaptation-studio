@@ -1,5 +1,6 @@
 import { registerCopy, t } from './language.js';
-import { submissionId, appendResponse, appendSubmission } from './submission-history.mjs';
+import { submissionId, appendResponse, appendSubmission, submissionRecords as records } from './submission-history.mjs';
+import { registerSelectionSubmission } from './project-store.js';
 
 const englishStages = {
   submitted: 'Submitted, awaiting response', evidence: 'More evidence requested', held: 'Development on hold',
@@ -40,31 +41,7 @@ function node(tag, text) {
   return item;
 }
 
-// One IndexedDB transaction per edit keeps simultaneous tabs from replacing each other's decisions.
-let database;
-function openRecords() {
-  if (!database) database = new Promise((resolve, reject) => {
-    const req = indexedDB.open('adaptation-editor-decisions', 1);
-    req.onupgradeneeded = () => req.result.createObjectStore('submissions', { keyPath: 'id' });
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  }).catch(error => { database = undefined; throw error; });
-  return database;
-}
-async function records(mode, work) {
-  const db = await openRecords();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('submissions', mode);
-    let result;
-    tx.oncomplete = () => resolve(result?.result);
-    tx.onabort = () => reject(tx.error || new Error('记录已变化，请重新查看。'));
-    result = work(tx.objectStore('submissions'), tx);
-  });
-}
-
-export function listSelectionSubmissions() {
-  return records('readonly',store => store.getAll()).then(rows => rows.filter(row => row.selection));
-}
+export { listSelectionSubmissions } from './submission-history.mjs';
 
 const readingLabels = {independent:['独立阅读','Independent read'],discussed:['会中讨论','Meeting discussion'],unknown:['未记录','Unrecorded']};
 export function eventLabel(event) {
@@ -236,6 +213,7 @@ export function setupDevelopment(context) {
     catch (error) {
       status.textContent = error.message === 'unchanged' ? t('这份简报已经登记，请先修改提案。','This copy was already registered. Revise the brief first.') :
         error.message === 'revisionReason' ? t('请填写本次修改与补证依据。','Enter what changed and the supporting evidence.') :
+        error.message === 'selectionHistory' ? t('批次或候选稿件已变化，请返回选片批次核对。','The batch or candidate changed. Return to the selection batch to verify it.') :
         error.name === 'ConstraintError' ? '这个稿本已登记，请在已有记录中补充反馈。' : '记录未保存，请重新打开本页核对浏览器存储和最新记录。';
     }
   }
@@ -249,14 +227,14 @@ export function setupDevelopment(context) {
     const time = new Date().toISOString();
     const next = ctx.brief ? appendSubmission(previous || initial,ctx.brief,byId('decision-revision').value,time) :
       {...initial,events:[{stage:'submitted',time}]};
-    await records('readwrite',(store,tx) => {
+    await registerSelectionSubmission(initial.selection, practice, () => records('readwrite',(store,tx) => {
       if (!previous || !ctx.brief) return store.add(next);
       const q = store.get(id);
       q.onsuccess = () => {
         if (q.result?.events.length !== previous.events.length) { tx.abort(); return; }
         store.put(next);
       };
-    });
+    }));
     byId('decision-revision').value = '';
     return practice ? '已登记演练。' : '已登记实际送审。';
   });

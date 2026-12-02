@@ -13,6 +13,7 @@ const choices = {
   quoteDecision:{pending:['待确认','Pending'],accepted:['已接受','Accepted'],declined:['已拒绝','Declined']},
 };
 const errors = {
+  selectionHistory:['已有送审历史，须保留对应的记录类型和稿件。请重载批次核对。','This submission has a history. Keep its record type and manuscript or reload the batch.'],
   citation:['请粘贴同一章节中可唯一定位的连续原文，最多 300 字符。','Paste a unique, continuous passage of up to 300 characters from one chapter.'],
   resource:['资源数量须为非负整数，金额最多两位小数，均不超过十亿。','Resources must be whole nonnegative counts or CNY with up to two decimals, at most one billion.'],
   estimateSource:['请注明制作估算的依据或询价出处。','Give the basis for the production estimate.'],
@@ -96,6 +97,7 @@ export function setupSelectionDesk(openReview) {
   let submissions = new Map(), requestedSelection;
   const auditOpen = new Set();
   const historyFor = entry => submissions.get(submissionId(entry.fingerprint,batch.kind === 'practice',{batchId:batch.id,projectId:entry.projectId}));
+  const batchHistory = () => [...submissions.values()].filter(record=>record.selection.batchId === batch.id);
   const quoteDrafts = new Map();
   let saveButton, exportButton, matrix, editor, ledger, state;
   const selected = () => batch.entries.find(e => e.projectId === editing);
@@ -116,6 +118,13 @@ export function setupSelectionDesk(openReview) {
     el.dataset.field = key;
     if (select) {
       for (const [value,labels] of Object.entries(select)) el.add(new Option(t(...labels),value));
+      if (key === 'kind') {
+        const history = batchHistory();
+        for (const option of el.options) {
+          option.disabled = option.value !== obj.kind && history.some(record=>(record.practice ? 'practice' : 'live') !== option.value);
+        }
+        el.disabled = [...el.options].every(option=>option.value === obj.kind || option.disabled);
+      }
     } else if (type === 'long') { el.rows = 2; el.maxLength = 2500; }
     else {
       el.type = type;
@@ -269,7 +278,8 @@ export function setupSelectionDesk(openReview) {
       delete entry.anchor; quoteDrafts.delete(entry.projectId); markDirty(); renderMatrix(); renderEditor();
     }));
     const history = historyFor(entry);
-    remove.disabled = Boolean(history || entry.producer !== 'pending' || entry.feedback || entry.source);
+    remove.disabled = Boolean(batchHistory().some(record=>record.selection.projectId === entry.projectId) ||
+      entry.producer !== 'pending' || entry.feedback || entry.source);
     editor.append(row('selection-subheading',h,open,remove),
       field(entry,'outcome','本批判断','Batch decision'),field(entry,'fit','取舍理由','Comparative rationale','long'));
     if (entry.outcome === 'pick') {

@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="/overseas-desk.css">
     <link rel="stylesheet" href="/appearance.css">
     <link rel="stylesheet" href="/exchange.css">
+    <link rel="stylesheet" href="/shelf-picks.css">
     <link rel="stylesheet" href="/exchange-zhihu.css">
     <link rel="stylesheet" href="/desk-navigation.css">
     <script type="module" src="/service-desk.js"></script>
@@ -60,25 +61,13 @@
         <header class="ex-mast">
           <img src="/cover.webp" alt="" class="ex-cover" width="1600" height="640">
           <div class="shell ex-mast-inner">
-            <div><h1 id="ex-heading">作品选片厅</h1><p>为下一部短剧，找到值得试拍的故事。</p></div>
+            <div><h1 id="ex-heading">作品选片厅</h1></div>
             <div class="ex-mast-links"><a class="ex-light" href="#exchange-submit">作者投稿 <span aria-hidden="true">↗</span></a><a href="#exchange-edit">编辑入口 <span aria-hidden="true">↗</span></a></div>
           </div>
         </header>
         <div class="shell ex-body">
           <button type="button" id="exchange-retry-module" class="ex-outline" hidden>重新加载选片厅</button>
-          <div class="ex-section-top" id="ex-catalog-heading">
-            <div><h2>在选作品</h2><p>查看作者公开的梗概、编辑推荐的试拍场和制作条件。</p></div>
-            <button type="button" id="ex-refresh" class="ex-outline">刷新目录</button>
-          </div>
-          <div class="ex-filters">
-            <label>题材<select id="ex-genre"></select></label>
-            <label>制作形态<select id="ex-format"></select></label>
-            <label>适合团队<select id="ex-team"></select></label>
-            <button type="button" id="ex-reset" class="ex-text" hidden>清除筛选</button>
-          </div>
-          <div id="ex-state" role="status" class="ex-state" translate="no"></div>
-          <button type="button" id="exchange-retry-module" class="ex-outline" hidden>重新加载选片厅</button>
-          <div id="ex-list" class="ex-list" translate="no"></div>
+          <div id="story-shelf" class="story-shelf" translate="no"></div>
           <article id="ex-detail" class="ex-detail" tabindex="-1" translate="no" hidden></article>
           <details id="ex-intent" class="ex-fold" hidden>
             <summary>登记公开合作意向</summary>
@@ -94,27 +83,22 @@
               <div class="ex-form-actions"><button class="ex-solid" type="submit">准备意向草稿</button><span role="status" class="ex-result" translate="no"></span></div>
             </form>
           </details>
-          <section class="ex-studies" aria-labelledby="ex-study-title">
-            <div class="ex-section-top"><div><h2 id="ex-study-title">已播改编对照</h2><p>从原著和成片里，看一场戏怎样成立。</p></div><a href="#screen-studies">全部镜头对照 <span aria-hidden="true">↗</span></a></div>
-            <div class="ex-strip">
-              <a class="ex-frame" href="#study-qianjinmou-rescue-reframed"><div class="ex-sequence"><img src="/study-media/qianjinmou-0001.webp" alt="" width="360" height="640"><img src="/study-media/qianjinmou-0006.webp" alt="" width="360" height="640"><small>红果 · 01 / 00:01–00:06</small></div><strong>《锁金宫》 → 《千金谋》</strong><span>从婚后自述，读懂首集救人场的选择。</span></a>
-              <a class="ex-frame" href="#study-scent-of-time-wedding"><div><img src="/study-media/wash-0800.webp" alt="" width="320" height="180"><small>优酷 · 01 / 08:00</small></div><strong>《洗铅华》 → 《为有暗香来》</strong><span>雪地、红盖头、抬眼，三次切换交代重生。</span></a>
-              <a class="ex-frame" href="#study-zhibi-visible-agency"><div><img src="/study-media/zhibi-1532.webp" alt="" width="320" height="180"><small>WeTV · 01 / 15:32</small></div><strong>《执笔者》 → 《执笔》</strong><span>读编剧谈人物主动性，再看首集对峙的站位。</span></a>
-            </div>
-          </section>
+          <div class="ex-sync"><div id="ex-state" role="status" class="ex-state" translate="no"></div><button type="button" id="ex-refresh" class="ex-text">刷新目录</button></div>
           <details id="exchange-submit" class="ex-fold">
             <summary>作者投稿</summary>
             <form id="ex-submission-form" class="ex-form">
-              <p class="ex-public">只提交有权公开的作品资料。投稿即发布到公开 GitHub Issues，编辑复核后才会进入选片厅。请保留原稿、联系方式与许可文件。</p>
+              <p class="ex-public">发布后，作品简介和 GitHub 署名对所有人可见。原稿、联系方式和许可文件请私下保留。</p>
               <div class="ex-fields">
                 <label>作品名称<input name="title" required maxlength="80" autocomplete="off"></label>
                 <label>作者公开署名<input name="authorAlias" required maxlength="60" autocomplete="off"></label>
                 <label>作品题材<select name="genre" required></select></label>
                 <label>拟改编形态<select name="format" required></select></label>
                 <label class="ex-wide">可公开梗概<textarea name="synopsis" required rows="4" maxlength="600" placeholder="用自己的话介绍主角、困境和关键选择，最多 600 字。"></textarea></label>
+                <label class="ex-wide">我最想拍的一场（选填）<textarea name="scenePitch" rows="2" maxlength="240"></textarea></label>
                 <label class="ex-wide">公开作品页（选填）<input name="sourceUrl" type="url" maxlength="400" placeholder="https://" inputmode="url"></label>
               </div>
               <label class="ex-consent"><input name="shareConsent" type="checkbox" required>我有权公开以上内容，同意将其作为投稿发布。</label>
+              <label class="ex-consent"><input name="directListingConsent" type="checkbox">我允许作品直接上架，并接受采购方在公开投稿页具名洽谈。仅需编辑初评时可留空。</label>
               <div class="ex-form-actions"><button class="ex-solid" type="submit">准备投稿草稿</button><span role="status" class="ex-result" translate="no"></span></div>
             </form>
           </details>

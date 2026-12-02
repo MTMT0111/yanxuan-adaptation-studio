@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   issues:
-    types: [labeled, unlabeled, edited, reopened, closed, deleted, transferred]
+    types: [opened, labeled, unlabeled, edited, reopened, closed, locked, unlocked, deleted, transferred]
   issue_comment:
     types: [created, edited, deleted]
   workflow_dispatch:
@@ -22,6 +22,10 @@ jobs:
       github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
       (!github.event.issue.pull_request &&
         (contains(github.event.issue.labels.*.name, 'exchange-reviewed') ||
+         (github.event_name == 'issues' &&
+          (contains(github.event.issue.body, '<!-- adaptation-exchange:author-direct:v1 -->') ||
+           contains(github.event.changes.body.from, '<!-- adaptation-exchange:author-direct:v1 -->') ||
+           github.event.action == 'deleted' || github.event.action == 'transferred')) ||
          github.event.label.name == 'exchange-reviewed' || github.event.label.name == 'exchange-withdrawn'))
     permissions:
       contents: read
@@ -41,7 +45,7 @@ jobs:
         env:
           PAGES_BASE: ${{ steps.pages.outputs.base_path }}
         run: node scripts/build-pages.mjs --base "${PAGES_BASE%/}/"
-      - name: Publish verified catalogue
+      - name: Build public exchange catalogue
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/build-exchange-catalogue.mjs

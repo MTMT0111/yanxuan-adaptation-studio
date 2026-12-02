@@ -14,7 +14,8 @@ const fetchImpl = (input,options) => {
   return fetch(url,{...options,headers,redirect:'error'});
 };
 const catalog = await loadExchange({fetchImpl,requestBudget:1000,signal:AbortSignal.timeout(180000)});
-if (catalog.partial) throw new Error('Incomplete review data. Catalogue not published.');
+if (catalog.partial) throw new Error('Incomplete exchange data. Catalogue not published.');
 const snapshot = {version:1,generatedAt:new Date().toISOString(),...catalog};
 await writeFile(output,JSON.stringify(snapshot),'utf8');
-console.log('Published snapshot of %d reviewed titles and %d verified requests.',catalog.counts.entries,catalog.counts.requests);
+console.log('Built snapshot of %d listed titles (%d direct author listings) and %d verified requests.',
+  catalog.counts.entries,catalog.entries.filter(entry=>entry.listingMode==='author-direct').length,catalog.counts.requests);

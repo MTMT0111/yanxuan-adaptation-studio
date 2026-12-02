@@ -11,6 +11,9 @@ import { queryQuota } from './quota.mjs';
 import { reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus } from './ark-review.mjs';
 
 const staticFiles = new Map([
+  ['/research/shelf-sources.json',['research/shelf-sources.json','application/json; charset=utf-8']],
+  ...['story-shelf.js','story-shelf-data.mjs','shelf-picks.js'].map(name=>['/'+name,[name,'text/javascript; charset=utf-8']]),
+  ['/shelf-picks.css',['shelf-picks.css','text/css; charset=utf-8']],
   ...['exchange-api.mjs','exchange-desk.js','exchange-editor.js','exchange-outcomes.js','exchange-outcomes.mjs','exchange-zhihu.js'].map(name => ['/' + name,[name,'text/javascript; charset=utf-8']]),
   ...['exchange.css','exchange-zhihu.css','desk-navigation.css'].map(name => ['/' + name,[name,'text/css; charset=utf-8']]),
   ['/samples.mjs', ['samples.mjs','text/javascript; charset=utf-8']],
