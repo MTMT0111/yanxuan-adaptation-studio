@@ -67,7 +67,7 @@ async function hashManuscript(text) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export function createCooperation(getContext, onEdit) {
+export function createCooperation(getContext, onEdit, getProjectId) {
   let current;
   let documentText;
   let opened = false;
@@ -89,6 +89,12 @@ export function createCooperation(getContext, onEdit) {
     $('rights').value = 'pending';
     render();
     changed();
+  },async text => {
+    if (getContext().text !== text) return;
+    const id=getProjectId?.();
+    if (id) return {kind:'project',id};
+    const hash=await hashManuscript(text);
+    if (getContext().text === text && !getProjectId?.()) return {kind:'manuscript',id:hash};
   });
   function editOnMobile(open) {
     $('content').dataset.mobileEdit = String(open);

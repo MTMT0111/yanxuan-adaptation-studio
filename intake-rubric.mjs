@@ -1,37 +1,60 @@
 import {analyzeStory} from './analysis.mjs';
 
-export const intakeRubricVersion = 'intake-evidence-v1';
+export const intakeRubricVersion = 'intake-evidence-v2';
 
 const dimensions = {
   opening: ['开篇异常与时限','Opening disruption or deadline','开篇正文中找到需要解释的变故或时限。','An early cue signals a disruption or deadline.','连读开场，核对观众何时知道谁会失去什么。','Read the opening to establish who could lose what, and when the audience learns it.'],
   conflict: ['冲突与选择','Conflict and choice','原句出现拒绝、阻止或强制要求的措辞。','The passage contains wording of refusal, obstruction or compulsion.','追到下一步行动，核对这次对抗是否带来实际代价。','Follow the next action to check whether the opposition has a tangible consequence.'],
-  relation: ['人物与关系','Characters and relationships','同句出现关系称谓和一次交涉行为。','A relationship term occurs alongside a negotiation or transfer in the same sentence.','核实名字、关系双方与各自诉求，尤其是受影响的一方。','Identify both parties, their objectives and who is affected by the exchange.'],
+  relation: ['人物与关系','Characters and relationships','同一分句中出现两种人物指称和交涉措辞。','Two distinct character references occur near an exchange in the same clause.','核实名字、关系双方与各自诉求，尤其是受影响的一方。','Identify both parties, their objectives and who is affected by the exchange.'],
   visual: ['可拍动作','Actions visible on screen','动作与具体物件出现在同一短句中。','An action appears close to a concrete prop in the same clause.','复核道具、演员和场地，并判断动作在镜头里能否讲清信息。','Check the props, cast and setup, then test whether the action communicates the information on camera.']
 };
 const conflict = /拒绝|拒签|制止|阻止|拦下|阻拦|逼迫|强迫|逼着|勒令|威胁|赶出去|不准|不许/gu;
 const deadline = /只剩(?:下)?[零一二三四五六七八九十百千万半\d]+(?:秒|分钟|小时|天)|限(?:她|他|我|你|他们|她们)[^。！？；，,\s]{0,5}(?:之内|之前)/gu;
 const relation = /母亲|父亲|妈妈|爸爸|女儿|儿子|丈夫|妻子|姐姐|妹妹|哥哥|弟弟|老板|上司|同事|师父|徒弟|老师|学生/u;
+const people = new RegExp(relation.source+'|[我你他她]们?','gu');
 const exchange = /交给|还给|索要|追问|拒绝|求助|逼迫|承诺|让步|还钱|借钱|讨回|签字/gu;
-const props = '信封|合同|钥匙|门锁|房门|账本|收据|手机|照片|录音笔|签字笔|银行卡|证件|杯子|药瓶|档案袋|票根|账单|硬币|铜钱|大钱|银元|钱包';
-const motion = '拿起|摔碎|撕开|撕碎|递给|交给|锁上|推开|打开|藏起|摊开|扔掉|掏出|摸出|放下|拆开|塞进';
-const visual = new RegExp('(?:'+motion+')[^。！？；，、,!?;\\n]{0,10}(?:'+props+')|(?:'+props+')[^。！？；，、,!?;\\n]{0,10}(?:'+motion+')','gu');
+const prop = /信封|合同|钥匙|门锁|房门|账本|收据|手机|照片|录音笔|签字笔|银行卡|证件|杯子|药瓶|档案袋|票根|账单|硬币|铜钱|大钱|银元|钱包/u;
+const motion = /拿起|摔碎|撕开|撕碎|递给|交给|锁上|推开|打开|藏起|摊开|扔掉|掏出|摸出|放下|拆开|塞进/gu;
+const clauseBreak = /[，、,：:；;。！？!?\r\n]|但是|然而|反而|转而|而是|却/u;
+const roleAfterPronoun = new RegExp('^(?:'+relation.source+')','u');
 const hypothetical = /如果|假如|要是|倘若|想象|设想/u;
 const negated = /(?:没(?:有)?|并未|从未|尚未|不曾|并非|并不|不要|不想|打算|准备|计划|想要|差点|差一点|假装)[^。！？；，、,!?;\n]{0,8}$/u;
 
 function affirmed(line, index) {
   const sentence = line.slice(Math.max(0,index-100),index).split(/[。！？!?；;\r\n]/u).at(-1);
-  const clause = sentence.split(/[，,：:]/u).at(-1);
+  const clause = sentence.split(clauseBreak).at(-1).replace(/(?:没有|毫不|未曾)犹豫(?:就|便|地)?$/u,'');
   return !negated.test(clause) && !/(?:不|未)(?:再|曾|会|敢|肯)?$/u.test(clause) && !hypothetical.test(sentence);
 }
-function match(line, re) {
+function match(line, re, accept) {
   re.lastIndex = 0;
   for (const hit of line.matchAll(re)) {
     if (!affirmed(line,hit.index)) continue;
-    // A prop-first match can contain the negation before its verb.
-    if (re === visual && /没(?:有)?|并未|从未|不曾|不想|打算|想要/u.test(hit[0])) continue;
+    if (accept && !accept(line,hit)) continue;
     return hit.index;
   }
   return -1;
+}
+
+function nearbyProp(line, verb) {
+  const left = line.slice(Math.max(0,verb.index-13),verb.index).split(clauseBreak).at(-1).split(motion).at(-1);
+  const end = verb.index+verb[0].length;
+  const right = line.slice(end,end+13).split(clauseBreak)[0].split(motion)[0];
+  if (/(?:拒绝|禁止|不能|能否|是否)(?:去|再|亲手)?$/u.test(left)) return false;
+  return prop.test(left) || prop.test(right);
+}
+
+function bothParties(line, verb) {
+  const left = line.slice(Math.max(0,verb.index-40),verb.index).split(clauseBreak).at(-1);
+  const right = line.slice(verb.index,verb.index+40).split(clauseBreak)[0];
+  const context = left + right;
+  if (!relation.test(context)) return false;
+  const names = new Set();
+  for (const person of context.matchAll(people)) {
+    const following = context.slice(person.index+person[0].length);
+    if (following.startsWith('的') || (/^[我你他她]/u.test(person[0]) && roleAfterPronoun.test(following))) continue;
+    names.add(person[0]);
+  }
+  return names.size>=2;
 }
 
 function span(text, chapter, chapterIndex, start, end, at) {
@@ -101,9 +124,9 @@ export function buildIntakeRubric(text, chapters) {
     }
     for (const s of text.slice(start,end).matchAll(/[^。！？!?；;\r\n]+[。！？!?；;]*/gu)) {
       const line=s[0], offset=start+s.index;
-      for (const [id,re] of [['conflict',conflict],['relation',exchange],['visual',visual]]) {
+      for (const [id,re,accept] of [['conflict',conflict],['relation',exchange,bothParties],['visual',motion,nearbyProp]]) {
         if (found[id] || (id==='relation' && !relation.test(line))) continue;
-        const at=match(line,re);
+        const at=match(line,re,accept);
         if (at>=0) {
           const quote = span(text,ch,idx,offset,offset+line.length,offset+at);
           if (id !== 'relation' || relation.test(quote.excerpt)) found[id] = quote;

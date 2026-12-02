@@ -143,7 +143,7 @@ export function setupExchange() {
     if (review) sources.append(link(t('编辑初评记录 ↗','Editorial record ↗'),review.url,true));
     sources.append(link(t('公开投稿 ↗','Public submission ↗'),entry.url,true));
     const globalLink=link(t('查看出海路径','Explore international routes'),'#global-desk');
-    globalLink.onclick=()=>document.dispatchEvent(new CustomEvent('global:work',{detail:{title:entry.title}}));
+    globalLink.onclick=()=>document.dispatchEvent(new CustomEvent('global:work',{detail:{kind:'listing',id:String(entry.number),title:entry.title}}));
     sources.append(globalLink);
     if (entry.contactUrl && entry.authorLogin) {
       const contact = node('button',t('联系投稿作者','Contact submitting author')+' @'+entry.authorLogin);

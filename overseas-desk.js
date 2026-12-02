@@ -44,7 +44,7 @@ function download(text,filename) {
   setTimeout(() => URL.revokeObjectURL(url),1000);
 }
 
-export function createOverseasDesk(onChange,onMarketChange) {
+export function createOverseasDesk(onChange,onMarketChange,workIdentity) {
   const root = get('desk');
   const records = new Map();
   const activeRequests = new Map();
@@ -63,7 +63,18 @@ export function createOverseasDesk(onChange,onMarketChange) {
   let suggestion;
   let providersLoaded = false;
   addOptions(get('market'),markets);
-  get('global-route').onclick=()=>{if (context?.title) document.dispatchEvent(new CustomEvent('global:work',{detail:{title:context.title,market}}));};
+  let handoff=0;
+  get('global-route').onclick=async event=>{
+    event.preventDefault();
+    const source=context, targetMarket=market, from=location.hash, token=++handoff;
+    if (!source?.title || !source.sourceText) return;
+    try {
+      const identity=await workIdentity(source.sourceText);
+      if (!identity || token!==handoff || source!==context || targetMarket!==market || from!==location.hash) return;
+      document.dispatchEvent(new CustomEvent('global:work',{detail:{...identity,title:source.title,market:targetMarket}}));
+      location.hash='global-desk';
+    } catch { get('scope').textContent=t('无法识别当前稿件，请重试。','Could not identify the current manuscript. Try again.'); }
+  };
 
   function refreshPreview() {
     const evidenced = dimensions.filter(d => observedStatus(review.checks[d.id]) !== 'pending').length;

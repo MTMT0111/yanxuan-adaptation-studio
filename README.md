@@ -14,9 +14,13 @@
 
 ![《孔乙己》初筛实机截图，展示四项评审、首条原句在全文中的位置和可拍动作](docs/demo/evidence-screening.webp)
 
+审稿中途刷新，当前标签页会恢复所选来稿和未完成的初筛意见。点击「保存判断」才会写入正式记录。另一标签页已修改同稿时，可以核对双方意见再决定保留哪份。
+
 **带一部作品谈出海**　持有原作时，为本地开发制片人准备一个可试改的场景；持有成片时，为发行采购准备可看片段、译配条件和地区权利信息。工作单按美国或英国英语市场列出试读问题，可下载英文版。书架上的《执笔者》可以直接带入试用。[打开《执笔者》出海工作单](https://mtmt0111.github.io/yanxuan-adaptation-studio/#global-desk/ref/author-of-fate) · [赛道、市场与案例出处](docs/global-screening-evidence.md)
 
 [看真实盐言案例《锁金宫》与红果《千金谋》的对照](https://mtmt0111.github.io/yanxuan-adaptation-studio/#study-qianjinmou-rescue-reframed)
+
+出海工作单按稿件来源和编号保存，公开书目、作者投稿、项目库和手动新建的同名稿各有独立备注。可用「当前标签页工作单」切回之前的作品；刷新可续填，关闭前可下载留档。
 
 **按海外买方的需求选稿**　编辑先登记接收方、目标市场、受众和制作条件，再比较已导入的故事。每篇稿分别显示适合复审的依据、缺失材料和需要人工判断的条件。确定试读章节后，可沿用同一份需求准备英文提案，单独确认这位买方可以看到的材料。[打开采购选稿工作台](https://mtmt0111.github.io/yanxuan-adaptation-studio/#buyer-desk) · [首批客户、稿源与一周试点验收](docs/overseas-pilot.md)
 
