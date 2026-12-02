@@ -16,6 +16,10 @@
 
 审稿中途刷新，当前标签页会恢复所选来稿和未完成的初筛意见。点击「保存判断」才会写入正式记录。另一标签页已修改同稿时，可以核对双方意见再决定保留哪份。
 
+**验证规则漏掉了哪些场景**　两位编辑各自在同一版原稿上圈一场值得试拍的戏，或说明暂缓的理由。双方提交后，揭晓页并排显示原句和理由，并可核对四项规则各自的首条引文。异地审阅可交换单人选场文件，文件内含位置和编辑理由。公版样稿仅用于演练。[双人独立选场](https://mtmt0111.github.io/yanxuan-adaptation-studio/#scene-review) · [实稿试点评议方法](docs/independent-scene-pilot.md)
+
+![《孔乙己》公版样稿演练的两张示例票：摸出四文大钱与伸手罩住碟子，揭晓后可核对规则引文](docs/demo/independent-scene-review.webp)
+
 **带一部作品谈出海**　持有原作时，为本地开发制片人准备一个可试改的场景；持有成片时，为发行采购准备可看片段、译配条件和地区权利信息。工作单按美国或英国英语市场列出试读问题，可下载英文版。书架上的《执笔者》可以直接带入试用。[打开《执笔者》出海工作单](https://mtmt0111.github.io/yanxuan-adaptation-studio/#global-desk/ref/author-of-fate) · [赛道、市场与案例出处](docs/global-screening-evidence.md)
 
 [看真实盐言案例《锁金宫》与红果《千金谋》的对照](https://mtmt0111.github.io/yanxuan-adaptation-studio/#study-qianjinmou-rescue-reframed)

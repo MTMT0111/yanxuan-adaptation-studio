@@ -16,6 +16,7 @@ const browserFiles = [
   'exchange-api.mjs', 'exchange-desk.js', 'exchange-editor.js', 'exchange-outcomes.mjs', 'exchange-outcomes.js', 'exchange.css', 'exchange-zhihu.js', 'exchange-zhihu.css', 'desk-navigation.css',
   'buyer-fit.mjs', 'buyer-desk.js', 'buyer-desk.css',
   'screening-intake.mjs', 'screening-panel.js', 'screening.css',
+  'scene-review.js','scene-review-panel.js','scene-review-store.mjs','scene-ballot.mjs','scene-review.css',
   'selection-batch.mjs', 'selection-panel.js', 'submission-history.mjs',
   'editorial-decision.mjs', 'international-review.mjs', 'overseas-desk.js', 'overseas-desk.css',
   'docs/demo/international-buyer-brief.md', 'docs/demo/editorial-review.webp',
