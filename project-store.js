@@ -1,19 +1,23 @@
 const projectStore = 'projects';
 const catalogStore = 'catalog';
 const screeningStore = 'screening';
+const buyerBriefStore = 'buyerBriefs';
 let database;
 
 function openDatabase() {
   if (database) return database;
   database = new Promise((resolve, reject) => {
-    const request = indexedDB.open('yanxuan-adaptation-projects', 2);
+    const request = indexedDB.open('yanxuan-adaptation-projects', 3);
     request.onupgradeneeded = ({oldVersion}) => {
       if (oldVersion < 1) {
         request.result.createObjectStore(projectStore, { keyPath: 'id' });
         request.result.createObjectStore(catalogStore, { keyPath: 'id' });
       }
-      const screenings = request.result.createObjectStore(screeningStore, {keyPath:'projectId'});
-      screenings.createIndex('fingerprint','fingerprint',{unique:true});
+      if (oldVersion < 2) {
+        const screenings = request.result.createObjectStore(screeningStore, {keyPath:'projectId'});
+        screenings.createIndex('fingerprint','fingerprint',{unique:true});
+      }
+      if (oldVersion < 3) request.result.createObjectStore(buyerBriefStore, {keyPath:'id'});
     };
     request.onsuccess = () => {
       const db = request.result;
@@ -233,6 +237,34 @@ export function updateScreening(projectId, revision, changes) {
       const updated = {...row,...changes,revision:revision + 1,updatedAt:new Date().toISOString()};
       store.put(updated);
       setResult(updated);
+    };
+  });
+}
+
+export async function listBuyerBriefs() {
+  const entries = await transact([buyerBriefStore], 'readonly', (tx, setResult) => {
+    const request = tx.objectStore(buyerBriefStore).getAll();
+    request.onsuccess = () => setResult(request.result);
+  });
+  return entries.sort((a,b) => b.updatedAt.localeCompare(a.updatedAt) || a.buyer.localeCompare(b.buyer));
+}
+
+export function writeBuyerBrief(id, revision, fields) {
+  return transact([buyerBriefStore], 'readwrite', (tx, setResult, abort) => {
+    const store = tx.objectStore(buyerBriefStore);
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const current = request.result;
+      if ((current?.revision ?? 0) !== revision) { abort(revisionConflict()); return; }
+      if (fields === null) {
+        store.delete(id);
+        setResult(true);
+        return;
+      }
+      const now = new Date().toISOString();
+      const saved = {...fields, id, revision:revision + 1, createdAt:current?.createdAt ?? now, updatedAt:now};
+      store.put(saved);
+      setResult(saved);
     };
   });
 }

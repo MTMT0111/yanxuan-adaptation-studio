@@ -44,9 +44,15 @@ function download(text,filename) {
   setTimeout(() => URL.revokeObjectURL(url),1000);
 }
 
-export function createOverseasDesk(onChange) {
+export function createOverseasDesk(onChange,onMarketChange) {
   const root = get('desk');
   const records = new Map();
+  const activeRequests = new Map();
+  const requestPanel = node('div');
+  requestPanel.className = 'overseas-caption';
+  requestPanel.id = 'overseas-request';
+  requestPanel.hidden = true;
+  get('context').after(requestPanel);
   const rows = new Map();
   let context;
   let key;
@@ -72,6 +78,24 @@ export function createOverseasDesk(onChange) {
       badge.textContent = row && row.status !== 'pending' && !row.note.trim()
         ? t('待补来源','Evidence required') : t(...statuses[status]);
       summary.dataset.status = status;
+    }
+  }
+  function showRequest(brief) {
+    requestPanel.replaceChildren();
+    requestPanel.hidden = !brief;
+    if (!brief) return;
+    const genre = {逆袭:'Comeback',甜宠:'Romance',悬疑:'Mystery',现实:'Realism',any:'Open genre'};
+    requestPanel.append(node('strong',t('内部采购需求','Internal commissioning brief') + ' · v' + brief.revision));
+    const details = [
+      [t('选题','Objective'),[t(brief.genre === 'any' ? '不限题材' : brief.genre,genre[brief.genre]),
+        brief.requireUnadapted ? t('仅考虑尚未改编作品','Previously unadapted titles only') : ''].filter(Boolean).join(' · ')],
+      [t('目标受众（原文）','Target audience (as supplied)'),brief.audience],
+      [t('制作约束（原文）','Production constraints (as supplied)'),brief.constraints],
+    ];
+    for (const [label,text] of details) if (text) {
+      const line = node('p',label + ' · ' + text);
+      line.translate = false;
+      requestPanel.append(line);
     }
   }
   function changed() {
@@ -131,7 +155,8 @@ export function createOverseasDesk(onChange) {
       return;
     }
     root.hidden = false;
-    const nextKey = sceneKey(next,market);
+    const baseKey = sceneKey(next,market);
+    const nextKey = activeRequests.get(baseKey) || baseKey;
     const signature = JSON.stringify([nextKey,next.rights,next.decision,next.quote]);
     if (modelSignature !== signature) invalidateSuggestion();
     modelSignature = signature;
@@ -150,13 +175,13 @@ export function createOverseasDesk(onChange) {
     get('context').textContent = [next.chapter.title, next.buyer || t('接收方待填','Recipient pending'),
       rationale ? t('编辑全稿依据（原文） · ','Original editorial rationale · ') + rationale : ''].filter(Boolean).join('  /  ');
     get('market').value = market;
+    showRequest(review.brief);
     updateDisclosure();
     refreshPreview();
   }
   get('market').onchange = () => {
     market = get('market').value;
-    render(context);
-    onChange();
+    onMarketChange();
   };
   function invalidateSuggestion() {
     modelRequest?.abort();
@@ -243,6 +268,8 @@ export function createOverseasDesk(onChange) {
     invalidateSuggestion();
     modelSignature = undefined;
     records.clear();
+    activeRequests.clear();
+    showRequest();
     market = 'en-US';
     key = review = context = undefined;
     root.hidden = true;
@@ -254,12 +281,28 @@ export function createOverseasDesk(onChange) {
   }
   return {
     render,clear,validSnapshot,
+    bindRequest(next,brief) {
+      market = brief.market;
+      const baseKey = sceneKey(next,market);
+      const requestKey = sceneKey(next,market,brief);
+      const existing = records.get(requestKey);
+      // Restore uses insertion order to recover the last selected request for each scene.
+      records.delete(requestKey);
+      records.set(requestKey,{...(existing || emptyReview()),brief});
+      activeRequests.set(baseKey,requestKey);
+      key = undefined;
+      invalidateSuggestion();
+      root.open = true;
+    },
     snapshot:() => ({version:1,market,records:Array.from(records)}),
     restore(data) {
       clear();
       if (!data) return;
       market = data.market;
-      for (const [recordKey,item] of data.records) records.set(recordKey,structuredClone(item));
+      for (const [recordKey,item] of data.records) {
+        records.set(recordKey,structuredClone(item));
+        if (item.brief) activeRequests.set(JSON.stringify(JSON.parse(recordKey).slice(0,6)),recordKey);
+      }
     },
   };
 }
