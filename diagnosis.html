@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <script src="/appearance.js"></script>
-    <title>盐选改编潜力诊断器</title>
+    <title>盐选改编工作台 · 作品选片厅</title>
     <link rel="stylesheet" href="/diagnosis.css">
     <link rel="stylesheet" href="/scene-dialog.css">
     <link rel="stylesheet" href="/case-library.css">
@@ -22,6 +22,9 @@
     <link rel="stylesheet" href="/evaluation-panel.css">
     <link rel="stylesheet" href="/overseas-desk.css">
     <link rel="stylesheet" href="/appearance.css">
+    <link rel="stylesheet" href="/exchange.css">
+    <link rel="stylesheet" href="/exchange-zhihu.css">
+    <link rel="stylesheet" href="/desk-navigation.css">
     <script type="module" src="/service-desk.js"></script>
     <script type="module" src="/language.js"></script>
     <script type="module" src="/material-library.js"></script>
@@ -30,13 +33,10 @@
   <body>
     <header class="topbar">
       <div class="shell topbar-inner">
-        <a class="wordmark" href="#workbench">选片工作台</a>
+        <a class="wordmark" href="#exchange">盐选改编工作台</a>
         <nav aria-label="工作台导航">
-          <a class="nav-link" href="#screening">来稿初筛</a>
-          <a class="nav-link is-current" href="#workbench">稿件审阅</a>
-          <a class="nav-link" href="#projects">项目库</a>
-          <a class="nav-link" href="#cooperation">采购提案</a>
-          <a class="nav-link" href="#example-template">模板与实例</a>
+          <a class="nav-link is-current" href="#exchange">作品选片厅</a>
+          <a class="nav-link" href="#screening">编辑工作台</a>
           <a class="nav-link" href="#resources">资料与工具</a>
         </nav>
         <div class="desk-preferences">
@@ -48,8 +48,81 @@
         </div>
       </div>
     </header>
+    <nav class="studio-subnav" id="editor-subnav" aria-label="编辑工作台" hidden><div class="shell">
+      <a href="#screening">来稿初筛</a><a href="#buyer-desk">海外采购选稿</a><a href="#workbench">稿件审阅</a><a href="#projects">项目库</a><a href="#cooperation">采购提案</a><a href="#decisions">送审记录</a>
+    </div></nav>
+    <nav class="studio-subnav" id="resources-subnav" aria-label="资料与工具" hidden><div class="shell">
+      <a href="#resources">资料与工具</a><a href="#screen-studies">镜头对照</a><a href="#example-template">模板与实例</a><a href="#daily-research">知乎每日线索</a>
+    </div></nav>
 
     <main>
+      <section id="exchange" class="ex" data-pane="exchange" aria-labelledby="ex-heading" hidden>
+        <header class="ex-mast">
+          <img src="/cover.webp" alt="" class="ex-cover" width="1600" height="640">
+          <div class="shell ex-mast-inner">
+            <div><h1 id="ex-heading">作品选片厅</h1><p>为下一部短剧，找到值得试拍的故事。</p></div>
+            <div class="ex-mast-links"><a class="ex-light" href="#exchange-submit">作者投稿 <span aria-hidden="true">↗</span></a><a href="#exchange-edit">编辑入口 <span aria-hidden="true">↗</span></a></div>
+          </div>
+        </header>
+        <div class="shell ex-body">
+          <button type="button" id="exchange-retry-module" class="ex-outline" hidden>重新加载选片厅</button>
+          <div class="ex-section-top" id="ex-catalog-heading">
+            <div><h2>在选作品</h2><p>查看作者公开的梗概、编辑推荐的试拍场和制作条件。</p></div>
+            <button type="button" id="ex-refresh" class="ex-outline">刷新目录</button>
+          </div>
+          <div class="ex-filters">
+            <label>题材<select id="ex-genre"></select></label>
+            <label>制作形态<select id="ex-format"></select></label>
+            <label>适合团队<select id="ex-team"></select></label>
+            <button type="button" id="ex-reset" class="ex-text" hidden>清除筛选</button>
+          </div>
+          <div id="ex-state" role="status" class="ex-state" translate="no"></div>
+          <button type="button" id="exchange-retry-module" class="ex-outline" hidden>重新加载选片厅</button>
+          <div id="ex-list" class="ex-list" translate="no"></div>
+          <article id="ex-detail" class="ex-detail" tabindex="-1" translate="no" hidden></article>
+          <details id="ex-intent" class="ex-fold" hidden>
+            <summary>登记公开合作意向</summary>
+            <form id="ex-request-form" class="ex-form">
+              <p class="ex-public">意向将在 GitHub Issues 公开。请使用可公开署名，勿填写联系方式、预算底价或合同内容。</p>
+              <div class="ex-fields">
+                <label>采购方或公开署名<input name="buyerAlias" required maxlength="60" autocomplete="off"></label>
+                <label>团队身份<select name="buyerType" required></select></label>
+                <label>拟发行渠道或市场<input name="channel" required maxlength="48" autocomplete="off" placeholder="例如：北美英语竖屏短剧"></label>
+                <label class="ex-wide">希望进一步了解什么<textarea name="note" required maxlength="300" rows="3" placeholder="例如：想了解第一场样片的制作条件"></textarea></label>
+              </div>
+              <label class="ex-consent"><input name="shareConsent" type="checkbox" required>我同意公开以上意向，后续许可由双方另行确认。</label>
+              <div class="ex-form-actions"><button class="ex-solid" type="submit">准备意向草稿</button><span role="status" class="ex-result" translate="no"></span></div>
+            </form>
+          </details>
+          <section class="ex-studies" aria-labelledby="ex-study-title">
+            <div class="ex-section-top"><div><h2 id="ex-study-title">已播改编对照</h2><p>从原著和成片里，看一场戏怎样成立。</p></div><a href="#screen-studies">全部镜头对照 <span aria-hidden="true">↗</span></a></div>
+            <div class="ex-strip">
+              <a class="ex-frame" href="#study-qianjinmou-rescue-reframed"><div class="ex-sequence"><img src="/study-media/qianjinmou-0001.webp" alt="" width="360" height="640"><img src="/study-media/qianjinmou-0006.webp" alt="" width="360" height="640"><small>红果 · 01 / 00:01–00:06</small></div><strong>《锁金宫》 → 《千金谋》</strong><span>从婚后自述，读懂首集救人场的选择。</span></a>
+              <a class="ex-frame" href="#study-scent-of-time-wedding"><div><img src="/study-media/wash-0800.webp" alt="" width="320" height="180"><small>优酷 · 01 / 08:00</small></div><strong>《洗铅华》 → 《为有暗香来》</strong><span>雪地、红盖头、抬眼，三次切换交代重生。</span></a>
+              <a class="ex-frame" href="#study-zhibi-visible-agency"><div><img src="/study-media/zhibi-1532.webp" alt="" width="320" height="180"><small>WeTV · 01 / 15:32</small></div><strong>《执笔者》 → 《执笔》</strong><span>读编剧谈人物主动性，再看首集对峙的站位。</span></a>
+            </div>
+          </section>
+          <details id="exchange-submit" class="ex-fold">
+            <summary>作者投稿</summary>
+            <form id="ex-submission-form" class="ex-form">
+              <p class="ex-public">只提交有权公开的作品资料。投稿即发布到公开 GitHub Issues，编辑复核后才会进入选片厅。请保留原稿、联系方式与许可文件。</p>
+              <div class="ex-fields">
+                <label>作品名称<input name="title" required maxlength="80" autocomplete="off"></label>
+                <label>作者公开署名<input name="authorAlias" required maxlength="60" autocomplete="off"></label>
+                <label>作品题材<select name="genre" required></select></label>
+                <label>拟改编形态<select name="format" required></select></label>
+                <label class="ex-wide">可公开梗概<textarea name="synopsis" required rows="4" maxlength="600" placeholder="用自己的话介绍主角、困境和关键选择，最多 600 字。"></textarea></label>
+                <label class="ex-wide">公开作品页（选填）<input name="sourceUrl" type="url" maxlength="400" placeholder="https://" inputmode="url"></label>
+              </div>
+              <label class="ex-consent"><input name="shareConsent" type="checkbox" required>我有权公开以上内容，同意将其作为投稿发布。</label>
+              <div class="ex-form-actions"><button class="ex-solid" type="submit">准备投稿草稿</button><span role="status" class="ex-result" translate="no"></span></div>
+            </form>
+          </details>
+          <details id="exchange-editor-tools" class="ex-fold"><summary>编辑审阅与上架</summary><div id="exchange-editor"></div></details>
+          <details class="ex-fold"><summary>试点对接进度</summary><div id="exchange-outcomes"></div></details>
+          <details class="ex-fold"><summary>查找知乎题材与来源</summary><div id="exchange-zhihu"></div></details>
+        </div>
+      </section>
       <section class="cover-band" data-pane="workbench" aria-labelledby="cover-title">
         <img src="/cover.webp" class="cover-image" alt="" fetchpriority="high">
         <div class="shell cover-content">

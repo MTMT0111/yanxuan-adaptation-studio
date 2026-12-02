@@ -1,4 +1,7 @@
 export const interfaceCopy = {
+  '盐选改编工作台':'Yanxuan Adaptation Studio','盐选改编工作台 · 作品选片厅':'Yanxuan Adaptation Studio · Rights catalogue',
+  '作品选片厅':'Rights catalogue','编辑工作台':'Editorial desk','送审记录':'Decision log',
+  '重新加载选片厅':'Reload catalogue',
   '按海外采购需求选稿':'Screen for an overseas buyer',
   '按本次需求准备英文简报':'Prepare English brief for this request',
   '来稿初筛':'Manuscript shortlist',

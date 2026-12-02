@@ -1,0 +1,17 @@
+#exchange-zhihu { color: var(--ink); min-width: 0; }
+#exchange-zhihu h3 { margin: 0 0 10px; font-size: 16px; }
+.exchange-zhihu-controls { display: flex; gap: 6px; flex-wrap: wrap; }
+.exchange-zhihu-controls input { flex: 1 1 160px; min-width: 0; }
+.exchange-zhihu-controls select { max-width: 100%; }
+.exchange-zhihu-controls :is(input,select,button), #exchange-zhihu > button {
+  padding: 7px 9px; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--field-line); border-radius: 4px; font: inherit; font-size: 13px;
+}
+#exchange-zhihu button:not(:disabled) { cursor: pointer; }
+#exchange-zhihu p, #exchange-zhihu small { color: var(--subtle); font-size: 12px; }
+#exchange-zhihu p { margin: 6px 0; }
+#exchange-zhihu ul { margin: 0; padding: 0; list-style: none; }
+#exchange-zhihu li { padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+#exchange-zhihu li a { color: var(--link); text-underline-offset: 3px; font-size: 14px; }
+#exchange-zhihu li small { display: block; margin-top: 3px; }
+#exchange-zhihu blockquote { margin: 6px 0 0; border-inline-start: 2px solid var(--field-line); padding-inline-start: 8px; font-size: 13px; }

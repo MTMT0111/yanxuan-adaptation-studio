@@ -11,6 +11,8 @@ import { queryQuota } from './quota.mjs';
 import { reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus } from './ark-review.mjs';
 
 const staticFiles = new Map([
+  ...['exchange-api.mjs','exchange-desk.js','exchange-editor.js','exchange-outcomes.js','exchange-outcomes.mjs','exchange-zhihu.js'].map(name => ['/' + name,[name,'text/javascript; charset=utf-8']]),
+  ...['exchange.css','exchange-zhihu.css','desk-navigation.css'].map(name => ['/' + name,[name,'text/css; charset=utf-8']]),
   ['/samples.mjs', ['samples.mjs','text/javascript; charset=utf-8']],
   ['/selection-batch.mjs', ['selection-batch.mjs','text/javascript; charset=utf-8']],
   ['/submission-history.mjs', ['submission-history.mjs','text/javascript; charset=utf-8']],
@@ -169,7 +171,7 @@ const reviewSettings = reviewProviderSettings(process.env);
 
 const server = createServer(async (request, response) => {
   response.setHeader('X-Content-Type-Options', 'nosniff');
-  response.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+  response.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
   if (request.headers.host !== host && request.headers.host !== `localhost:${port}`) {
     sendJson(response, 403, { error: { code: 'HOST_FORBIDDEN', message: '请通过本机地址访问。' } });
     return;

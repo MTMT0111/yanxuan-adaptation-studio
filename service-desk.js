@@ -1,13 +1,40 @@
 const destinations = new Set(['prompt-studio', 'craft-skills', 'cooperation', 'decisions', 'daily-research', 'workbench', 'screening', 'buyer-desk', 'case-library', 'resources', 'reference-shelf', 'projects', 'materials', 'example-template', 'international-example']);
 let methodsRequested = false;
+let exchangeStarted = false;
+async function startExchange() {
+  if (exchangeStarted) return;
+  exchangeStarted = true;
+  try {
+    const {setupExchange} = await import('./exchange-desk.js');
+    const {mountExchangeEditor} = await import('./exchange-editor.js');
+    const {mountOutcomes} = await import('./exchange-outcomes.js');
+    mountOutcomes(document.getElementById('exchange-outcomes'));
+    mountExchangeEditor(document.getElementById('exchange-editor'));
+    setupExchange();
+  } catch (error) {
+    exchangeStarted = false;
+    const retry = document.getElementById('exchange-retry-module');
+    if (retry) { retry.hidden = false; retry.onclick = () => window.location.reload(); }
+    console.error('Catalogue could not start.',error);
+  }
+}
 function route() {
   let anchor = location.hash.slice(1);
   try { anchor = decodeURIComponent(anchor); } catch { anchor = ''; }
   const isCase = /^(?:case-|study-|screen-studies$|audience-|works-index$)/u.test(anchor);
-  const name = isCase ? 'case-library' : anchor.startsWith('materials-') ? 'materials' : destinations.has(anchor) ? anchor : 'workbench';
+  const isExchange = !anchor || anchor === 'exchange' || anchor.startsWith('exchange-');
+  if (isExchange) void startExchange();
+  const name = isExchange ? 'exchange' : isCase ? 'case-library' : anchor.startsWith('materials-') ? 'materials' : destinations.has(anchor) ? anchor : 'workbench';
   for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== name;
-  const primary = name === 'buyer-desk' ? 'screening' : name === 'international-example' ? 'example-template' : name === 'decisions' ? 'cooperation' : ['workbench', 'screening', 'cooperation', 'projects', 'example-template'].includes(name) ? name : 'resources';
-  document.querySelector('#back-resources').hidden = primary !== 'resources' || name === 'resources';
+  const primary = isExchange ? 'exchange' : ['workbench','screening','cooperation','projects','buyer-desk','decisions'].includes(name) ? 'screening' : 'resources';
+  document.querySelector('#back-resources').hidden = primary !== 'resources' || ['resources','example-template'].includes(name);
+  document.querySelector('#editor-subnav').hidden = primary !== 'screening';
+  document.querySelector('#resources-subnav').hidden = primary !== 'resources';
+  const secondary = isCase ? 'screen-studies' : name === 'international-example' ? 'example-template' : name;
+  for (const link of document.querySelectorAll('.studio-subnav a')) {
+    if (link.hash === '#' + secondary) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
   if (name === 'case-library') {
     const area = anchor === 'works-index' || (anchor.startsWith('case-') && anchor !== 'case-library')
       ? 'works-index' : anchor.startsWith('audience-') ? 'audience-library' : 'screen-studies';
@@ -27,7 +54,7 @@ function route() {
     if (current) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  if (anchor && anchor !== name && !['screen-studies','audience-library','works-index'].includes(anchor)) document.getElementById(anchor)?.scrollIntoView();
+  if (!isExchange && anchor && anchor !== name && !['screen-studies','audience-library','works-index'].includes(anchor)) document.getElementById(anchor)?.scrollIntoView();
   else if (anchor) window.scrollTo(0, 0);
   if (name === 'materials') window.scrollTo(0,0);
   document.dispatchEvent(new CustomEvent('desk:view', { detail: name }));

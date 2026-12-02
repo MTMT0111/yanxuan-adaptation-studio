@@ -1,0 +1,38 @@
+.studio-subnav {
+  border-bottom: 1px solid var(--line, #a7a7a7);
+  background: var(--surface);
+}
+.studio-subnav[hidden] { display: none; }
+.studio-subnav .shell {
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.studio-subnav a {
+  flex: none;
+  padding: 10px 0 9px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+}
+.studio-subnav a[aria-current], .studio-subnav a:hover { color: var(--ink); border-bottom-color: currentColor; }
+.exchange-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0 12px;
+}
+.exchange-metrics dt { font-size: 13px; color: var(--muted); }
+.exchange-metrics dd { margin: 4px 0; font: 600 28px/1.1 Geist, sans-serif; font-variant-numeric: tabular-nums; }
+#exchange-outcomes p { font-size: 13px; line-height: 1.6; color: var(--muted); }
+.exchange-editor-fields, .exchange-editor-output { display: grid; gap: 12px; min-width: 0; }
+.exchange-editor-field { display: grid; gap: 5px; margin: 9px 0; }
+.exchange-editor-actions, .exchange-editor-checks { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.exchange-editor-output textarea, #exchange-editor textarea { width: 100%; max-width: 100%; }
+#exchange-editor fieldset { min-width: 0; margin: 12px 0; }
+@media (max-width: 640px) {
+  .studio-subnav .shell { gap: 18px; }
+  .exchange-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

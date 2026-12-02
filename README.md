@@ -2,7 +2,13 @@
 
 > 协作者或任何 Agent 接手项目前，请先阅读 [通用 Agent 交接说明](AGENT_HANDOFF.md) 和 [当前任务分工](AGENT_WORKSTREAMS.md)。评分模型的 Git 权威版本位于 [`research/evaluation-model/`](research/evaluation-model/README.md)。
 
-**帮助 IP 编辑从一批故事中筛出值得复审的作品，先和作者谈改编意愿，再向制作方交付有原文依据的采购提案。**
+**把作者愿意公开推介的故事交给编辑初审，再让合适的制作人选中具体作品、索取样章、决定是否试改。** 作者、编辑和采购方可在不同设备查看同一份已审目录。采购方可以是独立短视频创作者、单人制作工作室，也可以是制片公司或平台采购团队。
+
+[进入作品选片厅](https://mtmt0111.github.io/yanxuan-adaptation-studio/) · [作者征稿入口](https://mtmt0111.github.io/yanxuan-adaptation-studio/#exchange-submit) · [流程、行业参照与转化指标](docs/platform-exchange.md)
+
+![作品选片厅桌面实拍，展示题材筛选、征稿入口和三部已播案例](docs/demo/rights-catalogue.webp)
+
+征稿只收可公开的梗概和作品资料，提交时由本人在 GitHub 确认公开发布。编辑核对来稿后，提供试拍场、制作条件、推荐依据及适合的团队。买方把索样意向挂到具体作品上。目录统计区分已审上架、收到意向、交样和试改开工。原稿、私人联系方式与具名买方授权通过双方约定的私下渠道交接。已播盐言改编案例供选片参考；开放征稿与案例库分别展示。
 
 [进入来稿初筛](https://mtmt0111.github.io/yanxuan-adaptation-studio/#screening)　｜　[看真实盐言案例《锁金宫》与红果《千金谋》的对照](https://mtmt0111.github.io/yanxuan-adaptation-studio/#study-qianjinmou-rescue-reframed)
 
