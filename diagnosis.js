@@ -125,6 +125,7 @@ setupDevelopment(() => ({
   sample: isSample(),
   chapter: document.querySelector('#coop-chapter').selectedIndex,
   medium: document.querySelector('#coop-format').value,
+  brief:cooperation.submissionBrief(), hasSelection:cooperation.hasSelection(),
 }));
 const reviewTransfer = createReviewTransfer(
   () => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes }),
@@ -170,11 +171,15 @@ function showIntakeHandoff() {
   document.getElementById('screening-handoff-state').textContent = t(...labels[intakeCandidate.decision]);
   document.getElementById('screening-handoff-reason').textContent = intakeCandidate.reason ? ' · ' + intakeCandidate.reason : '';
 }
-setupScreening(async (id, chapterId, range, candidate) => {
+setupScreening(async (id, chapterId, range, candidate, selection) => {
   const project = await projects.openForReview(id);
   if (!project) return false;
   const index = currentReport.chapters.findIndex(chapter => chapter.id === chapterId);
   const chapter = currentReport.chapters[index];
+  if (selection) {
+    if (!chapter || story.value.slice(range.start,range.end) !== range.excerpt || project.text !== story.value) return false;
+    return cooperation.openSelection(index,selection);
+  }
   location.hash = 'workbench';
   await new Promise(resolve => requestAnimationFrame(resolve));
   if (!chapter || !sourceSpan(range) || range.start < chapter.start || range.end > chapter.end) {

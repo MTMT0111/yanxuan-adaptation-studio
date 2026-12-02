@@ -1,4 +1,5 @@
 import { registerCopy, t } from './language.js';
+import { submissionId, appendResponse, appendSubmission } from './submission-history.mjs';
 
 const englishStages = {
   submitted: 'Submitted, awaiting response', evidence: 'More evidence requested', held: 'Development on hold',
@@ -12,6 +13,9 @@ const englishSources = {
   hot_list: 'Trending', zhihu_search: 'Zhihu search', global_search: 'Web search', zhida: 'Zhihu Answers',
 };
 registerCopy({
+  '本机保存本次接收方看到的简报及后续反馈。演练记录单列。':'The recipient copy and subsequent feedback are stored locally. Rehearsals are tracked separately.',
+  '本次修改与补证依据':'Revision and supporting evidence',
+  '返回选片批次':'Return to selection batch',
   ...Object.fromEntries(Object.entries(stages).map(([key,label]) => [label,englishStages[key]])),
   '请先在采购提案中选择已审阅的章节。': 'Select a reviewed chapter in the acquisition brief first.',
   '制片决定': 'Production decision',
@@ -58,24 +62,54 @@ async function records(mode, work) {
   });
 }
 
+export function listSelectionSubmissions() {
+  return records('readonly',store => store.getAll()).then(rows => rows.filter(row => row.selection));
+}
+
+const readingLabels = {independent:['独立阅读','Independent read'],discussed:['会中讨论','Meeting discussion'],unknown:['未记录','Unrecorded']};
+export function eventLabel(event) {
+  const stage = t(stages[event.stage],englishStages[event.stage]);
+  const version = event.version ? 'V' + event.version : t('版本未记录','Version unrecorded');
+  const reading = readingLabels[event.reading];
+  return [new Date(event.time).toLocaleString(t('zh-CN','en')),version,stage,event.brief?.recipient,
+    event.feedback,event.reference,reading && t(...reading)].filter(Boolean).join(' · ');
+}
+
 export function setupDevelopment(context) {
   const status = byId('decision-status');
-  let lastReport, visibleRecords = [];
+  let lastReport, visibleRecords = [], allRecords = [], currentId, inspectId, viewGeneration = 0;
   const calendar = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Shanghai'});
   const dateOf = time => calendar.format(new Date(time));
-  function showContext() {
-    const {report, title, chapter, sample} = context();
+  async function showContext() {
+    const generation = ++viewGeneration;
+    const {report, title, chapter, sample, brief, hasSelection, text} = context();
     const entry = report?.chapters[chapter];
-    byId('decision-current').textContent = entry ? title + ' · ' + entry.title : '请先在采购提案中选择已审阅的章节。';
-    byId('decision-register').disabled = !entry;
+    byId('decision-register').disabled = true;
+    byId('decision-return').hidden = !hasSelection && !inspectId;
+    byId('decision-current').textContent = hasSelection && !brief ? t('请在采购提案中选择批次原段并填写接收方。','Select the batch passage and enter the recipient in the acquisition brief.') :
+      entry ? [brief?.selection?.batchName,title,entry.title,brief?.recipient].filter(Boolean).join(' · ') : '请先在采购提案中选择已审阅的章节。';
     const practice = byId('decision-practice');
     if (lastReport !== report || sample) practice.checked = true;
-    practice.disabled = sample;
+    if (brief?.selection) practice.checked = brief.selection.kind === 'practice' || sample;
+    practice.disabled = sample || hasSelection;
     lastReport = report;
+    if (!entry || (hasSelection && !brief)) { currentId = null; byId('decision-revision-label').hidden = true; return; }
+    const bytes = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+    if (generation !== viewGeneration) return;
+    const fingerprint = Array.from(new Uint8Array(bytes),b => b.toString(16).padStart(2,'0')).join('');
+    if (brief?.selection && brief.selection.fingerprint !== fingerprint) { currentId = null; return; }
+    const id = submissionId(fingerprint,practice.checked,brief?.selection);
+    if (id !== currentId) byId('decision-revision').value = '';
+    currentId = id;
+    const record = allRecords.find(r => r.id === id);
+    byId('decision-revision-label').hidden = !brief || !record;
+    byId('decision-register').disabled = false;
   }
   function row(record) {
     const item = document.createElement('details');
-    const last = record.events.at(-1);
+    item.dataset.submission = record.id;
+    const latestVersion = record.events.filter(event => event.brief).at(-1)?.version;
+    const last = latestVersion ? record.events.filter(event => event.version === latestVersion).at(-1) : record.events.at(-1);
     const heading = node('summary', '');
     item.append(heading);
     const submitted = dateOf(record.events[0].time);
@@ -85,11 +119,17 @@ export function setupDevelopment(context) {
     for (const event of record.events) history.append(node('li', ''));
     function updateLabels() {
       const stage = key => t(stages[key], englishStages[key]);
-      heading.textContent = (record.practice ? t('演练 · ', 'Rehearsal · ') : '') + record.title + ' · ' + stage(last.stage);
+      heading.textContent = [record.practice && t('演练','Rehearsal'),record.selection?.batchName,record.title,last.version && 'V' + last.version,stage(last.stage)].filter(Boolean).join(' · ');
       metadata.textContent = t('登记于 ' + submitted + ' · 第 ' + record.chapter + ' 段', 'Logged ' + submitted + ' · Chapter ' + record.chapter) + ' · ' + record.medium;
       Array.from(history.children).forEach((entry, index) => {
         const event = record.events[index];
-        entry.textContent = dateOf(event.time) + ' · ' + stage(event.stage) + (event.reference ? ' · ' + event.reference : '');
+        entry.textContent = eventLabel(event);
+        if (event.brief) {
+          const copy = document.createElement('details');
+          const body = node('pre',event.brief.text); body.translate = false;
+          copy.append(node('summary',t('查看当时送审正文','View submitted copy')),body);
+          entry.append(copy);
+        }
       });
     }
     updateLabels();
@@ -102,17 +142,34 @@ export function setupDevelopment(context) {
     reason.maxLength = 200;
     reason.placeholder = '回复摘要或试改任务编号';
     reason.setAttribute('aria-label', reason.placeholder);
+    const feedback = document.createElement('input');
+    feedback.placeholder = t('制片原话或需要补充的证据','Producer response or evidence requested');
+    feedback.setAttribute('aria-label',feedback.placeholder); feedback.maxLength = 1200;
+    const versions = document.createElement('select');
+    versions.setAttribute('aria-label',t('反馈对应版本','Reviewed version'));
+    for (const event of record.events.filter(e => e.brief)) versions.add(new Option('V' + event.version + ' · ' + event.brief.recipient,event.version));
+    versions.selectedIndex = versions.options.length - 1;
+    if (versions.length) {
+      reason.placeholder = t('反馈出处或任务编号','Feedback source or task ID');
+      reason.setAttribute('aria-label',reason.placeholder);
+    }
+    const reading = document.createElement('select');
+    reading.setAttribute('aria-label',t('反馈方式','Reading context'));
+    for (const key of ['unknown','independent','discussed']) reading.add(new Option(t(...readingLabels[key]),key));
     const save = node('button', '保存反馈');
     save.onclick = async () => {
       const reference = reason.value.trim();
       if (!reference) { status.textContent = '请填写可回查的回复摘要或试改任务编号。'; reason.focus(); return; }
+      if (versions.length && !feedback.value.trim()) { feedback.focus(); status.textContent = feedback.placeholder; return; }
       await change(async () => {
         await records('readwrite', (store, tx) => {
           const q = store.get(record.id);
           q.onsuccess = () => {
             if (!q.result || q.result.events.length !== record.events.length) { tx.abort(); return; }
-            q.result.events.push({stage:select.value, time:new Date().toISOString(), reference});
-            store.put(q.result);
+            const time = new Date().toISOString();
+            if (versions.length) store.put(appendResponse(q.result,{stage:select.value,version:Number(versions.value),
+              feedback:feedback.value,reference,reading:reading.value},time));
+            else store.put({...q.result,events:[...q.result.events,{stage:select.value,time,reference}]});
           };
         });
         return '已保存反馈。';
@@ -125,21 +182,27 @@ export function setupDevelopment(context) {
         return '已移除。';
       });
     };
-    item.append(select, reason, save, remove);
+    if (versions.length) item.append(versions,feedback,reading);
+    item.append(select, reason, save);
+    if (!record.selection) item.append(remove);
     return item;
   }
   function renderMetrics() {
     const live = visibleRecords.filter(item => !item.practice);
-    const started = live.filter(item => item.events.some(event => event.stage === 'started')).length;
-    const ratio = live.length ? (100 * started / live.length).toLocaleString(t('zh-CN','en'), {maximumFractionDigits:1}) + '%' : t('暂无实际样本','No live submissions');
-    const practice = visibleRecords.length - live.length;
+    const unique = items => new Set(items.map(item => item.id.split(':')[0])).size;
+    const started = unique(live.filter(item => item.events.some(event => event.stage === 'started')));
+    const count = unique(live);
+    const ratio = count ? (100 * started / count).toLocaleString(t('zh-CN','en'), {maximumFractionDigits:1}) + '%' : t('暂无实际样本','No live submissions');
+    const practice = unique(visibleRecords.filter(item => item.practice));
     byId('decision-metric').textContent = t(
-      '实际送审 ' + live.length + ' 份 · 启动试改 ' + started + ' 份 · ' + ratio + ' · 演练 ' + practice + ' 份',
-      'Submissions: ' + live.length + ' · Tests started: ' + started + ' · ' + ratio + ' · Rehearsals: ' + practice,
+      '实际送审 ' + count + ' 份 · 启动试改 ' + started + ' 份 · ' + ratio + ' · 演练 ' + practice + ' 份',
+      'Submissions: ' + count + ' · Tests started: ' + started + ' · ' + ratio + ' · Rehearsals: ' + practice,
     );
   }
   async function refresh() {
     let all = await records('readonly', store => store.getAll());
+    allRecords = all;
+    await showContext();
     if (byId('decision-period').value === 'week') {
       const start = dateOf(Date.now() - 6 * 86400000);
       all = all.filter(item => dateOf(item.events[0].time) >= start);
@@ -147,10 +210,20 @@ export function setupDevelopment(context) {
     visibleRecords = all;
     byId('decision-export').disabled = !all.length;
     renderMetrics();
-    byId('decision-list').replaceChildren(...all.sort((a,b) => b.events.at(-1).time.localeCompare(a.events.at(-1).time)).map(row));
+    byId('decision-list').replaceChildren(...all.sort((a,b) => Number(b.id === currentId) - Number(a.id === currentId) || b.events.at(-1).time.localeCompare(a.events.at(-1).time)).map(row));
+    const inspected = Array.from(byId('decision-list').children).find(item => item.dataset.submission === inspectId);
+    if (inspected) inspected.open = true;
     if (!all.length) byId('decision-list').textContent = '暂无已登记的送审记录。';
   }
   byId('decision-period').onchange = open;
+  byId('decision-practice').onchange = showContext;
+  byId('decision-return').onclick = event => {
+    const target = allRecords.find(record => record.id === inspectId)?.selection || context().brief?.selection;
+    if (target) {
+      event.preventDefault();
+      document.dispatchEvent(new CustomEvent('selection:return',{detail:target}));
+    }
+  };
   byId('decision-export').onclick = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify({type:'送审与试改反馈',version:1,
       exportedAt:new Date().toISOString(),period:byId('decision-period').value,records:visibleRecords},null,2)], {type:'application/json'}));
@@ -159,30 +232,50 @@ export function setupDevelopment(context) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   async function change(task) {
-    try { const message = await task(); await refresh(); status.textContent = message; }
+    try { const message = await task(); await refresh(); status.textContent = message; document.dispatchEvent(new Event('development:saved')); }
     catch (error) {
-      status.textContent = error.name === 'ConstraintError' ? '这个稿本已登记，请在已有记录中补充反馈。' : '记录未保存，请重新打开本页核对浏览器存储和最新记录。';
+      status.textContent = error.message === 'unchanged' ? t('这份简报已经登记，请先修改提案。','This copy was already registered. Revise the brief first.') :
+        error.message === 'revisionReason' ? t('请填写本次修改与补证依据。','Enter what changed and the supporting evidence.') :
+        error.name === 'ConstraintError' ? '这个稿本已登记，请在已有记录中补充反馈。' : '记录未保存，请重新打开本页核对浏览器存储和最新记录。';
     }
   }
   byId('decision-register').onclick = () => change(async () => {
     const ctx = context();
-    if (!ctx.report?.chapters[ctx.chapter]) throw new Error('missing report');
+    if (!currentId || !ctx.report?.chapters[ctx.chapter] || (ctx.hasSelection && !ctx.brief)) throw new Error('missing report');
     const practice = ctx.sample || byId('decision-practice').checked;
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ctx.text));
-    const id = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2,'0')).join('');
-    await records('readwrite', store => store.add({
-      id: (practice ? 'practice-' : 'live-') + id, practice, title:ctx.title,
-      chapter:ctx.chapter + 1, medium:ctx.medium, events:[{stage:'submitted',time:new Date().toISOString()}],
-    }));
+    const id = currentId;
+    const previous = allRecords.find(r => r.id === id);
+    const initial = {id,practice,title:ctx.title,chapter:ctx.chapter + 1,medium:ctx.medium,selection:ctx.brief?.selection || null,events:[]};
+    const time = new Date().toISOString();
+    const next = ctx.brief ? appendSubmission(previous || initial,ctx.brief,byId('decision-revision').value,time) :
+      {...initial,events:[{stage:'submitted',time}]};
+    await records('readwrite',(store,tx) => {
+      if (!previous || !ctx.brief) return store.add(next);
+      const q = store.get(id);
+      q.onsuccess = () => {
+        if (q.result?.events.length !== previous.events.length) { tx.abort(); return; }
+        store.put(next);
+      };
+    });
+    byId('decision-revision').value = '';
     return practice ? '已登记演练。' : '已登记实际送审。';
   });
   function open() {
     if (location.hash === '#decisions') {
-      showContext();
+      byId('decision-register').disabled = true;
+      status.textContent = '';
       refresh().catch(() => { status.textContent = '无法读取本机反馈记录。'; });
     }
   }
-  document.addEventListener('desk:view', open);
+  document.addEventListener('development:inspect',event => {
+    inspectId = event.detail;
+    byId('decision-period').value = 'all';
+    location.hash = 'decisions';
+  });
+  document.addEventListener('desk:view', event => {
+    if (event.detail !== 'decisions' && location.hash !== '#decisions') inspectId = null;
+    open();
+  });
   document.addEventListener('development:report', open);
   document.addEventListener('desk:language', () => {
     if (location.hash !== '#decisions') return;

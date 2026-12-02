@@ -68,13 +68,16 @@
 .selection-matrix tr:has([aria-pressed=true]) { background:var(--surface); }
 .selection-editor { display:grid; gap:10px; padding-block:12px; border-bottom:1px solid var(--line); }
 .selection-editor:empty { display:none; }
+.selection-shortlist { display:grid; gap:10px; }
+.selection-resource small { display:block; color:var(--subtle); }
+.selection-editor ol { padding-inline-start:1.5em; overflow-wrap:anywhere; }
 .selection-subheading { align-items:center; }
 .selection-subheading h3 { margin:0 auto 0 0; overflow-wrap:anywhere; }
 #selection-controls details[open] > :not(summary) { margin-top:12px; }
 .selection-ledger { font-size:13px; color:var(--subtle); }
 .selection-ledger p { margin:3px 0; }
 @media(max-width:600px) {
-  .selection-matrix table { min-width:550px; }
+  .selection-matrix th, .selection-matrix td { padding:5px; }
   .selection-nav label { width:100%; }
 }
 @media(max-width:740px) {

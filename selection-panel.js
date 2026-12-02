@@ -1,6 +1,8 @@
 import { t } from './language.js';
 import { getProject, listSelectionBatches, saveSelectionBatch } from './project-store.js';
 import { newBatch, newEntry, orderedEntries, pilotMetrics, resourceChecks, locateSelection } from './selection-batch.mjs';
+import { listSelectionSubmissions, eventLabel } from './development.js';
+import { submissionId } from './submission-history.mjs';
 
 const choices = {
   kind:{practice:['演练','Rehearsal'],live:['真实试点','Live pilot']},
@@ -14,7 +16,7 @@ const errors = {
   citation:['请粘贴同一章节中可唯一定位的连续原文，最多 300 字符。','Paste a unique, continuous passage of up to 300 characters from one chapter.'],
   resource:['资源数量须为非负整数，金额最多两位小数，均不超过十亿。','Resources must be whole nonnegative counts or CNY with up to two decimals, at most one billion.'],
   estimateSource:['请注明制作估算的依据或询价出处。','Give the basis for the production estimate.'],
-  brief:['请填写批次名、客户代号和本次制作需求。','Enter a batch name, client code and production brief.'],
+  brief:['请填写批次名和制作需求，真实试点还需客户代号。','Enter a batch name and production brief. Live pilots also need a client code.'],
   slots:['复审名额须为 1 至 999 的整数。','Enter 1–999 review slots.'],
   rank:['优先复审须填写名额内的唯一顺位。','Assign each prioritized title a unique rank within the slot limit.'],
   fit:['请给每篇优先或暂缓稿写下取舍理由。','Enter a rationale for each prioritized or held manuscript.'],
@@ -90,7 +92,10 @@ export function setupSelectionDesk(openReview) {
   const controls = document.getElementById('selection-controls');
   const status = document.getElementById('selection-status');
   let saved = [], candidates = new Map(), batch = newBatch(), editing, dirty = false;
-  let ready = false, busy = false, pilotOpen = false;
+  let ready = false, busy = false, pilotOpen = false, limitsOpen = false;
+  let submissions = new Map(), requestedSelection;
+  const auditOpen = new Set();
+  const historyFor = entry => submissions.get(submissionId(entry.fingerprint,batch.kind === 'practice',{batchId:batch.id,projectId:entry.projectId}));
   const quoteDrafts = new Map();
   let saveButton, exportButton, matrix, editor, ledger, state;
   const selected = () => batch.entries.find(e => e.projectId === editing);
@@ -132,7 +137,13 @@ export function setupSelectionDesk(openReview) {
       if (!select) return;
       if (obj === batch) { renderMetrics(); renderMatrix(); }
       else {
-        if (key === 'outcome' && obj.outcome !== 'pick') obj.rank = '';
+        if (key === 'outcome') {
+          if (obj.outcome !== 'pick') obj.rank = '';
+          else if (!obj.rank) {
+            const taken = new Set(batch.entries.filter(e => e !== obj && e.outcome === 'pick').map(e => Number(e.rank)));
+            for (let i = 1; i <= Math.min(999,Number(batch.slots)); i++) if (!taken.has(i)) { obj.rank = String(i); break; }
+          }
+        }
         renderMatrix();
         if (key === 'outcome') renderEditor();
         renderMetrics();
@@ -159,8 +170,17 @@ export function setupSelectionDesk(openReview) {
     if (busy || (reset && !discard())) return;
     busy = true; controls.inert = true;
     try {
-      saved = await listSelectionBatches();
-      if (!ready || reset) switchTo(saved.find(b => b.id === batch.id) || saved[0]);
+      const [batches,records] = await Promise.all([listSelectionBatches(),listSelectionSubmissions()]);
+      saved = batches; submissions = new Map(records.map(record => [record.id,record]));
+      if (requestedSelection) {
+        const {batchId,projectId} = requestedSelection; requestedSelection = null;
+        const target = saved.find(b => b.id === batchId);
+        if (target && (target.id === batch.id || discard())) {
+          if (batch.id !== target.id || !dirty) switchTo(target);
+          editing = projectId;
+        }
+        render();
+      } else if (!ready || reset) switchTo(saved.find(b => b.id === batch.id) || saved[0]);
       else render();
       ready = true;
     } catch (error) { notify(error); }
@@ -182,12 +202,12 @@ export function setupSelectionDesk(openReview) {
       saved = [stored,...saved.filter(other => other.id !== stored.id)];
       saved = await listSelectionBatches();
       status.textContent = t('已保存选片会批次。','Selection batch saved.');
+      return true;
     } catch (error) { notify(error); }
     finally { busy = false; controls.inert = false; render(); }
   }
   function renderMatrix() {
-    const columns = [t('稿件与原文线索','Manuscript & source lead'),t('本次适配与权利','Fit & rights'),
-      t('编辑取舍','Editorial decision'),t('制片决定','Producer decision')];
+    const columns = [t('稿件与原文线索','Manuscript & source lead'),t('本批判断','Batch decision'),t('取舍理由','Rationale')];
     const table = node('table'), head = table.createTHead().insertRow();
     for (const title of columns) { const th = node('th',title); th.scope = 'col'; head.append(th); }
     const body = table.createTBody();
@@ -198,10 +218,8 @@ export function setupSelectionDesk(openReview) {
       edit.setAttribute('aria-pressed',String(entry.projectId === editing));
       cell.append(edit,node('small',s ? (entry.anchor ? t('编辑选段','Editor excerpt') : t('规则线索','Rule lead')) +
         ' · ' + s.chapterTitle + ' · ' + s.excerpt : t('原稿版本已移除','Source version unavailable')));
-      tr.insertCell().append(...productionLines(batch,entry).map(line => node('small',line)),
-        node('span',entry.fit || none()),node('small',optionText('rights',entry.rights)));
       tr.insertCell().textContent = (entry.outcome === 'pick' ? '#' + (entry.rank || '?') + ' · ' : '') + optionText('outcome',entry.outcome);
-      tr.insertCell().textContent = optionText('producer',entry.producer);
+      tr.insertCell().textContent = entry.fit || '—';
     }
     matrix.replaceChildren(batch.entries.length ? table : node('p',t('本批尚未加入候选稿。','No manuscripts in this batch.')));
   }
@@ -250,21 +268,69 @@ export function setupSelectionDesk(openReview) {
     if (entry.anchor) anchorActions.append(command(t('恢复规则线索','Restore rule lead'),() => {
       delete entry.anchor; quoteDrafts.delete(entry.projectId); markDirty(); renderMatrix(); renderEditor();
     }));
+    const history = historyFor(entry);
+    remove.disabled = Boolean(history || entry.producer !== 'pending' || entry.feedback || entry.source);
     editor.append(row('selection-subheading',h,open,remove),
-      labelled(t('改用编辑选定的连续原文','Replace lead with an editor-selected passage'),excerpt),anchorActions,
-      row('selection-fields',field(entry,'cast','试做演员数','Trial cast size','number'),
-        field(entry,'locations','试做场地数','Trial location count','number'),field(entry,'cost','试做估价（元）','Trial estimate (CNY)','number')),
-      field(entry,'estimateSource','制作估算依据或询价出处','Estimate basis or quote source'),
-      field(entry,'fit','相对其他稿的取舍依据（场景、演员、成本或缺项）','Comparative rationale (locations, cast, costs or gaps)','long'));
-    const decisions = row('selection-fields',field(entry,'rights','权利核实','Rights check'),field(entry,'outcome','本批判断','Batch decision'));
-    if (entry.outcome === 'pick') decisions.append(field(entry,'rank','复审顺位','Review rank','number'));
-    editor.append(decisions,field(entry,'reviewNote','编辑复核或暂缓稿抽查记录','Second read or held-title audit','long'),
-      row('selection-fields',field(entry,'producer','制片决定','Producer decision'),field(entry,'reading','反馈方式','How feedback was obtained')),
-      row('selection-fields',field(entry,'feedback','制片原话、缺项或下一步','Producer feedback, gaps or next step','long'),
-        field(entry,'source','反馈出处（日期、会议或任务号）','Feedback source (date, meeting or task ID)')));
+      field(entry,'outcome','本批判断','Batch decision'),field(entry,'fit','取舍理由','Comparative rationale','long'));
+    if (entry.outcome === 'pick') {
+      const details = row('selection-shortlist',
+        field(entry,'rank','复审顺位','Review rank','number'),
+        labelled(t('改用编辑选定的连续原文','Replace lead with an editor-selected passage'),excerpt),anchorActions,
+        row('selection-fields',field(entry,'cast','试做演员数','Trial cast size','number'),
+          field(entry,'locations','试做场地数','Trial location count','number'),field(entry,'cost','试做估价（元）','Trial estimate (CNY)','number')),
+        field(entry,'estimateSource','制作估算依据或询价出处','Estimate basis or quote source'),
+        field(entry,'rights','权利核实','Rights check'));
+      const resources = row('selection-resource');
+      const refreshResources = () => resources.replaceChildren(...productionLines(batch,entry).map(line => node('small',line)));
+      refreshResources();
+      details.addEventListener('input',refreshResources);
+      const propose = command(t('用本段起草采购简报','Draft brief from this passage'),async () => {
+        if (!source || busy || ((dirty || !batch.revision) && !await save())) return;
+        busy = true; controls.inert = true;
+        try {
+          await readSourceVersion(entry);
+          const s = entry.anchor || source.summary;
+          const handoff = {batchId:batch.id,batchName:batch.name,kind:batch.kind,projectId:entry.projectId,
+            fingerprint:entry.fingerprint,chapterId:s.chapterId,start:s.start,end:s.end,
+            fit:entry.fit,brief:batch.brief,rights:entry.rights,estimateSource:entry.estimateSource,
+            cast:entry.cast,locations:entry.locations,cost:entry.cost,maxCast:batch.maxCast,maxCost:batch.maxCost,maxLocations:batch.maxLocations};
+          if (!await openReview(entry.projectId,s.chapterId,s,source,handoff)) notify(new Error('missing'));
+        } catch (error) { notify(error); }
+        finally { busy = false; controls.inert = false; }
+      },true);
+      propose.disabled = !source;
+      details.append(resources,propose);
+      editor.append(details);
+    } else if (quoteDrafts.has(entry.projectId)) editor.append(
+      labelled(t('改用编辑选定的连续原文','Replace lead with an editor-selected passage'),excerpt),anchorActions);
+    if (entry.outcome !== 'pending' || entry.reviewNote) {
+      const audit = fold(t('编辑复核与抽查','Second read and audit'),auditOpen.has(entry.projectId),
+        yes => yes ? auditOpen.add(entry.projectId) : auditOpen.delete(entry.projectId));
+      audit.append(field(entry,'reviewNote','编辑复核或暂缓稿抽查记录','Second read or held-title audit','long'));
+      editor.append(audit);
+    }
+    if (entry.producer !== 'pending' || entry.feedback || entry.source) editor.append(node('p',
+      t('旧反馈（版本及登记时间未知）','Earlier feedback (version and time unknown)') + ' · ' +
+      [optionText('producer',entry.producer),optionText('reading',entry.reading),entry.feedback,entry.source].filter(Boolean).join(' · ')));
+    if (history) {
+      const list = node('ol');
+      for (const event of history.events) list.append(node('li',eventLabel(event)));
+      const review = command(t('查看送审正文与登记反馈','Review submissions and record feedback'),() => {
+        document.dispatchEvent(new CustomEvent('development:inspect',{detail:history.id}));
+      });
+      editor.append(node('h4',t('制片反馈','Producer feedback')),list,review);
+    }
   }
   function metricsLines() {
-    const {counts,minutesDifference,orders} = pilotMetrics(batch,saved);
+    const entries = batch.entries.map(entry => {
+      const events = historyFor(entry)?.events;
+      if (!events) return entry;
+      const version = events.filter(e => e.brief).at(-1)?.version;
+      const latest = events.filter(e => e.version === version).at(-1);
+      const producer = {submitted:'pending',agreed:'try',started:'try',evidence:'more',held:'stop'}[latest?.stage];
+      return {...entry,producer:producer || entry.producer};
+    });
+    const {counts,minutesDifference,orders} = pilotMetrics({...batch,entries},saved);
     return [
       t('全部候选','All candidates') + ' ' + batch.entries.length + ' · ' + Object.entries(counts).map(([key,n]) =>
         optionText('producer',key) + ' ' + n).join(' / '),
@@ -287,8 +353,9 @@ export function setupSelectionDesk(openReview) {
         t('依据','Rationale') + ' · ' + (entry.fit || none()),optionText('rights',entry.rights),
         s ? s.chapterTitle + ' [' + s.start + ', ' + s.end + ')' : t('原稿版本已移除','Source version unavailable'),
         t('复核','Second read') + ' · ' + (entry.reviewNote || none()),
-        optionText('producer',entry.producer) + ' · ' + optionText('reading',entry.reading) + ' · ' + (entry.feedback || none()),
-        t('反馈出处','Feedback reference') + ' · ' + (entry.source || none()),'');
+        ...(entry.producer !== 'pending' || entry.feedback || entry.source ? [t('旧反馈（版本及登记时间未知）','Earlier feedback (version and time unknown)'),
+          optionText('producer',entry.producer),optionText('reading',entry.reading),entry.feedback,entry.source] : []),
+        ...(historyFor(entry)?.events.map(eventLabel) || [t('尚无版本化送审记录','No versioned submission recorded')]),'');
     }
     const measured = value => value === '' ? none() : value;
     lines.push(...metricsLines(),
@@ -303,7 +370,7 @@ export function setupSelectionDesk(openReview) {
   function render() {
     const picker = node('select');
     if (!batch.revision) picker.add(new Option(t('新批次','New batch'),batch.id));
-    for (const item of saved) picker.add(new Option(item.name + ' · ' + item.client,item.id));
+    for (const item of saved) picker.add(new Option([item.name,item.client].filter(Boolean).join(' · '),item.id));
     picker.value = batch.id;
     picker.onchange = () => {
       if (discard()) switchTo(saved.find(item => item.id === picker.value));
@@ -313,7 +380,6 @@ export function setupSelectionDesk(openReview) {
       command(t('新建批次','New batch'),() => { if (discard()) switchTo(); }),
       command(t('重载已存批次','Reload saved batch'),() => load(true)));
     const brief = row('selection-fields',field(batch,'name','批次名称','Batch name'),
-      field(batch,'client','客户代号（跨批沿用）','Client code (reuse across batches)'),field(batch,'kind','记录类型','Record type'),
       field(batch,'slots','复审名额','Review slots','number'));
     const available = [...candidates.values()].filter(r => !batch.entries.some(e => e.projectId === r.projectId));
     const pick = node('select');
@@ -329,6 +395,8 @@ export function setupSelectionDesk(openReview) {
     matrix = row('selection-matrix'); editor = row('selection-editor');
     const pilot = fold(t('试点工时与收款','Pilot time and payments'),pilotOpen,v => { pilotOpen = v; });
     pilot.append(row('selection-fields',
+      field(batch,'client','客户代号（跨批沿用）','Client code (reuse across batches)'),field(batch,'kind','记录类型','Record type')),
+      row('selection-fields',
       field(batch,'baseline','常规流程总人分钟','Baseline person-minutes','number'),field(batch,'assisted','辅助流程总人分钟（含返工）','Assisted person-minutes incl. rework','number'),
       field(batch,'support','本团队交付人分钟（单列）','Delivery team person-minutes (separate)','number')),
       field(batch,'timingNote','计时依据（稿量、篇幅、人员及重叠工时）','Timing basis (volume, length, staff and overlapping time)','long'),
@@ -339,13 +407,22 @@ export function setupSelectionDesk(openReview) {
     saveButton = command(t('保存批次','Save batch'),save,true);
     exportButton = command(t('导出内部会议记录','Export internal meeting record'),exportReport,false,'FileDown');
     state = node('small'); ledger = row('selection-ledger');
+    pilot.append(ledger);
+    const limits = fold(t('制作资源上限','Production limits'),limitsOpen,v => { limitsOpen = v; });
+    limits.append(row('selection-fields',field(batch,'maxCast','演员上限','Cast cap','number'),field(batch,'maxLocations','场地上限','Location cap','number'),
+        field(batch,'maxCost','单场试做预算上限（元）','Per-scene trial budget cap (CNY)','number')));
+    limits.addEventListener('input',renderEditor);
     controls.replaceChildren(nav,brief,field(batch,'brief','本次制作需求（受众、题材、演员、场地及预算约束）','Production brief (audience, genre, cast, locations and budget)','long'),
-      row('selection-fields',field(batch,'maxCast','演员上限','Cast cap','number'),field(batch,'maxLocations','场地上限','Location cap','number'),
-        field(batch,'maxCost','单场试做预算上限（元）','Per-scene trial budget cap (CNY)','number')),
-      join,matrix,editor,pilot,ledger,row('selection-nav',saveButton,exportButton,state));
+      limits,join,matrix,editor,row('selection-nav',saveButton,exportButton,state),pilot);
     renderMatrix(); renderEditor(); renderMetrics(); updateState();
   }
   root.addEventListener('toggle',() => { if (root.open) load(); });
+  document.addEventListener('selection:return',event => {
+    requestedSelection = event.detail;
+    root.open = true;
+    location.hash = 'screening';
+  });
+  document.addEventListener('desk:view',event => { if (event.detail === 'screening' && root.open) load(); });
   document.addEventListener('desk:language',() => { if (ready) { status.textContent = ''; render(); } });
   window.addEventListener('beforeunload',event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
   return { setCandidates(rows) {

@@ -52,7 +52,7 @@ function numeric(value, max, places) {
 }
 
 export function batchError(batch) {
-  if (!batch.name.trim() || !batch.client.trim() || !batch.brief.trim()) return 'brief';
+  if (!batch.name.trim() || !batch.brief.trim() || (batch.kind === 'live' && !batch.client.trim())) return 'brief';
   if (!['practice','live'].includes(batch.kind) || !numeric(batch.slots,999,0) || Number(batch.slots) < 1) return 'slots';
   if (resources.some(([key,limit]) => !blank(batch[limit]) && !numeric(batch[limit],1e9,key === 'cost' ? 2 : 0))) return 'resource';
   const ranks = new Set(), ids = new Set();

@@ -11,7 +11,7 @@ const output = resolve(values.output ?? resolve(root, 'dist/pages'));
 // The artifact is public. Only reviewed static assets and browser modules belong here.
 const browserFiles = [
   'screening-intake.mjs', 'screening-panel.js', 'screening.css',
-  'selection-batch.mjs', 'selection-panel.js',
+  'selection-batch.mjs', 'selection-panel.js', 'submission-history.mjs',
   'editorial-decision.mjs', 'international-review.mjs', 'overseas-desk.js', 'overseas-desk.css',
   'docs/demo/international-buyer-brief.md', 'docs/demo/editorial-review.webp',
   'chapter-review.mjs', 'chapter-review-panel.js', 'task-templates.js', 'adaptation-spec.js', 'agent-panel.js', 'analysis.mjs', 'appearance.css', 'appearance.js',
