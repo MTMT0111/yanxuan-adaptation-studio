@@ -1,6 +1,7 @@
 import { registerCopy, t } from './language.js';
-import { importScreeningFile, listScreeningCandidates, setScreeningDecision } from './screening-intake.mjs';
+import { getScreeningRubric, importScreeningFile, listScreeningCandidates, setScreeningDecision, summarizeScreening } from './screening-intake.mjs';
 import { setupSelectionDesk } from './selection-panel.js';
+import { calibrationReport, mountRubric } from './screening-rubric-view.js';
 
 registerCopy({
   '选片会 · 批次比较与试点复盘':'Selection meeting · compare manuscripts and review the pilot',
@@ -17,6 +18,9 @@ registerCopy({
   '记录推荐或暂缓的理由、待查证的事项':'Record why this manuscript should advance or wait.',
   '保存判断':'Save decision',
   '查找来稿':'Find manuscripts','稿名或题材':'Title or genre','导出当前清单':'Export filtered list',
+  '初筛摘要':'Screening summary','试评公版《孔乙己》':'Try Kong Yiji','《孔乙己》 · 鲁迅':'Kong Yiji · Lu Xun',
+  '公版样稿试评 · 仅在本页预览':'Public-domain sample · session preview','查看底本 ↗':'Source edition ↗',
+  '导出匿名校准汇总':'Export anonymous calibration counts',
 });
 
 const decisions = {pending:['待初筛','Pending'],shortlist:['入选复审','Shortlisted'],hold:['暂缓','On hold']};
@@ -56,6 +60,59 @@ export function setupScreening(openReview) {
   const selection = setupSelectionDesk(openReview);
   const drafts = new Map();
   let records = [], selectedId, busy = false, sequence = 0, receipt = [];
+  let activeRubricKey, rubricOrder=0, sampleText='', sampleBusy=false;
+  const rubric = mountRubric(field('rubric'),{async openEvidence(evidence) {
+    const candidate=records.find(row=>row.projectId===selectedId);
+    if(!candidate||busy)return;
+    busy=true; updateButtons();
+    try {await openReview(candidate.projectId,evidence.chapterId,evidence,candidate);}
+    catch {field('status').textContent=t('暂时无法定位原文，请重试。','Could not open the source passage. Please retry.');}
+    finally {busy=false;updateButtons();}
+  },citeEvidence(evidence) {
+    if(busy)return t('当前操作完成后即可引用。','Wait for the current action to finish.');
+    const reason=field('reason');
+    const cite=evidence.chapterTitle+' ['+evidence.start+', '+evidence.end+') «'+evidence.excerpt+'»';
+    if(reason.value.includes(cite)) return t('判断依据已包含这处引文。','The rationale already includes this citation.');
+    const next=reason.value+(reason.value?'\n':'')+cite;
+    if(next.length>reason.maxLength)return t('现有判断加上引文超过 500 字符，请缩短文字后再引用。','Adding this citation exceeds 500 characters. Shorten the rationale and try again.');
+    reason.value=next;edit();
+    return t('已追加到判断依据，待编辑保存。','Citation appended. Save the decision to keep it.');
+  }});
+  const demo = mountRubric(field('demo-rubric'),{preview:true,openEvidence(evidence) {
+    const out=field('demo-context'),quote=document.createElement('p'),mark=document.createElement('mark'),caption=document.createElement('strong');
+    mark.textContent=sampleText.slice(evidence.start,evidence.end);
+    caption.textContent=evidence.chapterTitle+' · ['+evidence.start+', '+evidence.end+')';
+    quote.append(document.createTextNode(sampleText.slice(Math.max(0,evidence.start-140),evidence.start)),mark,document.createTextNode(sampleText.slice(evidence.end,evidence.end+140)));
+    out.replaceChildren(caption,quote);out.hidden=false;out.focus();
+  }});
+  field('demo-toggle').onclick=async()=>{
+    const pane=field('demo');
+    pane.hidden=!pane.hidden;
+    field('demo-toggle').setAttribute('aria-expanded',String(!pane.hidden));
+    if(pane.hidden || sampleText || sampleBusy)return;
+    sampleBusy=true;demo.pending();
+    try {
+      const response=await fetch(new URL('./reference-texts/kong-yiji.txt',import.meta.url));
+      if(!response.ok)throw new Error('Sample unavailable');
+      const text=await response.text();
+      const result=summarizeScreening(text).rubric;
+      demo.set(result,'demo');
+      sampleText=text;
+    } catch {demo.failed();}
+    finally {sampleBusy=false;}
+  };
+  async function showRubric(record) {
+    const key=record?record.projectId+'@'+record.revision:'';
+    if(key===activeRubricKey)return;
+    const order=++rubricOrder;
+    activeRubricKey=key;
+    if(!record){rubric.set(undefined,'');return;}
+    rubric.pending();
+    try {
+      const result=await getScreeningRubric(record);
+      if(order===rubricOrder)rubric.set(result,record.projectId,record.fingerprint);
+    } catch { if(order===rubricOrder){rubric.failed();activeRubricKey=undefined;} }
+  }
 
   function updateButtons() {
     const changed = drafts.has(selectedId);
@@ -97,6 +154,7 @@ export function setupScreening(openReview) {
     field('count').textContent = t(matches.length + ' / ' + records.length + ' 篇', matches.length + ' / ' + records.length + ' manuscripts');
     const active = matches.find(r => r.projectId === selectedId) || matches[0];
     selectedId = active?.projectId;
+    showRubric(active);
     const buttons = matches.map(record => {
       const row = document.createElement('li');
       const button = document.createElement('button');
@@ -236,7 +294,10 @@ export function setupScreening(openReview) {
       await refresh();
       const saved = records.find(r => r.projectId === id);
       if (draft) field('status').textContent = t('已保存判断','Decision saved') + ' · ' + record.title;
-      if (open && saved) await openReview(id,saved.summary.chapterId,{start:saved.summary.start,end:saved.summary.end},saved);
+      if (open && saved) {
+        const target=saved.summary;
+        await openReview(id,target.chapterId,{start:target.start,end:target.end,excerpt:target.excerpt},saved);
+      }
     } catch (error) {
       if (error.name === 'ProjectConflictError') await refresh();
       field('status').textContent = error.name === 'ProjectConflictError'
@@ -253,6 +314,16 @@ export function setupScreening(openReview) {
   field('decision').onchange = edit;
   field('adaptation').onchange = edit;
   field('search').oninput = render;
+  field('calibration-export').onclick=()=>{
+    try {
+      const report=calibrationReport(records);
+      if(!report.counts.length) {field('status').textContent=t('还没有正式来稿校准记录。','No calibration judgments for imported manuscripts yet.');return;}
+      const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+      const link=document.createElement('a');
+      link.href=url;link.download='screening-calibration.json';link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    } catch {field('status').textContent=t('无法读取本机校准记录，请检查浏览器存储后重试。','Could not read the local judgments. Check browser storage and retry.');}
+  };
   field('export').onclick = () => {
     const items = filteredRecords();
     if (!items.length) return;

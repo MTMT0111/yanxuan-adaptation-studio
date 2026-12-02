@@ -242,7 +242,7 @@ function analyzeRange(text, range, index, referenceGenre) {
       end: plot.at(-1)?.end ?? bodyStart + safeBoundary(source, Math.min(180, source.length)),
     }];
   return {
-    id: `chapter-${index + 1}`, title, start, end, characterCount: characterCount(text.slice(start, end)), kind,
+    id: `chapter-${index + 1}`, title, start, bodyStart, end, characterCount: characterCount(text.slice(start, end)), kind,
     score: enoughEvidence ? report.score : null,
     dimensions: report.dimensions.map(dimension => enoughEvidence ? dimension : { ...dimension, score: null }),
     plot, plotNotice,

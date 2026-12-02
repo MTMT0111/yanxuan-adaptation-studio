@@ -1,0 +1,131 @@
+import {t} from './language.js';
+
+const taskLabels={'vertical-live':['真人竖屏初审','Vertical live-action review'],'english-pilot':['英语试改初审','English-language pilot review']};
+const votePrefix='story-diagnosis.rubric-votes.';
+const choices={accepted:['接受线索','Accept cue'],falsePositive:['误报','False positive'],missed:['确认漏检','Missed cue'],unresolved:['待补证','Evidence pending']};
+const dimensions=['opening','conflict','relation','visual'];
+export function calibrationReport(candidates) {
+  const allowed=new Set(candidates.map(c=>c.fingerprint)), groups=new Map();
+  for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i);
+    if(!key?.startsWith(votePrefix))continue;
+    const [fingerprint,version,task,dimension]=key.slice(votePrefix.length).split('/');
+    const verdict=localStorage.getItem(key);
+    if(!allowed.has(fingerprint)||!/^intake-evidence-v\d+$/.test(version)||!Object.hasOwn(taskLabels,task)||!dimensions.includes(dimension)||!Object.hasOwn(choices,verdict))continue;
+    const group=[version,task,dimension,verdict].join('/');
+    const prior=groups.get(group);
+    if(prior)prior.count++;
+    else groups.set(group,{version,task,dimension,verdict,count:1});
+  }
+  return {scope:'local-imported-manuscripts',counts:[...groups.values()].sort((a,b)=>[a.version,a.task,a.dimension,a.verdict].join().localeCompare([b.version,b.task,b.dimension,b.verdict].join()))};
+}
+function node(tag,text,className) {
+  const el=document.createElement(tag);
+  if(text)el.textContent=text;
+  if(className)el.className=className;
+  return el;
+}
+function action(copy,onClick) {
+  const btn=node('button',copy,'rubric-action');
+  btn.type='button';btn.onclick=onClick;
+  return btn;
+}
+function positionMarker(first,total) {
+  if(!Number.isSafeInteger(total)||total<=0||!first||!Number.isInteger(first.start)||first.start<0||first.start>=total)return;
+  const percent=Math.round(100*first.start/total);
+  const marker=node('span','','rubric-position');
+  const label=t('首条 '+percent+'%','First '+percent+'%');
+  marker.title=t('首条引文起点约在全文的 '+percent+'% 处。','The first excerpt starts about '+percent+'% through the manuscript.');
+  const track=node('span','','rubric-track');
+  track.setAttribute('aria-hidden','true');
+  const point=node('i');point.style.left=100*first.start/total+'%';track.append(point);
+  const value=node('span',label);
+  value.setAttribute('aria-hidden','true');
+  marker.setAttribute('role','img');marker.setAttribute('aria-label',marker.title);
+  marker.append(track,value);
+  return marker;
+}
+export function mountRubric(root,{openEvidence,citeEvidence,preview=false}) {
+  let rubric,task='vertical-live',openIds=new Set(),feedback='',loading='idle',record,fingerprint;
+  function render() {
+    root.replaceChildren();
+    if(!rubric) {
+      const msg=loading==='failed'?t('暂时无法读取评审依据。','Could not read the screening evidence.'):
+        loading==='loading'?t('正在核对原文…','Checking the source text…'):'';
+      if(msg)root.append(node('p',msg));
+      return;
+    }
+    const head=node('header','','rubric-head');
+    head.append(node('h3',t('改编证据初评','Adaptation evidence review')));
+    const select=node('select');
+    select.setAttribute('aria-label',t('初审任务','Screening task'));
+    for(const [id,labels] of Object.entries(taskLabels))select.add(new Option(t(...labels),id));
+    select.value=task;
+    select.onchange=()=>{task=select.value;render();root.querySelector('select').focus({preventScroll:true});};
+    head.append(select);
+    const checks=node('ul','','rubric-checks');
+    checks.setAttribute('aria-label',t('本次待复核','Checks for this task'));
+    for(const item of rubric.tasks[task]||[])checks.append(node('li',t(item.text,item.en)));
+    root.append(head,checks);
+    for(const dim of rubric.dimensions) {
+      const group=node('details','','rubric-dimension');
+      group.dataset.dimension=dim.id;
+      group.open=openIds.has(dim.id);
+      group.ontoggle=()=>{if(group.isConnected){if(group.open)openIds.add(dim.id);else openIds.delete(dim.id);}};
+      const title=node('summary');
+      title.append(node('strong',t(dim.label,dim.labelEn)));
+      const position=positionMarker(dim.evidence?.[0],rubric.sourceLength);
+      if(position)title.append(position);
+      else title.append(node('small',t('待连读','Needs close reading')));
+      group.append(title,node('p',t(dim.observation,dim.observationEn)));
+      for(const evidence of dim.evidence || []) {
+        const figure=node('figure','','rubric-citation');
+        const caption=node('figcaption',evidence.chapterTitle+' · ['+evidence.start+', '+evidence.end+')'+(evidence.truncated?t(' · 节选',' · excerpt'):''));
+        const controls=node('div','','rubric-actions');
+        controls.append(action(preview?t('看样稿上下文','Read sample context'):t('定位原文','Open source passage'),()=>openEvidence(evidence)));
+        if(citeEvidence)controls.append(action(t('引用到判断依据','Cite in rationale'),()=>{
+          const result=citeEvidence(evidence);
+          feedback=result;
+          root.querySelector('.rubric-feedback').textContent=result;
+        }));
+        figure.append(node('blockquote',evidence.excerpt),caption,controls);group.append(figure);
+      }
+      const gap=node('p','','rubric-gap');
+      gap.append(node('strong',t('需编辑判断','Editorial check')),document.createTextNode('　'+t(dim.gap,dim.gapEn)));
+      group.append(gap);
+      if(!preview && /^[0-9a-f]{64}$/u.test(fingerprint || '') ) {
+        const row=node('label','','rubric-vote'),vote=node('select'),note=node('small');
+        note.setAttribute('role','status');vote.add(new Option(t('未标记','Unmarked'),''));
+        for(const id of dim.state==='cue'?['accepted','falsePositive']:['missed','unresolved'])vote.add(new Option(t(...choices[id]),id));
+        const key=votePrefix+[fingerprint,rubric.version,task,dim.id].join('/');
+        let last='';
+        try {last=localStorage.getItem(key)||'';vote.value=last;}
+        catch {vote.disabled=true;note.textContent=t('浏览器存储不可用。','Browser storage is unavailable.');}
+        vote.onchange=()=>{
+          try {
+            if(vote.value)localStorage.setItem(key,vote.value);
+            else localStorage.removeItem(key);
+            last=vote.value;note.textContent=t('已在本机保存','Saved locally');
+          } catch {vote.value=last;note.textContent=t('未能保存，可重试。','Could not save. Try again.');}
+        };
+        row.append(node('span',t('校准这项判断','Calibrate this finding')),vote,note);group.append(row);
+      }
+      root.append(group);
+    }
+    const status=node('p',feedback,'rubric-feedback');
+    status.setAttribute('role','status');root.append(status);
+  }
+  document.addEventListener('desk:language',()=>{feedback='';render();});
+  if(!preview)window.addEventListener('storage',e=>{if(e.key===null||e.key.startsWith(votePrefix))render();});
+  return {
+    set(data,id,sourceFingerprint) {
+      if(record!==id || !rubric) {
+        const first=data?.dimensions?.find(d=>d.evidence.length) || data?.dimensions?.[0];
+        openIds=new Set(first?[first.id]:[]);feedback='';
+      }
+      record=id;fingerprint=sourceFingerprint;loading='idle';rubric=data;render();
+    },
+    pending(){rubric=undefined;loading='loading';render();},
+    failed(){rubric=undefined;loading='failed';render();}
+  };
+}

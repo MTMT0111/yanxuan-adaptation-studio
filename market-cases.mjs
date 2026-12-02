@@ -1,0 +1,43 @@
+export const marketCases = [
+  {
+    id:'fortune-writer-distribution', route:'distribution', title:'《执笔》 · Fortune Writer',
+    market:['WeTV 英语发行页面','WeTV English-language listing'],
+    fact:['《执笔者》作者林言年也参与剧版编剧。WeTV 以 Fortune Writer 发行《执笔》，英文简介保留命书，用 supporting character 介绍女主在故事中的位置。',
+      'Lin Yannian, author of the source story, also wrote for its screen adaptation. WeTV lists the series as Fortune Writer. Its English synopsis retains the Book of Fate and presents the heroine as a supporting character.'],
+    takeaway:['给买方看一句目标语言梗概，请对方复述她发现了什么、如果不行动会失去什么。',
+      'Give a buyer one target-language logline. Ask what the heroine discovers and what she stands to lose if she does nothing.'],
+    boundary:['可核英文发行文案；页面没有提供单一地区销量、留存或配音成本。','The English listing is verifiable. It does not report territory-level sales, retention or dubbing costs.'],
+    source:{label:'WeTV · English synopsis',url:'https://wetv.vip/en/play/rxduxs2spk1qw5i-Fortune%20Writer'},
+    moreSources:[
+      {label:'WeTV · 中文首集',url:'https://wetv.vip/zh-cn/play/rxduxs2spk1qw5i/h004877kg3b-%E6%89%A7%E7%AC%94_01'},
+      {label:'林言年 · 原作者访谈',url:'https://k.sina.cn/article_1642591402_61e7f4aa019018una.html?from=ent&subch=oent'},
+    ],
+  },
+  {
+    id:'shortmax-japan-remake', route:'development', title:'大富豪のバツイチ孫娘',
+    market:['日本 · 日语真人竖屏','Japan · Japanese-language live-action vertical drama'],
+    fact:['朝日电视台与香港 SHORTTV 将中国网文及其 2023 年中国短剧版改拍为日本演员出演的 83 集竖屏剧。日本版 2024 年 10 月 1 日在 ShortMax 上线。',
+      'TV Asahi and Hong Kong’s SHORTTV made an 83-episode Japanese vertical series with a Japanese cast, following a Chinese webnovel and its 2023 Chinese screen adaptation. The remake debuted on ShortMax on October 1, 2024.'],
+    takeaway:['为重拍准备一场“身份翻转”的本地试戏，列出人物关系、角色名、工作身份和这场戏的制作条件。',
+      'For a remake, develop one local audition scene around the identity reveal. Specify the relationships, names, workplace roles and production requirements.'],
+    boundary:['朝日电视台所列 15 种发行语言属于中国版。公告没有给出日本版的观众留存或利润。',
+      'TV Asahi attributes the 15-language release to the Chinese version. The announcement gives no retention or profit figures for the Japanese remake.'],
+    source:{label:'テレビ朝日 · 制作与上线公告',url:'https://post.tv-asahi.co.jp/post-334925/'},
+    moreSources:[],
+  },
+  {
+    id:'just-one-kiss-development', route:'development', title:'Just One Kiss',
+    market:['英语 · ReelShort 真人竖屏','English-language live-action vertical drama · ReelShort'],
+    fact:['Wattpad 与 ReelShort 公布三部网文改编合作。Emily Jean 的 Just One Kiss 是首部，ReelShort 将系列第一部的高中恋爱故事拍成真人竖屏剧。',
+      'Wattpad and ReelShort announced three webnovel adaptations. Their first, Emily Jean’s Just One Kiss, takes the first installment of a high-school romance series into live-action vertical drama.'],
+    takeaway:['选书时指定改到系列哪一部，并挑一场能让制片人判断人物关系的戏，交给权利人确认。',
+      'Identify the exact installment being pitched and choose one scene that lets a producer assess the relationship. Confirm the scope with the rights holder.'],
+    boundary:['Wattpad 于 2026 年 10 月 15 日披露该剧超过 3,000 万次观看。原作为英语网文；公告未按地区披露收视或收入。',
+      'Wattpad reported more than 30 million views on October 15, 2026. The source novel is in English. The announcement provides no regional breakdown or revenue.'],
+    source:{label:'Wattpad · Partnership announcement',url:'https://company.wattpad.com/blog/wattpad-and-reelshort-partner-to-adapt-fan-favorite-stories-into-serialized-vertical-drama-series'},
+    moreSources:[
+      {label:'Emily Jean · Original novel',url:'https://www.wattpad.com/story/363005447-just-one-kiss'},
+      {label:'ReelShort · Released series',url:'https://www.reelshort.com/movie/just-one-kiss-6a8752ac7c23cb02b40f062b'},
+    ],
+  },
+];

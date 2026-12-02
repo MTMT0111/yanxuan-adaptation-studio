@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {summarizeScreening,getScreeningRubric} from './screening-intake.mjs';
+import {intakeRubricVersion} from './intake-rubric.mjs';
+
+const byId=(rubric,id)=>rubric.dimensions.find(item=>item.id===id);
+const quiet='雨一直下。'.repeat(40);
+
+test('the queue carries bilingual observations, exact original spans and separate buyer follow-ups', async()=>{
+  const text='第一章　开门\r\n🙂只剩十分钟。母亲把钥匙交给女儿。她拒绝交出账本。'+quiet+'\r\n第二章　车站\r\n她撕开信封。';
+  const summary=summarizeScreening(text);
+  assert.equal(await getScreeningRubric({summary}),summary.rubric);
+  assert.equal(summary.rubric.version,intakeRubricVersion);
+  assert.equal(summary.rubric.sourceLength,text.length);
+  assert.deepEqual(summary.rubric.dimensions.map(d=>d.id),['opening','conflict','relation','visual']);
+  for(const dim of summary.rubric.dimensions){
+    assert.equal(dim.state,'cue',dim.id);
+    const q=dim.evidence[0];
+    assert.equal(q.excerpt,text.slice(q.start,q.end));
+    assert.ok(q.excerpt.isWellFormed());
+    assert.equal(q.chapterId,'chapter-'+(q.chapterIndex+1));
+    assert.ok(dim.gap && dim.gapEn && dim.observationEn);
+  }
+  assert.notDeepEqual(summary.rubric.tasks['vertical-live'],summary.rubric.tasks['english-pilot']);
+  assert.ok(!Object.hasOwn(summary.rubric,'score') && !Object.hasOwn(summary.rubric,'probability'));
+});
+
+test('the first 300 non-whitespace codepoints skip headings, cross chapters, and stop at the exact cutoff',()=>{
+  const before='第一章 拒绝签字\n'+'🌙 '.repeat(295)+'\n第二章 撕开信封\n';
+  const rubric=summarizeScreening(before+'只剩三分钟。'+quiet).rubric;
+  const q=byId(rubric,'opening').evidence[0];
+  assert.equal(q.chapterId,'chapter-2');
+  assert.equal(q.excerpt,'只剩三分钟');
+  assert.equal(q.truncated,true);
+  assert.equal(q.excerpt,(before+'只剩三分钟。'+quiet).slice(q.start,q.end));
+  const late=summarizeScreening('第一章 拒绝\n'+'🌙 '.repeat(300)+'她拒绝签字。'+quiet).rubric;
+  assert.equal(byId(late,'opening').state,'needs-reading');
+  assert.equal(byId(late,'conflict').state,'cue');
+});
+
+test('negated and hypothetical events, headings and lone relationship labels do not become observed evidence',()=>{
+  const text='第一章 拒绝签字\n她没有拒绝签字。她未拒绝。她不肯拒绝。如果母亲拿起钥匙，她会出门。那是我母亲。'+quiet;
+  const rubric=summarizeScreening(text).rubric;
+  for(const dim of rubric.dimensions) {
+    assert.equal(dim.state,'needs-reading',dim.id);
+    assert.deepEqual(dim.evidence,[]);
+  }
+});
+
+test('a long paragraph yields a bounded quote at the actual occurrence, without cutting a surrogate pair',()=>{
+  const text='🌙'.repeat(140)+'她推开房门。'+'这是一条很长的路。'.repeat(50);
+  const q=byId(summarizeScreening(text).rubric,'visual').evidence[0];
+  assert.ok(q.truncated);
+  assert.match(q.excerpt,/推开房门/u);
+  assert.equal(q.excerpt,text.slice(q.start,q.end));
+  assert.ok(q.excerpt.isWellFormed());
+});
+
+test('visible handling of money needs an affirmative action and a physical object',()=>{
+  for(const line of ['他从破衣袋里摸出四文大钱，放在我手里。','她从衣袋里摸出钱包。']) {
+    const dim=byId(summarizeScreening(line+quiet).rubric,'visual');
+    assert.equal(dim.evidence[0].excerpt,line);
+  }
+  for(const line of ['他没有从口袋里摸出硬币。','他从衣袋里摸出一点门道。','如果她摸出钱包，就冒着被发现的风险。']) {
+    assert.equal(byId(summarizeScreening(line+quiet).rubric,'visual').state,'needs-reading');
+  }
+});

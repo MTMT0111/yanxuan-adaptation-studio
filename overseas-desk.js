@@ -63,6 +63,7 @@ export function createOverseasDesk(onChange,onMarketChange) {
   let suggestion;
   let providersLoaded = false;
   addOptions(get('market'),markets);
+  get('global-route').onclick=()=>{if (context?.title) document.dispatchEvent(new CustomEvent('global:work',{detail:{title:context.title,market}}));};
 
   function refreshPreview() {
     const evidenced = dimensions.filter(d => observedStatus(review.checks[d.id]) !== 'pending').length;

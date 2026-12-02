@@ -24,9 +24,10 @@ function route() {
   const isCase = /^(?:case-|study-|screen-studies$|audience-|works-index$)/u.test(anchor);
   const isExchange = !anchor || anchor === 'exchange' || anchor.startsWith('exchange-');
   if (isExchange) void startExchange();
-  const name = isExchange ? 'exchange' : isCase ? 'case-library' : anchor.startsWith('materials-') ? 'materials' : destinations.has(anchor) ? anchor : 'workbench';
+  const globalDesk = anchor === 'global-desk' || anchor.startsWith('global-desk/ref/');
+  const name = globalDesk ? 'global-desk' : isExchange ? 'exchange' : isCase ? 'case-library' : anchor.startsWith('materials-') ? 'materials' : destinations.has(anchor) ? anchor : 'workbench';
   for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== name;
-  const primary = isExchange ? 'exchange' : ['workbench','screening','cooperation','projects','buyer-desk','decisions'].includes(name) ? 'screening' : 'resources';
+  const primary = isExchange ? 'exchange' : ['workbench','screening','cooperation','projects','buyer-desk','decisions','global-desk'].includes(name) ? 'screening' : 'resources';
   document.querySelector('#back-resources').hidden = primary !== 'resources' || ['resources','example-template'].includes(name);
   document.querySelector('#editor-subnav').hidden = primary !== 'screening';
   document.querySelector('#resources-subnav').hidden = primary !== 'resources';
@@ -54,7 +55,7 @@ function route() {
     if (current) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  if (!isExchange && anchor && anchor !== name && !['screen-studies','audience-library','works-index'].includes(anchor)) document.getElementById(anchor)?.scrollIntoView();
+  if (!isExchange && !globalDesk && anchor && anchor !== name && !['screen-studies','audience-library','works-index'].includes(anchor)) document.getElementById(anchor)?.scrollIntoView();
   else if (anchor) window.scrollTo(0, 0);
   if (name === 'materials') window.scrollTo(0,0);
   document.dispatchEvent(new CustomEvent('desk:view', { detail: name }));

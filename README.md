@@ -10,7 +10,13 @@
 
 第一次体验可以直接翻页，打开《锁金宫》看救人场，再把它和《执笔者》加入选片夹，比较首场动作和制作限制。书架支持按题材、形式或公开洽谈状态筛选，最多比较三部并导出。案例书目供研究；真实来稿仅在投稿人主动开放时出现联系入口。浏览和比较免登录，真实发布与回复由本人在 GitHub 确认。作者自述、编辑推荐和权利授权分别记录。样章、联系方式与授权文件由双方私下交接。
 
-[进入来稿初筛](https://mtmt0111.github.io/yanxuan-adaptation-studio/#screening)　｜　[看真实盐言案例《锁金宫》与红果《千金谋》的对照](https://mtmt0111.github.io/yanxuan-adaptation-studio/#study-qianjinmou-rescue-reframed)
+**初筛一篇稿子**　可用《孔乙己》免上传试评，也可导入授权稿。点开开篇、冲突、关系或可拍动作，直接回读原句。编辑可将原句引用到复审理由，对正式来稿标记规则误报或漏检，按任务导出匿名校准计数。[打开来稿初筛](https://mtmt0111.github.io/yanxuan-adaptation-studio/#screening)
+
+![《孔乙己》初筛实机截图，展示四项评审、首条原句在全文中的位置和可拍动作](docs/demo/evidence-screening.webp)
+
+**带一部作品谈出海**　持有原作时，为本地开发制片人准备一个可试改的场景；持有成片时，为发行采购准备可看片段、译配条件和地区权利信息。工作单按美国或英国英语市场列出试读问题，可下载英文版。书架上的《执笔者》可以直接带入试用。[打开《执笔者》出海工作单](https://mtmt0111.github.io/yanxuan-adaptation-studio/#global-desk/ref/author-of-fate) · [赛道、市场与案例出处](docs/global-screening-evidence.md)
+
+[看真实盐言案例《锁金宫》与红果《千金谋》的对照](https://mtmt0111.github.io/yanxuan-adaptation-studio/#study-qianjinmou-rescue-reframed)
 
 **按海外买方的需求选稿**　编辑先登记接收方、目标市场、受众和制作条件，再比较已导入的故事。每篇稿分别显示适合复审的依据、缺失材料和需要人工判断的条件。确定试读章节后，可沿用同一份需求准备英文提案，单独确认这位买方可以看到的材料。[打开采购选稿工作台](https://mtmt0111.github.io/yanxuan-adaptation-studio/#buyer-desk) · [首批客户、稿源与一周试点验收](docs/overseas-pilot.md)
 

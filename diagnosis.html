@@ -23,6 +23,8 @@
     <link rel="stylesheet" href="/overseas-desk.css">
     <link rel="stylesheet" href="/appearance.css">
     <link rel="stylesheet" href="/exchange.css">
+    <link rel="stylesheet" href="/global-desk.css">
+    <script type="module" src="/global-desk.js"></script>
     <link rel="stylesheet" href="/shelf-picks.css">
     <link rel="stylesheet" href="/exchange-zhihu.css">
     <link rel="stylesheet" href="/desk-navigation.css">
@@ -50,7 +52,7 @@
       </div>
     </header>
     <nav class="studio-subnav" id="editor-subnav" aria-label="编辑工作台" hidden><div class="shell">
-      <a href="#screening">来稿初筛</a><a href="#buyer-desk">海外采购选稿</a><a href="#workbench">稿件审阅</a><a href="#projects">项目库</a><a href="#cooperation">采购提案</a><a href="#decisions">送审记录</a>
+      <a href="#screening">来稿初筛</a><a href="#buyer-desk">海外采购选稿</a><a href="#workbench">稿件审阅</a><a href="#projects">项目库</a><a href="#cooperation">采购提案</a><a href="#global-desk">出海对接</a><a href="#decisions">送审记录</a>
     </div></nav>
     <nav class="studio-subnav" id="resources-subnav" aria-label="资料与工具" hidden><div class="shell">
       <a href="#resources">资料与工具</a><a href="#screen-studies">镜头对照</a><a href="#example-template">模板与实例</a><a href="#daily-research">知乎每日线索</a>
@@ -62,7 +64,7 @@
           <img src="/cover.webp" alt="" class="ex-cover" width="1600" height="640">
           <div class="shell ex-mast-inner">
             <div><h1 id="ex-heading">作品选片厅</h1></div>
-            <div class="ex-mast-links"><a class="ex-light" href="#exchange-submit">作者投稿 <span aria-hidden="true">↗</span></a><a href="#exchange-edit">编辑入口 <span aria-hidden="true">↗</span></a></div>
+            <div class="ex-mast-links"><a class="ex-light" href="#screening">初筛试读</a><a href="#global-desk">出海对接</a><a href="#exchange-submit">作者投稿</a></div>
           </div>
         </header>
         <div class="shell ex-body">
@@ -106,6 +108,20 @@
           <details class="ex-fold"><summary>试点对接进度</summary><div id="exchange-outcomes"></div></details>
           <details class="ex-fold"><summary>查找知乎题材与来源</summary><div id="exchange-zhihu"></div></details>
         </div>
+      </section>
+      <section class="shell global-desk" id="global-desk" data-pane="global-desk" aria-labelledby="global-heading" hidden>
+        <header class="global-head"><h1 id="global-heading">出海对接</h1><a href="#exchange">返回作品书架</a></header>
+        <div class="global-inputs">
+          <label>作品名称<input id="global-work" maxlength="160" autocomplete="off"></label>
+          <label>目标市场<select id="global-market"><option value="en-US">美国 · 英语</option><option value="en-GB">英国 · 英语</option></select></label>
+        </div>
+        <small id="global-source-status"></small>
+        <div id="global-options" class="global-options" role="group" aria-label="出海路径"><button type="button" value="development" aria-pressed="true">原作本地化开发</button><button type="button" value="distribution" aria-pressed="false">成片译配发行</button></div>
+        <div class="global-columns"><section><h2>对接工作单</h2><dl id="global-plan"></dl>
+          <label>本次待验证问题与编辑记录<textarea id="global-note" rows="2" maxlength="1000"></textarea></label>
+          <div class="global-command"><button type="button" class="import-action" id="global-download" disabled><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 下载英文工作单</button><span id="global-develop-links"><a href="#buyer-desk">按海外采购需求选稿</a></span></div>
+          <p id="global-distribution-note" hidden>送样前由权利方确认发行地区与样片展示范围。</p>
+        </section><section><h2>同类项目与发行依据</h2><div id="global-cases"></div></section></div>
       </section>
       <section class="cover-band" data-pane="workbench" aria-labelledby="cover-title">
         <img src="/cover.webp" class="cover-image" alt="" fetchpriority="high">
@@ -600,11 +616,17 @@
           <div><h1 id="screening-heading">来稿初筛</h1><p class="field-status">逐篇核对候选章节，决定哪些故事进入复审。</p><a href="#buyer-desk">按海外采购需求选稿</a></div>
           <div class="screening-import">
             <button type="button" id="screening-import" class="primary"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileUp"></use></svg> 导入并保存来稿</button>
+            <button type="button" class="import-action" id="screening-demo-toggle" aria-expanded="false" aria-controls="screening-demo">试评公版《孔乙己》</button>
             <input type="file" multiple id="screening-files" accept=".docx,.txt,.md,.markdown,.fountain" hidden>
             <small>授权稿件 · 保存在此浏览器</small>
           </div>
         </header>
         <p class="screening-status" id="screening-status" role="status"></p>
+        <section id="screening-demo" class="rubric-demo" aria-labelledby="rubric-demo-title" hidden>
+          <header><div><h2 id="rubric-demo-title">《孔乙己》 · 鲁迅</h2><p>公版样稿试评 · 仅在本页预览</p></div><a href="https://zh.wikisource.org/w/index.php?oldid=2605389" rel="noopener noreferrer" target="_blank">查看底本 ↗</a></header>
+          <div id="screening-demo-rubric" class="screening-rubric" translate="no"></div>
+          <div id="screening-demo-context" class="rubric-context" tabindex="-1" translate="no" hidden></div>
+        </section>
         <details id="screening-receipt" hidden><summary>导入记录</summary><ul></ul></details>
         <details id="selection-desk"><summary>选片会 · 批次比较与试点复盘</summary>
           <div id="selection-controls" translate="no"></div>
@@ -621,14 +643,18 @@
             <label for="screening-adaptation-filter">改编情况<select id="screening-adaptation-filter"></select></label>
             <span class="field-status" id="screening-count"></span>
             <button type="button" class="import-action" id="screening-export" disabled><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 导出当前清单</button>
+            <button type="button" class="import-action" id="screening-calibration-export"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 导出匿名校准汇总</button>
           </div>
           <div class="screening-layout">
             <ul id="screening-list" aria-label="候选来稿"></ul>
             <article id="screening-detail" hidden>
               <div class="screening-detail-header"><h2 id="screening-title" translate="no"></h2><span id="screening-meta" class="field-status"></span></div>
+              <div class="screening-rubric" id="screening-rubric" translate="no"></div>
+              <details class="screening-summary"><summary>初筛摘要</summary>
               <h3>规则初筛线索</h3><p id="screening-signal"></p>
               <figure class="screening-excerpt"><blockquote id="screening-excerpt" translate="no"></blockquote><figcaption id="screening-location"></figcaption></figure>
               <h3>复读时核对</h3><p id="screening-risk"></p>
+              </details>
               <form id="screening-form">
                 <fieldset><legend>编辑判断</legend>
                   <div class="screening-selects">
@@ -689,6 +715,7 @@
                 <nav aria-label="出海参考"><a href="#materials-overseas">出海资料库</a><a href="#international-example">查看填写实例</a></nav>
               </div>
               <p id="overseas-context" class="overseas-caption"></p>
+              <a id="overseas-global-route" href="#global-desk">查看本作出海路径</a>
               <div class="overseas-columns">
                 <div>
                   <h3>本场评审</h3>

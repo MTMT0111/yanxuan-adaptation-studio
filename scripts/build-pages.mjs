@@ -10,6 +10,7 @@ const output = resolve(values.output ?? resolve(root, 'dist/pages'));
 
 // The artifact is public. Only reviewed static assets and browser modules belong here.
 const browserFiles = [
+  'intake-rubric.mjs','screening-rubric-view.js','global-routes.mjs','global-desk.js','global-desk.css','market-cases.mjs',
   'research/shelf-sources.json',
   'story-shelf.js', 'story-shelf-data.mjs', 'shelf-picks.js', 'shelf-picks.css',
   'exchange-api.mjs', 'exchange-desk.js', 'exchange-editor.js', 'exchange-outcomes.mjs', 'exchange-outcomes.js', 'exchange.css', 'exchange-zhihu.js', 'exchange-zhihu.css', 'desk-navigation.css',

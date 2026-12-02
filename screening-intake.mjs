@@ -1,6 +1,7 @@
 import { readManuscriptFile } from './import-manuscript.js';
 import { analyzeManuscript } from './manuscript.mjs';
-import { addScreenedProject, findScreenedProject, readScreenings, updateScreening } from './project-store.js';
+import { buildIntakeRubric, intakeRubricVersion } from './intake-rubric.mjs';
+import { addScreenedProject, findScreenedProject, getProject, readScreenings, updateScreening } from './project-store.js';
 
 const decisions = new Set(['pending','shortlist','hold']);
 const adaptationStatuses = new Set(['unknown','unadapted','adapted']);
@@ -42,13 +43,33 @@ export function summarizeScreening(text) {
     riskEn = 'The passage is short. Read the adjacent material before making an adaptation decision.';
   }
   return {genre:genre.confidence ? genre.label : '待判定',characterCount:metrics.characterCount,chapterCount:chapters.length,hookCount:metrics.hookCount,
-    chapterId:chapter.id,chapterTitle:chapter.title,chapterIndex,...citation(text,evidence.start,evidence.end),signal,signalEn,risk,riskEn};
+    chapterId:chapter.id,chapterTitle:chapter.title,chapterIndex,...citation(text,evidence.start,evidence.end),signal,signalEn,risk,riskEn,
+    rubric:buildIntakeRubric(text,chapters)};
+}
+
+async function fingerprintOf(text) {
+  const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('');
+}
+
+const priorRubrics = new Map();
+export async function getScreeningRubric(candidate) {
+  const stored=candidate?.summary?.rubric;
+  if (stored?.version === intakeRubricVersion && Number.isSafeInteger(stored.sourceLength) && stored.sourceLength>0) return stored;
+  const project = await getProject(candidate.projectId);
+  if (!project) throw new Error('source-unavailable');
+  const key = project.id + ':' + project.revision + ':' + candidate.fingerprint;
+  if (priorRubrics.has(key)) return priorRubrics.get(key);
+  if (await fingerprintOf(project.text) !== candidate.fingerprint) throw new Error('source-unavailable');
+  const rubric = buildIntakeRubric(project.text,analyzeManuscript(project.text).chapters);
+  priorRubrics.set(key,rubric);
+  if (priorRubrics.size>12) priorRubrics.delete(priorRubrics.keys().next().value);
+  return rubric;
 }
 
 export async function importScreeningFile(file) {
   const text = await readManuscriptFile(file);
-  const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
-  const fingerprint = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('');
+  const fingerprint = await fingerprintOf(text);
   const existing = await findScreenedProject(fingerprint);
   if (existing) return {projectId:existing,duplicate:true};
   const title = file.name.replace(/\.[^.]+$/u,'').trim().slice(0,160) || '未命名稿件';
