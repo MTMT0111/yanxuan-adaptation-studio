@@ -7,6 +7,7 @@ import { createCooperation } from './cooperation.js';
 import { createReviewTransfer } from './review-transfer.js';
 import { assessmentLabels, readReviewFile } from './review-file.mjs';
 import { setupProjects } from './project-library.js';
+import { setupScreening } from './screening-panel.js';
 import { createSceneDialog } from './scene-dialog.js';
 import { setupDevelopment } from './development.js';
 import { setupAdaptationSpec } from './adaptation-spec.js';
@@ -159,6 +160,46 @@ const projects = setupProjects({
   },
 });
 
+const intakeHandoff = document.getElementById('screening-handoff');
+let intakeCandidate;
+
+function showIntakeHandoff() {
+  intakeHandoff.hidden = !intakeCandidate;
+  if (!intakeCandidate) return;
+  const labels = {pending:['待初筛','Pending'], shortlist:['入选复审','Shortlisted'], hold:['暂缓','On hold']};
+  document.getElementById('screening-handoff-state').textContent = t(...labels[intakeCandidate.decision]);
+  document.getElementById('screening-handoff-reason').textContent = intakeCandidate.reason ? ' · ' + intakeCandidate.reason : '';
+}
+setupScreening(async (id, chapterId, range, candidate) => {
+  const project = await projects.openForReview(id);
+  if (!project) return false;
+  const index = currentReport.chapters.findIndex(chapter => chapter.id === chapterId);
+  const chapter = currentReport.chapters[index];
+  location.hash = 'workbench';
+  await new Promise(resolve => requestAnimationFrame(resolve));
+  if (!chapter || !sourceSpan(range) || range.start < chapter.start || range.end > chapter.end) {
+    switchReviewView(false);
+    return true;
+  }
+  intakeCandidate = candidate;
+  showIntakeHandoff();
+  switchReviewView(true);
+  selectChapter(index);
+  locate(range);
+  return true;
+});
+document.getElementById('screening-assess').onclick = () => {
+  if (!intakeCandidate || !currentReport) return;
+  switchReviewView(false);
+  assessmentDetails.open = true;
+  if (!assessmentChapter.value) {
+    assessmentChapter.value = currentReport.chapters[chapterIndex]?.id || '';
+    updateAssessment();
+  }
+  assessmentDecision.focus();
+};
+document.addEventListener('desk:language', showIntakeHandoff);
+
 function element(tag, text) {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -255,6 +296,8 @@ function confirmReviewReset(action) {
 }
 
 function invalidateReport() {
+  intakeCandidate = undefined;
+  showIntakeHandoff();
   reviewTransfer.reset();
   adaptationSpec.reset();
   assessmentDetails.open = false;

@@ -82,19 +82,20 @@ export function setupProjects({context, prepare, cooperation}) {
     catalog = await listProjects();
     showControls(); renderList();
   }
-  async function run(action) {
+  async function run(action, forwardError = false) {
     if (working) return;
     working = true;
     for (const panel of editable) panel.inert = true;
     showControls();
     byId('project-dialog-status').textContent = '';
-    try { await action(); }
+    try { return await action(); }
     catch (error) {
       const text = error.name === 'ProjectConflictError'
         ? '项目已在其他标签页更新，请重新打开后编辑。'
         : error.message || '暂时无法读取项目库。';
       showStatus(text);
       if (dialog.open) byId('project-dialog-status').textContent = text;
+      if (forwardError) throw error;
     } finally {
       working = false;
       for (const panel of editable) panel.inert = false;
@@ -119,7 +120,7 @@ export function setupProjects({context, prepare, cooperation}) {
   async function updateBaseline() {
     baseline = projectStamp(active,await capture());
   }
-  function openProject(id, leaveLibrary = false) {
+  function openProject(id, leaveLibrary = false, forwardError = false) {
     if (!id) { showControls(); return; }
     return run(async () => {
       const before = await capture();
@@ -140,7 +141,8 @@ export function setupProjects({context, prepare, cooperation}) {
       await updateBaseline();
       await refresh();
       if (leaveLibrary) location.hash = 'cooperation';
-    });
+      return record;
+    }, forwardError);
   }
   function save(currentName) {
     return run(async () => {
@@ -214,6 +216,7 @@ export function setupProjects({context, prepare, cooperation}) {
   refresh().catch(() => showStatus('暂时无法读取项目库。'));
   return {
     update: showControls,
+    openForReview: id => openProject(id,false,true),
     sourceChanged() {
       if (active && active.text !== context().text) { active = undefined; baseline = undefined; showStatus(''); }
       showControls();

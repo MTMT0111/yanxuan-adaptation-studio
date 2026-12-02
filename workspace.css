@@ -151,6 +151,11 @@
 .deep-review-actions select {display:block;max-width:100%;padding:8px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;font:inherit}
 .deep-review-actions label {font-size:.875rem}
 .cover-example { display: inline-block; margin-top: 6px; color: white; font-size: 13px; font-weight: 600; text-underline-offset: 3px; text-shadow: 0 1px 4px black; }
+.intake-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.screening-handoff { padding: 14px 0; border-block: 1px solid var(--line); }
+.screening-handoff h3 { margin: 0; font-size: 15px; }
+.screening-handoff p { margin: 7px 0; overflow-wrap: anywhere; }
+.screening-handoff a { margin-inline-start: 10px; font-size: 13px; }
 .international-example-layout { display: grid; grid-template-columns: minmax(0, 72ch) minmax(155px, 240px); gap: 24px 8%; align-items: start; }
 #international-example-text { border-top: 2px solid var(--ink); padding-top: 20px; }
 #international-example-text h2 { font-size: 30px; margin: 0 0 8px; }

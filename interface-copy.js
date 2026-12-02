@@ -1,4 +1,11 @@
 export const interfaceCopy = {
+  '来稿初筛':'Manuscript shortlist',
+  '从一批故事里选出值得复审的作品，再和作者讨论改编。':'Shortlist stories for editorial review and discuss adaptations with their authors.',
+  '进入来稿初筛':'Open manuscript shortlist',
+  '《锁金宫》原著与短剧对照':'Suo Jin Gong: story and screen',
+  '初筛记录':'Intake record',
+  '填写全稿初评':'Review the manuscript',
+  '返回来稿初筛':'Back to shortlist',
   '盐选改编潜力诊断器': 'Yanxuan Adaptation Review',
   '选片工作台': 'Adaptation Studio',
   '稿件审阅': 'Manuscript',

@@ -1,0 +1,290 @@
+import { registerCopy, t } from './language.js';
+import { importScreeningFile, listScreeningCandidates, setScreeningDecision } from './screening-intake.mjs';
+
+registerCopy({
+  '来稿初筛':'Manuscript screening',
+  '逐篇核对候选章节，决定哪些故事进入复审。':'Compare candidate passages and select manuscripts for editorial review.',
+  '导入并保存来稿':'Import and save manuscripts',
+  '授权稿件 · 保存在此浏览器':'Authorized manuscripts · saved in this browser',
+  '导入记录':'Import results', '还没有来稿':'No manuscripts yet',
+  '可一次选择多篇 DOCX、TXT、Markdown 或 Fountain 文件。':'Select one or more DOCX, TXT, Markdown or Fountain files.',
+  '已播案例参考':'Released adaptation', '《锁金宫》到《千金谋》 ↗':'《锁金宫》 to 《千金谋》 ↗',
+  '复审队列':'Review queue','改编情况':'Adaptation history','候选来稿':'Manuscript candidates',
+  '规则初筛线索':'Structural lead','复读时核对':'Check in review','编辑判断':'Editor’s decision',
+  '初筛结论':'Screening outcome','已知改编情况':'Known adaptation history','判断依据':'Editorial rationale',
+  '记录推荐或暂缓的理由、待查证的事项':'Record why this manuscript should advance or wait.',
+  '保存判断':'Save decision',
+  '查找来稿':'Find manuscripts','稿名或题材':'Title or genre','导出当前清单':'Export filtered list',
+});
+
+const decisions = {pending:['待初筛','Pending'],shortlist:['入选复审','Shortlisted'],hold:['暂缓','On hold']};
+const adaptation = {unknown:['待核实','Unverified'],unadapted:['尚未改编','Unadapted'],adapted:['已有改编','Already adapted']};
+const genres = {'逆袭':'Comeback','甜宠':'Romance','悬疑':'Mystery','现实':'Realism','待判定':'Unclassified'};
+const importErrors = {
+  '支持 DOCX、TXT、Markdown 和 Fountain。旧版 Word 请另存为 DOCX。':'Use DOCX, TXT, Markdown or Fountain. Convert older Word files to DOCX.',
+  '文件过大，请按卷拆分或另存为纯文本。':'Split the file into volumes or save it as plain text.',
+  '无法读取 Word 内容，请检查文件或另存为 TXT。':'Check the Word file or save it as TXT.',
+  '无法识别文本编码，请以 UTF-8 保存。':'Save the text in UTF-8 and try again.',
+  '文件含非文本数据，请检查格式或以 UTF-8 保存。':'The file contains binary data. Check the format or save it in UTF-8.',
+  '文件中没有可供审阅的正文。':'The file contains no manuscript text.',
+  '每次支持 30 万字符，请按卷拆分后导入。':'Split manuscripts longer than 300,000 characters into volumes.',
+  '请输入 100 到 300,000 字符的故事正文。':'A manuscript must contain 100–300,000 characters.',
+  '未找到 Word 正文，请检查文件是否为未加密的 DOCX。':'Use a valid, unencrypted DOCX file.',
+  'Word 正文数据过大，请另存为 TXT 后导入。':'The Word document is too large. Save it as TXT.',
+  'Word 文档 XML 格式不受支持。':'The DOCX contains unsupported XML.',
+  'Word 文档结构损坏，请重新另存后导入。':'The DOCX structure is damaged. Save a fresh copy.',
+  '未识别 Word 正文格式。':'Unrecognized Word document format.',
+  '未找到 Word 正文。':'The Word document has no body.',
+};
+const field = key => document.getElementById('screening-' + key);
+const chaptersLabel = count => t(count + ' 章', count + (count === 1 ? ' chapter' : ' chapters'));
+
+function options(select, labels, all) {
+  const value = select.value;
+  const choices = Object.entries(labels).map(([id, pair]) => new Option(t(...pair), id));
+  if (all) choices.unshift(new Option(t('全部','All'), 'all'));
+  select.replaceChildren(...choices);
+  if (choices.some(item => item.value === value)) select.value = value;
+}
+
+export function setupScreening(openReview) {
+  const root = document.getElementById('screening');
+  const list = field('list');
+  const files = field('files');
+  const drafts = new Map();
+  let records = [], selectedId, busy = false, sequence = 0, receipt = [];
+
+  function updateButtons() {
+    const changed = drafts.has(selectedId);
+    field('save').disabled = !changed || busy;
+    field('open').disabled = busy;
+    field('open').textContent = changed ? t('保存并打开原文','Save & review source') : t('打开原文复审','Review source passage');
+    field('form').querySelector('fieldset').disabled = busy;
+    field('import').disabled = busy;
+  }
+
+  function edit() {
+    const record = records.find(r => r.projectId === selectedId);
+    if (!record) return;
+    const decision = field('decision').value, adaptationStatus = field('adaptation').value, reason = field('reason').value;
+    if (decision === record.decision && adaptationStatus === record.adaptationStatus && reason === record.reason) {
+      drafts.delete(selectedId);
+    } else {
+      const revision = drafts.get(selectedId)?.revision ?? record.revision;
+      drafts.set(selectedId,{revision,decision,adaptationStatus,reason});
+    }
+    field('reason').required = decision !== 'pending';
+    field('reason').setCustomValidity('');
+    field('note').textContent = '';
+    updateButtons();
+  }
+
+  function filteredRecords() {
+    const reviewFilter = field('review-filter').value, historyFilter = field('adaptation-filter').value;
+    const query = field('search').value.trim().toLowerCase();
+    return records.filter(r => (reviewFilter === 'all' || r.decision === reviewFilter)
+      && (historyFilter === 'all' || r.adaptationStatus === historyFilter)
+      && [r.title, r.summary.genre, genres[r.summary.genre] || ''].some(text => text.toLowerCase().includes(query)));
+  }
+  function render() {
+    const matches = filteredRecords();
+    field('export').disabled = !matches.length || busy;
+    field('empty').hidden = records.length !== 0;
+    field('workspace').hidden = records.length === 0;
+    field('count').textContent = t(matches.length + ' / ' + records.length + ' 篇', matches.length + ' / ' + records.length + ' manuscripts');
+    const active = matches.find(r => r.projectId === selectedId) || matches[0];
+    selectedId = active?.projectId;
+    const buttons = matches.map(record => {
+      const row = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.disabled = busy;
+      const title = document.createElement('strong');
+      title.textContent = record.title;
+      title.translate = false;
+      const meta = document.createElement('small');
+      meta.textContent = [t(...decisions[record.decision]),t(...adaptation[record.adaptationStatus])].join(' · ');
+      const shape = document.createElement('span');
+      const {genre,chapterCount} = record.summary;
+      shape.textContent = t(genre,genres[genre] || genre) + ' · ' + chaptersLabel(chapterCount);
+      button.append(title,shape,meta);
+      if (active === record) button.setAttribute('aria-current','true');
+      button.onclick = () => {
+        selectedId = record.projectId;
+        field('note').textContent = '';
+        render();
+        field('title').focus({preventScroll:true});
+        if (window.matchMedia('(max-width: 740px)').matches) field('title').scrollIntoView({block:'start'});
+      };
+      row.append(button);
+      return row;
+    });
+    if (!matches.length && records.length) {
+      const empty = document.createElement('li');
+      empty.textContent = t('当前筛选没有来稿。','No manuscripts match these filters.');
+      empty.className = 'screening-no-match';
+      buttons.push(empty);
+    }
+    list.replaceChildren(...buttons);
+    field('detail').hidden = !active;
+    if (active) {
+      const s = active.summary;
+      field('title').tabIndex = -1;
+      field('title').textContent = active.title;
+      field('meta').textContent = [t(s.genre,genres[s.genre] || s.genre),
+        chaptersLabel(s.chapterCount),
+        t(s.characterCount.toLocaleString() + ' 字符',s.characterCount.toLocaleString() + ' characters')].join(' · ');
+      field('signal').textContent = t(s.signal,s.signalEn);
+      field('risk').textContent = t(s.risk,s.riskEn);
+      field('excerpt').textContent = s.excerpt;
+      field('location').textContent = s.chapterTitle + ' · ' + t('原文位置','Source offsets') + ' [' + s.start + ', ' + s.end + ')';
+      const values = drafts.get(selectedId) || active;
+      field('decision').value = values.decision;
+      field('adaptation').value = values.adaptationStatus;
+      if (field('reason').value !== values.reason) field('reason').value = values.reason;
+      field('reason').required = values.decision !== 'pending';
+      field('reason').setCustomValidity('');
+    }
+    updateButtons();
+  }
+
+  async function refresh() {
+    const token = ++sequence;
+    try {
+      const data = await listScreeningCandidates();
+      if (token !== sequence) return;
+      records = data;
+      render();
+    } catch {
+      if (token === sequence) field('status').textContent = t('无法打开本机来稿库，请重新进入此页。','Local storage could not be opened. Reopen this page to retry.');
+    }
+  }
+  function renderReceipt() {
+    const detail = field('receipt');
+    detail.hidden = !receipt.length;
+    detail.querySelector('ul').replaceChildren(...receipt.map(item => {
+      const row = document.createElement('li');
+      const title = document.createElement('span');
+      title.textContent = item.name;
+      title.translate = false;
+      row.append(title, ' · ', item.error ? t('失败','Failed') + ' · ' + t(item.error,importErrors[item.error] || item.error)
+        : item.duplicate ? t('已在库中','Already in library') : t('已导入','Imported'));
+      return row;
+    }));
+  }
+  function importSummary() {
+    const added = receipt.filter(r => !r.error && !r.duplicate).length;
+    const failed = receipt.filter(r => r.error).length;
+    const repeats = receipt.length - added - failed;
+    return t('已导入 ' + added + ' 篇 · 已有 ' + repeats + ' 篇 · 失败 ' + failed + ' 篇',
+      'Imported ' + added + ' · Already in library ' + repeats + ' · Failed ' + failed);
+  }
+  field('import').onclick = () => files.click();
+  files.onchange = async () => {
+    const batch = Array.from(files.files);
+    files.value = '';
+    if (busy || !batch.length) return;
+    busy = true;
+    receipt = [];
+    field('note').textContent = '';
+    updateButtons();
+    renderReceipt();
+    try {
+      for (const file of batch) {
+        field('status').textContent = t('正在初筛','Screening') + ' ' + (receipt.length + 1) + '/' + batch.length + ' · ' + file.name;
+        try { receipt.push({name:file.name,...await importScreeningFile(file)}); }
+        catch (error) { receipt.push({name:file.name,error:error.message || t('无法读取文件','Cannot read file')}); }
+      }
+      field('status').textContent = importSummary();
+      field('receipt').open = receipt.some(r => r.error);
+      document.dispatchEvent(new Event('screening:projects-changed'));
+    } finally {
+      busy = false;
+      renderReceipt();
+      await refresh();
+      updateButtons();
+    }
+  };
+
+  async function apply(open) {
+    if (busy) return;
+    const record = records.find(r => r.projectId === selectedId);
+    if (!record) return;
+    const id = record.projectId;
+    const draft = drafts.get(id);
+    if (draft && draft.decision !== 'pending' && !draft.reason.trim()) {
+      field('reason').setCustomValidity(t('请写下推荐或暂缓的依据。','Enter your reason for shortlisting or holding the manuscript.'));
+      field('reason').reportValidity();
+      return;
+    }
+    if (draft && draft.revision !== record.revision
+        && !window.confirm(t('该项目已更新。库内当前判断为「','This project changed. The saved decision is “')
+          + t(...decisions[record.decision]) + ' · ' + t(...adaptation[record.adaptationStatus]) + ' · ' + record.reason
+          + t('」。用当前编辑内容替换这项判断？','”. Replace it with your edits?'))) return;
+    busy = true;
+    render();
+    try {
+      if (draft) {
+        await setScreeningDecision(id,record.revision,draft.decision,draft.reason,draft.adaptationStatus);
+        drafts.delete(id);
+        document.dispatchEvent(new Event('screening:projects-changed'));
+      }
+      await refresh();
+      const saved = records.find(r => r.projectId === id);
+      if (draft) field('status').textContent = t('已保存判断','Decision saved') + ' · ' + record.title;
+      if (open && saved) await openReview(id,saved.summary.chapterId,{start:saved.summary.start,end:saved.summary.end},saved);
+    } catch (error) {
+      if (error.name === 'ProjectConflictError') await refresh();
+      field('status').textContent = error.name === 'ProjectConflictError'
+        ? t('另一标签页更改了记录。你的编辑内容已保留，请复核后再次保存。','Another tab changed this record. Your edits remain available for review before saving again.')
+        : error.message || t('处理失败，请重试。','Could not complete the action. Please retry.');
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+  field('form').onsubmit = event => { event.preventDefault(); apply(false); };
+  field('open').onclick = () => apply(true);
+  field('reason').oninput = edit;
+  field('decision').onchange = edit;
+  field('adaptation').onchange = edit;
+  field('search').oninput = render;
+  field('export').onclick = () => {
+    const items = filteredRecords();
+    if (!items.length) return;
+    const sections = items.map((record,index) => {
+      const s = record.summary;
+      return [
+        (index + 1) + '. ' + record.title,
+        t('初筛结论','Editorial decision') + ' · ' + t(...decisions[record.decision]),
+        t('编辑记录的改编情况','Adaptation history recorded by editor') + ' · ' + t(...adaptation[record.adaptationStatus]),
+        t('判断依据','Editorial rationale') + ' · ' + (record.reason || t('待填写','Pending')),
+        t('复核位置','Source locator') + ' · ' + s.chapterTitle + ' · [' + s.start + ', ' + s.end + ')',
+      ].join('\n');
+    });
+    const title = t('内部选稿会清单','Internal manuscript review list');
+    const text = [title,t('当前筛选结果 · 已保存的编辑记录','Current selection · saved editorial records'),...sections].join('\n\n');
+    const url = URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = title + '.txt';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+  };
+  for (const filter of ['review-filter','adaptation-filter']) field(filter).onchange = render;
+
+  function labels() {
+    options(field('review-filter'),decisions,true);
+    options(field('adaptation-filter'),adaptation,true);
+    options(field('decision'),decisions,false);
+    options(field('adaptation'),adaptation,false);
+    renderReceipt();
+    render();
+  }
+  labels();
+  document.addEventListener('desk:language',labels);
+  document.addEventListener('desk:view',event => {
+    if (event.detail === 'screening' && !busy) refresh();
+  });
+  if (!root.hidden) refresh();
+}

@@ -1,0 +1,68 @@
+import { readManuscriptFile } from './import-manuscript.js';
+import { analyzeManuscript } from './manuscript.mjs';
+import { addScreenedProject, findScreenedProject, readScreenings, updateScreening } from './project-store.js';
+
+const decisions = new Set(['pending','shortlist','hold']);
+const adaptationStatuses = new Set(['unknown','unadapted','adapted']);
+
+// Keep the queue's citation short. Offsets refer to the exact normalized project manuscript.
+function citation(text, start, end) {
+  const raw = text.slice(start,end);
+  start += raw.length - raw.trimStart().length;
+  const excerpt = Array.from(raw.trim()).slice(0,96).join('');
+  return {start,end:start + excerpt.length,excerpt};
+}
+
+export function summarizeScreening(text) {
+  if (typeof text !== 'string' || text.trim().length < 100 || text.length > 300_000) {
+    throw new Error('请输入 100 到 300,000 字符的故事正文。');
+  }
+  const {genre,metrics,chapters} = analyzeManuscript(text);
+  // Prefer an actual plot element marked as a hook, then a locatable action, then the first passage.
+  let chapterIndex = chapters.findIndex(chapter => chapter.plot.some(event => event.label.includes(' · ')));
+  if (chapterIndex === -1) chapterIndex = chapters.findIndex(chapter => chapter.plot.length);
+  if (chapterIndex === -1) chapterIndex = 0;
+  const chapter = chapters[chapterIndex];
+  const beat = chapter.plot.find(event => event.label.includes(' · ')) || chapter.plot[0];
+  const evidence = beat || chapter;
+  const finding = beat?.label.split(' · ')[1];
+  let signal = '保留开篇原文，待编辑标出推动剧情的动作。';
+  let signalEn = 'Opening excerpt for an editor to identify the action that changes the scene.';
+  let risk = '现有规则未定位到明显情节线索，建议连读上下文。';
+  let riskEn = 'Read the surrounding passage to check for a turning point missed by the rules.';
+  if (beat) {
+    signal = finding ? '选段命中' + finding + '。' : '选段中有可定位的动作或信息变化。';
+    const hook = {'反转线索':'reversal','悬念线索':'suspense','冲突线索':'conflict'}[finding];
+    signalEn = hook ? 'The passage contains a possible ' + hook + ' cue.' : 'The passage contains an action or a change in information.';
+    risk = finding ? '复核人物是否因这件事作出选择，以及这个选择的后果。' : '核实这个动作是否改变了人物关系或下一场的发展。';
+    riskEn = finding ? 'Check what choice this cue prompts and what the character stands to lose.' : 'Check whether the action changes a relationship or drives the next scene.';
+  }
+  if (chapter.score === null && chapter.characterCount < 300) {
+    risk = '本段篇幅有限，建议合读相邻段落再判定改编价值。';
+    riskEn = 'The passage is short. Read the adjacent material before making an adaptation decision.';
+  }
+  return {genre:genre.confidence ? genre.label : '待判定',characterCount:metrics.characterCount,chapterCount:chapters.length,hookCount:metrics.hookCount,
+    chapterId:chapter.id,chapterTitle:chapter.title,chapterIndex,...citation(text,evidence.start,evidence.end),signal,signalEn,risk,riskEn};
+}
+
+export async function importScreeningFile(file) {
+  const text = await readManuscriptFile(file);
+  const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+  const fingerprint = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('');
+  const existing = await findScreenedProject(fingerprint);
+  if (existing) return {projectId:existing,duplicate:true};
+  const title = file.name.replace(/\.[^.]+$/u,'').trim().slice(0,160) || '未命名稿件';
+  return addScreenedProject({text,title,fingerprint,summary:summarizeScreening(text)});
+}
+
+export async function listScreeningCandidates() {
+  const rows = await readScreenings();
+  return rows.sort((a,b) => b.createdAt.localeCompare(a.createdAt) || a.title.localeCompare(b.title));
+}
+
+export function setScreeningDecision(projectId, revision, decision, reason, adaptationStatus) {
+  if (!decisions.has(decision) || !adaptationStatuses.has(adaptationStatus)
+      || typeof reason !== 'string' || reason.length > 500) throw new Error('请核对初筛意见及改编状态，理由最多 500 字。');
+  if (decision !== 'pending' && !reason.trim()) throw new Error('请填写入选或暂缓的理由。');
+  return updateScreening(projectId,revision,{decision,reason:reason.trim(),adaptationStatus});
+}
