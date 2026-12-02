@@ -11,6 +11,7 @@ registerCopy({
   '原著线索': 'Source passage',
   '分镜试写 · 项目创作': 'Storyboard draft · created for this project',
   '剧版处理': 'Screen adaptation',
+  '试改时要核对什么': 'What to test in a pilot',
   '场面怎样成立': 'How the scene works',
   '用在自己的稿件上': 'Apply to your manuscript',
   '对照依据': 'Comparison evidence',
@@ -206,14 +207,15 @@ function display(studies) {
     if (view === 'comparison') {
       detail.replaceChildren(
         passageBlock('原著线索', film.passage, reference(film.passageSource)),
-        passageBlock('分镜试写 · 项目创作', film.beat.replace(/^项目试写\s*/u, '')),
+        ...(film.beat ? [passageBlock('分镜试写 · 项目创作', film.beat.replace(/^项目试写\s*/u, ''))] : []),
         passageBlock('剧版处理', film.scene, reference(film.screenSource)),
+        ...(film.reviewQuestion ? [passageBlock('试改时要核对什么', film.reviewQuestion)] : []),
       );
     } else {
       detail.replaceChildren(
         passageBlock('场面怎样成立', film.craft),
         passageBlock('用在自己的稿件上', film.transfer),
-        passageBlock('对照依据', film.evidence),
+        passageBlock('对照依据', film.evidence, film.contextSource && reference(film.contextSource)),
       );
     }
   }

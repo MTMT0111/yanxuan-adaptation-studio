@@ -1,14 +1,19 @@
 const projectStore = 'projects';
 const catalogStore = 'catalog';
+const screeningStore = 'screening';
 let database;
 
 function openDatabase() {
   if (database) return database;
   database = new Promise((resolve, reject) => {
-    const request = indexedDB.open('yanxuan-adaptation-projects', 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore(projectStore, { keyPath: 'id' });
-      request.result.createObjectStore(catalogStore, { keyPath: 'id' });
+    const request = indexedDB.open('yanxuan-adaptation-projects', 2);
+    request.onupgradeneeded = ({oldVersion}) => {
+      if (oldVersion < 1) {
+        request.result.createObjectStore(projectStore, { keyPath: 'id' });
+        request.result.createObjectStore(catalogStore, { keyPath: 'id' });
+      }
+      const screenings = request.result.createObjectStore(screeningStore, {keyPath:'projectId'});
+      screenings.createIndex('fingerprint','fingerprint',{unique:true});
     };
     request.onsuccess = () => {
       const db = request.result;
@@ -125,7 +130,7 @@ export function getProject(id) {
 
 export function saveProject(record) {
   const project = normaliseProject(record);
-  return transact([projectStore, catalogStore], 'readwrite', (tx, setResult, abort) => {
+  return transact([projectStore, catalogStore, screeningStore], 'readwrite', (tx, setResult, abort) => {
     const store = tx.objectStore(projectStore);
     const request = store.get(project.id);
     request.onsuccess = () => {
@@ -142,6 +147,16 @@ export function saveProject(record) {
       try {
         store.put(saved);
         tx.objectStore(catalogStore).put(metadata(saved));
+        // The workbench detaches an edited manuscript. Other callers must not retain evidence for replaced text.
+        if (previous && previous.text !== saved.text) tx.objectStore(screeningStore).delete(project.id);
+        else if (previous && previous.title !== saved.title) {
+          const screenings = tx.objectStore(screeningStore);
+          const lookup = screenings.get(project.id);
+          lookup.onsuccess = () => {
+            const row = lookup.result;
+            if (row) screenings.put({...row,title:saved.title,revision:row.revision + 1,updatedAt:now});
+          };
+        }
         setResult(saved);
       } catch (error) {
         abort(error);
@@ -152,7 +167,7 @@ export function saveProject(record) {
 
 export function deleteProject(id, revision) {
   const key = cleanString(id, 'ID', 128);
-  return transact([projectStore, catalogStore], 'readwrite', (tx, setResult, abort) => {
+  return transact([projectStore, catalogStore, screeningStore], 'readwrite', (tx, setResult, abort) => {
     const store = tx.objectStore(projectStore);
     const request = store.get(key);
     request.onsuccess = () => {
@@ -166,7 +181,58 @@ export function deleteProject(id, revision) {
       }
       store.delete(key);
       tx.objectStore(catalogStore).delete(key);
+      tx.objectStore(screeningStore).delete(key);
       setResult(true);
+    };
+  });
+}
+
+export function findScreenedProject(fingerprint) {
+  return transact([screeningStore], 'readonly', (tx, setResult) => {
+    const lookup = tx.objectStore(screeningStore).index('fingerprint').getKey(fingerprint);
+    lookup.onsuccess = () => setResult(lookup.result);
+  });
+}
+
+export function addScreenedProject({text,title,fingerprint,summary}) {
+  return transact([projectStore,catalogStore,screeningStore], 'readwrite', (tx, setResult) => {
+    const screenings = tx.objectStore(screeningStore);
+    const lookup = screenings.index('fingerprint').getKey(fingerprint);
+    lookup.onsuccess = () => {
+      if (lookup.result) {
+        setResult({projectId:lookup.result, duplicate:true});
+        return;
+      }
+      const now = new Date().toISOString();
+      const plan = {id:crypto.randomUUID(),name:'初始方案',snapshot:null};
+      const project = normaliseProject({name:title,title,text,plans:[plan],revision:1});
+      project.createdAt = project.updatedAt = now;
+      tx.objectStore(projectStore).add(project);
+      tx.objectStore(catalogStore).add(metadata(project));
+      screenings.add({projectId:project.id,fingerprint,title,summary,createdAt:now,updatedAt:now,
+        revision:1,decision:'pending',reason:'',adaptationStatus:'unknown'});
+      setResult({projectId:project.id,duplicate:false});
+    };
+  });
+}
+
+export function readScreenings() {
+  return transact([screeningStore], 'readonly', (tx, setResult) => {
+    const request = tx.objectStore(screeningStore).getAll();
+    request.onsuccess = () => setResult(request.result);
+  });
+}
+
+export function updateScreening(projectId, revision, changes) {
+  return transact([screeningStore], 'readwrite', (tx, setResult, abort) => {
+    const store = tx.objectStore(screeningStore);
+    const request = store.get(projectId);
+    request.onsuccess = () => {
+      const row = request.result;
+      if (!row || row.revision !== revision) { abort(revisionConflict()); return; }
+      const updated = {...row,...changes,revision:revision + 1,updatedAt:new Date().toISOString()};
+      store.put(updated);
+      setResult(updated);
     };
   });
 }

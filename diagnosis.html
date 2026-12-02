@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/prompt-studio.css">
     <link rel="stylesheet" href="/audience-library.css">
     <link rel="stylesheet" href="/workspace.css">
+    <link rel="stylesheet" href="/screening.css">
     <link rel="stylesheet" href="/development.css">
     <link rel="stylesheet" href="/reference-shelf.css">
     <link rel="stylesheet" href="/evaluation-panel.css">
@@ -30,6 +31,7 @@
       <div class="shell topbar-inner">
         <a class="wordmark" href="#workbench">选片工作台</a>
         <nav aria-label="工作台导航">
+          <a class="nav-link" href="#screening">来稿初筛</a>
           <a class="nav-link is-current" href="#workbench">稿件审阅</a>
           <a class="nav-link" href="#projects">项目库</a>
           <a class="nav-link" href="#cooperation">采购提案</a>
@@ -51,8 +53,8 @@
         <img src="/cover.webp" class="cover-image" alt="" fetchpriority="high">
         <div class="shell cover-content">
           <h1 id="cover-title">盐选改编潜力诊断器</h1>
-          <p>从来稿中选一场戏，交给制片人决定是否试拍。</p>
-          <a class="cover-example" href="#international-example">查看英文采购简报实例</a>
+          <p>从一批故事里选出值得复审的作品，再和作者讨论改编。</p>
+          <div class="intake-links"><a class="cover-example" href="#screening">进入来稿初筛</a><a class="cover-example" href="#study-qianjinmou-rescue-reframed">《锁金宫》原著与短剧对照</a></div>
         </div>
       </section>
 
@@ -152,6 +154,12 @@
           </div>
         </div>
         <div class="empty panel" id="report-empty">导入稿件或粘贴正文，开始分析。<p><a href="#example-template">第一次使用？选择一个任务模板</a></p></div>
+        <section id="screening-handoff" class="screening-handoff" hidden>
+          <h3>初筛记录</h3>
+          <p><span id="screening-handoff-state"></span><span id="screening-handoff-reason" translate="no"></span></p>
+          <button type="button" class="import-action" id="screening-assess">填写全稿初评</button>
+          <a href="#screening">返回来稿初筛</a>
+        </section>
         <details id="review-files" class="review-files" hidden>
           <summary>审阅工具与隔天续审</summary>
           <div class="resume-actions">
@@ -472,6 +480,52 @@
         <div id="screen-studies"></div>
         <div id="audience-library"></div>
         <div id="works-index"></div>
+      </section>
+      <section id="screening" data-pane="screening" class="shell desk-section" aria-labelledby="screening-heading" hidden>
+        <header class="screening-heading">
+          <div><h1 id="screening-heading">来稿初筛</h1><p class="field-status">逐篇核对候选章节，决定哪些故事进入复审。</p></div>
+          <div class="screening-import">
+            <button type="button" id="screening-import" class="primary"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileUp"></use></svg> 导入并保存来稿</button>
+            <input type="file" multiple id="screening-files" accept=".docx,.txt,.md,.markdown,.fountain" hidden>
+            <small>授权稿件 · 保存在此浏览器</small>
+          </div>
+        </header>
+        <p class="screening-status" id="screening-status" role="status"></p>
+        <details id="screening-receipt" hidden><summary>导入记录</summary><ul></ul></details>
+        <div id="screening-empty" class="screening-empty" hidden>
+          <div><h2>还没有来稿</h2><p>可一次选择多篇 DOCX、TXT、Markdown 或 Fountain 文件。</p></div>
+          <a href="#study-qianjinmou-rescue-reframed" class="screening-example"><img src="/study-media/qianjinmou-0006.webp" alt="" loading="lazy" width="112" height="70"><span><small>已播案例参考</small><strong>《锁金宫》到《千金谋》 ↗</strong></span></a>
+        </div>
+        <div id="screening-workspace" hidden>
+          <div class="screening-toolbar">
+            <label for="screening-search">查找来稿<input id="screening-search" type="search" placeholder="稿名或题材"></label>
+            <label for="screening-review-filter">复审队列<select id="screening-review-filter"></select></label>
+            <label for="screening-adaptation-filter">改编情况<select id="screening-adaptation-filter"></select></label>
+            <span class="field-status" id="screening-count"></span>
+            <button type="button" class="import-action" id="screening-export" disabled><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 导出当前清单</button>
+          </div>
+          <div class="screening-layout">
+            <ul id="screening-list" aria-label="候选来稿"></ul>
+            <article id="screening-detail" hidden>
+              <div class="screening-detail-header"><h2 id="screening-title" translate="no"></h2><span id="screening-meta" class="field-status"></span></div>
+              <h3>规则初筛线索</h3><p id="screening-signal"></p>
+              <figure class="screening-excerpt"><blockquote id="screening-excerpt" translate="no"></blockquote><figcaption id="screening-location"></figcaption></figure>
+              <h3>复读时核对</h3><p id="screening-risk"></p>
+              <form id="screening-form">
+                <fieldset><legend>编辑判断</legend>
+                  <div class="screening-selects">
+                    <label for="screening-decision">初筛结论<select id="screening-decision"></select></label>
+                    <label for="screening-adaptation">已知改编情况<select id="screening-adaptation"></select></label>
+                  </div>
+                  <label for="screening-reason">判断依据<textarea id="screening-reason" rows="2" maxlength="500" placeholder="记录推荐或暂缓的理由、待查证的事项"></textarea></label>
+                  <div class="screening-actions"><button type="submit" id="screening-save" class="import-action">保存判断</button>
+                    <button type="button" class="primary" id="screening-open"></button></div>
+                </fieldset>
+              </form>
+              <p class="screening-status" id="screening-note" role="status"></p>
+            </article>
+          </div>
+        </div>
       </section>
       <section id="projects" data-pane="projects" class="shell desk-section" aria-labelledby="projects-heading" hidden>
         <header class="desk-heading"><h1 id="projects-heading">项目库</h1><button type="button" class="import-action" data-project-action="new">存为项目</button></header>
