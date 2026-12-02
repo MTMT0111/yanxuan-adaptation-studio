@@ -2,6 +2,7 @@ import { interfaceCopy } from './interface-copy.js';
 import { registerCopy, t } from './language.js';
 import { getBuyerDecision } from './editorial-decision.mjs';
 import { createOverseasDesk } from './overseas-desk.js';
+import { resourceChecks } from './selection-batch.mjs';
 import { proposalRequirements } from './international-review.mjs';
 
 registerCopy({
@@ -73,6 +74,7 @@ export function createCooperation(getContext, onEdit) {
   let material = 'buyer';
   let lines = [];
   let choices = [];
+  let selection = null;
   const deliveries = new Map();
   const sceneDrafts = new Map();
   const memos = new Map();
@@ -142,6 +144,10 @@ export function createCooperation(getContext, onEdit) {
     if (scene && !choices.some(q => q.start === scene.start && q.end === scene.end)) {
       choices.push({label:'试改剧本选段', start:scene.start, end:scene.end, text:text.slice(scene.start,scene.end)});
     }
+    if (selection?.chapterId === entry.id && !choices.some(q => q.start === selection.start && q.end === selection.end)) {
+      const {start,end} = selection;
+      choices.push({label:t('批次选段','Selection passage'),start,end,text:text.slice(start,end)});
+    }
     $('quote').replaceChildren(...choices.map((c, i) => new Option(c.label + ' · ' + excerpt(c.text, 24), i)));
     displayMemo();
   }
@@ -163,7 +169,9 @@ export function createCooperation(getContext, onEdit) {
     const quote = selected();
     const reply = replies.get(replyKey());
     const buyer = value('buyer');
-    const blocked = !buyer || (reply && !canShareReply(reply, buyer));
+    const range = choices[Number(value('quote'))];
+    const linked = selection?.chapterId === c.id && range?.start === selection.start && range?.end === selection.end;
+    const blocked = !buyer || ((linked || reply) && !canShareReply(reply || {}, buyer)) || (linked && selection.rights === 'restricted');
     if (blocked) $('rights').value = 'pending';
     $('rights').disabled = Boolean(blocked);
     const rights = value('rights') === 'approved';
@@ -183,7 +191,6 @@ export function createCooperation(getContext, onEdit) {
     const direction = note?.direction || context.notes.get(null)?.direction;
     const target = value('format');
     const format = t(target, interfaceCopy[target] || target);
-    const range = choices[Number(value('quote'))];
     overseas.render({title, chapter:c, range, quote, sourceText:context.text, assessment, assessmentChapterTitle:supportingChapter?.title,
       decision, rights, buyer, format:target, material, reply});
     $('reply-context').textContent = [c.title, format, range && excerpt(range.text, 30)].filter(Boolean).join(' · ');
@@ -192,14 +199,16 @@ export function createCooperation(getContext, onEdit) {
     draft.replaceChildren();
     lines = [];
     function write(tag, text, isCopy = true) {
-      const localized = isCopy ? t(text, interfaceCopy[text] || text) : text;
+      let localized = isCopy ? t(text, interfaceCopy[text] || text) : text;
+      if (linked && !author && !rights && quote) localized = localized.replaceAll(quote,t('［原文待授权］','[Passage withheld]'));
       const block = part(tag, localized);
       block.translate = false;
       draft.append(block);
       lines.push(localized);
     }
     write('small', author ? '作者沟通草稿' : '采购初评草稿');
-    const decisionLabel = t(...decisionLabels[decision]);
+    const shortlistOnly = linked && !author && decision === 'unreviewed';
+    const decisionLabel = shortlistOnly ? t('入围选段复审','Shortlisted passage review') : t(...decisionLabels[decision]);
     write('h2', invitedForAssessment ? t('《' + title + '》改编试读邀请', 'Adaptation invitation · ' + title)
       : t('《' + title + '》' + decisionLabel, title + ' · ' + decisionLabel));
     write('p', t(recipient + '，您好。', 'Hello ' + recipient + ','));
@@ -220,7 +229,19 @@ export function createCooperation(getContext, onEdit) {
     write('h3', t('选段与依据', 'Passage and editorial evidence'));
     write('p', t('当前选章 · ', 'Selected chapter · ') + c.title, false);
     if (supportingChapter) write('p', t('全稿初评支撑章 · ', 'Supporting chapter · ') + supportingChapter.title, false);
-    if (author || rights) write('blockquote', excerpt(quote), false);
+    if (linked && !author) {
+      write('p', t('批次取舍 · ','Selection rationale · ') + selection.fit, false);
+      write('p', t('制作需求 · ','Production brief · ') + selection.brief, false);
+      const labels = {cast:t('演员','Cast'),locations:t('场地','Locations'),cost:t('预算（元）','Budget (CNY)')};
+      for (const {key,estimate,cap} of resourceChecks(selection,selection)) {
+        if (estimate === '' && cap === '') continue;
+        write('p',labels[key] + ' · ' + t('估算 ','Estimate ') + (estimate === '' ? t('待估','pending') : estimate)
+          + t(' / 上限 ',' / Cap ') + (cap === '' ? t('未设','unset') : cap),false);
+      }
+      if (selection.estimateSource) write('p',t('估算依据 · ','Estimate basis · ') + selection.estimateSource,false);
+      write('p',t('原文位置 · ','Source range · ') + c.title + ' [' + range.start + ', ' + range.end + ')',false);
+    }
+    if (author || rights) write('blockquote', linked ? quote : excerpt(quote), false);
     if (assessment?.decision && supportingChapter && assessment.reason?.trim()) {
       write('p', t('编辑结论 · ', 'Editorial decision · ') + t(...decisionLabels[assessment.decision]), false);
     }
@@ -254,13 +275,14 @@ export function createCooperation(getContext, onEdit) {
     }
     write('h3', '下一步沟通');
     write('p', invitedForAssessment ? t('如您愿意试读，请告诉我们最希望保留的情节、希望参与的环节，以及可以向谁展示试做材料。我们据此约一次选段讨论。', 'Please tell us which story elements you want to preserve, how you would like to participate, and who may see the pilot materials.')
-      : t(...nextSteps[decision]));
+      : shortlistOnly ? t('请结合本次制作需求，指出试做前要补的证据，或记录是否同意试做这一场。','Review the production brief and record what evidence is missing or whether this scene can proceed to a trial.') : t(...nextSteps[decision]));
     const stage = value('stage');
     write('p', t('当前进展 · ' + stage + '。选段对外展示 · ' + (rights ? '编辑已确认本次接收范围' : '待权利方确认') + '。',
       'Status: ' + (interfaceCopy[stage] || stage) + '. Sharing: ' + (rights ? 'cleared for this recipient.' : 'awaiting rights clearance.')));
     write('footer', value('team') || t('项目开发组', 'Development team'), false);
   }
   function clear() {
+    selection = null;
     overseas.clear();
     $('form').reset();
     opened = false;
@@ -311,7 +333,7 @@ export function createCooperation(getContext, onEdit) {
     if (current !== report || documentText !== text) sync();
     const passage = choices[Number(value('quote'))];
     const content = structuredClone({
-      version: 1, material, chapterId: chapter()?.id,
+      version: 1, material, chapterId: chapter()?.id, selection,
       overseas: overseas.snapshot(),
       passage: passage ? {start: passage.start, end: passage.end} : null,
       format: value('format'),
@@ -325,6 +347,11 @@ export function createCooperation(getContext, onEdit) {
     const byId = new Map(chapters.map(entry => [entry.id, entry]));
     const stage = Array.from($('stage').options, option => option.value);
     const dataFields = data.fields;
+    const s = data.selection;
+    if (s != null && (s.fingerprint !== data.manuscript || !inChapter(s,byId.get(s.chapterId)) ||
+      !['batchId','projectId','batchName','fit','brief','estimateSource'].every(key => typeof s[key] === 'string') ||
+      !['practice','live'].includes(s.kind) || !['unknown','internal','restricted'].includes(s.rights) ||
+      !['cast','maxCast','locations','maxLocations','cost','maxCost'].every(key => ['string','number'].includes(typeof s[key])))) return false;
     if (!dataFields || !overseas.validSnapshot(data.overseas, chapters) || !['buyer','author'].includes(data.material) || !Object.hasOwn(plans, data.format)
       || !byId.has(data.chapterId) || (data.passage !== null && !inChapter(data.passage, byId.get(data.chapterId)))
       || !stage.includes(dataFields.stage) || !textWithin(dataFields.author, 80)
@@ -373,6 +400,7 @@ export function createCooperation(getContext, onEdit) {
     for (const [key,item] of data.deliveries) deliveries.set(key, item);
     $('chapter').selectedIndex = report.chapters.findIndex(entry => entry.id === data.chapterId);
     $('format').value = data.format;
+    selection = data.selection || null;
     prepareChoices();
     if (data.passage) chooseRange(data.passage,t('已保存选段','Saved passage'));
     $('rights').value = 'pending';
@@ -423,12 +451,37 @@ export function createCooperation(getContext, onEdit) {
     editOnMobile(false);
     location.hash = 'cooperation';
   }
+  function openSelection(index, handoff) {
+    sync();
+    const c = current?.chapters[index];
+    if (handoff.chapterId !== c?.id || !inChapter(handoff,c)) return false;
+    selection = structuredClone(handoff);
+    $('chapter').selectedIndex = index;
+    prepareChoices();
+    $('quote').selectedIndex = choices.findIndex(q => q.start === selection.start && q.end === selection.end);
+    $('rights').value = 'pending';
+    displayReply();
+    openChapter(index,'buyer');
+    dirty = true;
+    onEdit();
+    return true;
+  }
+  function submissionBrief() {
+    const c = chapter(), range = choices[Number(value('quote'))];
+    if (!opened || !range || material !== 'buyer' || !value('buyer')) return null;
+    if (selection && (selection.chapterId !== c.id || selection.start !== range.start || selection.end !== range.end)) return null;
+    return {chapterId:c.id,chapterTitle:c.title,start:range.start,end:range.end,
+      medium:value('format'),recipient:value('buyer'),includesPassage:value('rights') === 'approved',
+      text:lines.join('\n\n'),selection:selection ? {batchId:selection.batchId,projectId:selection.projectId,
+        batchName:selection.batchName,kind:selection.kind,fingerprint:selection.fingerprint} : null};
+  }
   function prepareBuyerBrief(index,input,range) {
     const {report,text} = getContext();
     const entry = Number.isSafeInteger(index) && report?.chapters?.[index];
     const brief = proposalRequirements(input);
     if (!brief || !inChapter(range,entry) || !text.slice(range.start,range.end).trim()) return false;
     sync();
+    selection = null;
     $('chapter').selectedIndex = index;
     prepareChoices();
     chooseRange(range,t('采购初筛选段','Screening selection'));
@@ -489,7 +542,7 @@ export function createCooperation(getContext, onEdit) {
   });
   document.addEventListener('desk:view', e => { if (e.detail === 'cooperation') sync(); });
   document.addEventListener('desk:language', () => { if (current) render(); });
-  return {sync, clear, snapshot, restore, prepareBuyerBrief, recommendChapter: (index, format) => openChapter(index, 'buyer', format),
+  return {sync, clear, snapshot, restore, openSelection, prepareBuyerBrief, submissionBrief, hasSelection:() => Boolean(selection), recommendChapter: (index, format) => openChapter(index, 'buyer', format),
     inviteAuthor: index => openChapter(index, 'author'), isDirty: () => dirty,
     markSaved() { dirty = false; onEdit(); }};
 }

@@ -128,6 +128,7 @@ setupDevelopment(() => ({
   sample: isSample(),
   chapter: document.querySelector('#coop-chapter').selectedIndex,
   medium: document.querySelector('#coop-format').value,
+  brief:cooperation.submissionBrief(), hasSelection:cooperation.hasSelection(),
 }));
 const reviewTransfer = createReviewTransfer(
   () => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes }),
@@ -184,11 +185,15 @@ function showIntakeHandoff() {
     ? t('请先在采购选稿页复核未满足的要求。','Review the outstanding conditions on the buyer desk.')
     : chapterApproved ? '' : t('本章获编辑推荐试改后可准备内部简报。','Complete a pilot recommendation for this chapter to prepare the internal brief.');
 }
-async function openIntakeReview(id, chapterId, range, candidate, mandate) {
+async function openIntakeReview(id, chapterId, range, candidate, {selection,mandate} = {}) {
   const project = await projects.openForReview(id);
   if (!project) return false;
   const index = currentReport.chapters.findIndex(chapter => chapter.id === chapterId);
   const chapter = currentReport.chapters[index];
+  if (selection) {
+    if (!chapter || story.value.slice(range.start,range.end) !== range.excerpt || project.text !== story.value) return false;
+    return cooperation.openSelection(index,selection);
+  }
   location.hash = 'workbench';
   await new Promise(resolve => requestAnimationFrame(resolve));
   if (!chapter || !sourceSpan(range) || range.start < chapter.start || range.end > chapter.end) {
@@ -203,8 +208,8 @@ async function openIntakeReview(id, chapterId, range, candidate, mandate) {
   locate(range);
   return true;
 }
-setupScreening(openIntakeReview);
-setupBuyerDesk((candidate,brief) => openIntakeReview(candidate.projectId,candidate.summary.chapterId,candidate.summary,candidate,brief));
+setupScreening((id,chapterId,range,candidate,selection) => openIntakeReview(id,chapterId,range,candidate,{selection}));
+setupBuyerDesk((candidate,brief) => openIntakeReview(candidate.projectId,candidate.summary.chapterId,candidate.summary,candidate,{mandate:brief}));
 document.getElementById('mandate-prepare').onclick = async () => {
   const brief = intakeMandate;
   const candidate = intakeCandidate;

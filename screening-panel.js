@@ -1,7 +1,9 @@
 import { registerCopy, t } from './language.js';
 import { importScreeningFile, listScreeningCandidates, setScreeningDecision } from './screening-intake.mjs';
+import { setupSelectionDesk } from './selection-panel.js';
 
 registerCopy({
+  '选片会 · 批次比较与试点复盘':'Selection meeting · compare manuscripts and review the pilot',
   '来稿初筛':'Manuscript screening',
   '逐篇核对候选章节，决定哪些故事进入复审。':'Compare candidate passages and select manuscripts for editorial review.',
   '导入并保存来稿':'Import and save manuscripts',
@@ -51,6 +53,7 @@ export function setupScreening(openReview) {
   const root = document.getElementById('screening');
   const list = field('list');
   const files = field('files');
+  const selection = setupSelectionDesk(openReview);
   const drafts = new Map();
   let records = [], selectedId, busy = false, sequence = 0, receipt = [];
 
@@ -154,6 +157,7 @@ export function setupScreening(openReview) {
       const data = await listScreeningCandidates();
       if (token !== sequence) return;
       records = data;
+      selection.setCandidates(data);
       render();
     } catch {
       if (token === sequence) field('status').textContent = t('无法打开本机来稿库，请重新进入此页。','Local storage could not be opened. Reopen this page to retry.');
