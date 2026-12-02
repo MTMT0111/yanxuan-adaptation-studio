@@ -2,6 +2,7 @@ import { interfaceCopy } from './interface-copy.js';
 import { registerCopy, t } from './language.js';
 import { getBuyerDecision } from './editorial-decision.mjs';
 import { createOverseasDesk } from './overseas-desk.js';
+import { proposalRequirements } from './international-review.mjs';
 
 registerCopy({
   '选择提案来源': 'Choose a proposal source',
@@ -78,9 +79,14 @@ export function createCooperation(getContext, onEdit) {
   const replies = new Map();
   const replyFields = ['decision', 'preserve', 'scope', 'recipient', 'reference'];
   let dirty = false;
-  const overseas = createOverseasDesk(() => {
+  function changed() {
     dirty = true;
     onEdit();
+  }
+  const overseas = createOverseasDesk(changed,() => {
+    $('rights').value = 'pending';
+    render();
+    changed();
   });
   function editOnMobile(open) {
     $('content').dataset.mobileEdit = String(open);
@@ -138,6 +144,16 @@ export function createCooperation(getContext, onEdit) {
     }
     $('quote').replaceChildren(...choices.map((c, i) => new Option(c.label + ' · ' + excerpt(c.text, 24), i)));
     displayMemo();
+  }
+  function chooseRange({start,end},label) {
+    let index = choices.findIndex(choice => choice.start === start && choice.end === end);
+    if (index < 0) {
+      index = choices.length;
+      const source = getContext().text.slice(start,end);
+      choices.push({label,start,end,text:source});
+      $('quote').add(new Option(label + ' · ' + excerpt(source,24),index));
+    }
+    $('quote').selectedIndex = index;
   }
   function render() {
     const c = chapter();
@@ -278,8 +294,7 @@ export function createCooperation(getContext, onEdit) {
       const index = report.chapters.findIndex(c => c.id === previousId);
       $('chapter').selectedIndex = Math.max(0, index);
       prepareChoices();
-      const match = index < 0 || !previousQuote ? -1 : choices.findIndex(q => q.start === previousQuote.start && q.end === previousQuote.end);
-      if (match >= 0) $('quote').selectedIndex = match;
+      if (index >= 0 && inChapter(previousQuote,chapter())) chooseRange(previousQuote,t('已选选段','Selected passage'));
       else $('rights').value = 'pending';
       displayReply();
     }
@@ -359,18 +374,7 @@ export function createCooperation(getContext, onEdit) {
     $('chapter').selectedIndex = report.chapters.findIndex(entry => entry.id === data.chapterId);
     $('format').value = data.format;
     prepareChoices();
-    if (data.passage) {
-      const {start,end} = data.passage;
-      let index = choices.findIndex(choice => choice.start === start && choice.end === end);
-      if (index < 0) {
-        index = choices.length;
-        const source = text.slice(start,end);
-        const label = t('已保存选段', 'Saved passage');
-        choices.push({label, start, end, text:source});
-        $('quote').add(new Option(label + ' · ' + excerpt(source, 24), index));
-      }
-      $('quote').selectedIndex = index;
-    }
+    if (data.passage) chooseRange(data.passage,t('已保存选段','Saved passage'));
     $('rights').value = 'pending';
     displayReply();
     overseas.restore(data.overseas);
@@ -419,6 +423,27 @@ export function createCooperation(getContext, onEdit) {
     editOnMobile(false);
     location.hash = 'cooperation';
   }
+  function prepareBuyerBrief(index,input,range) {
+    const {report,text} = getContext();
+    const entry = Number.isSafeInteger(index) && report?.chapters?.[index];
+    const brief = proposalRequirements(input);
+    if (!brief || !inChapter(range,entry) || !text.slice(range.start,range.end).trim()) return false;
+    sync();
+    $('chapter').selectedIndex = index;
+    prepareChoices();
+    chooseRange(range,t('采购初筛选段','Screening selection'));
+    $('format').value = brief.format;
+    $('buyer').value = brief.buyer;
+    $('rights').value = 'pending';
+    displayReply();
+    overseas.bindRequest({chapter:entry,range,format:brief.format,buyer:brief.buyer},brief);
+    showDraft();
+    setMaterial('buyer');
+    editOnMobile(false);
+    location.hash = 'cooperation';
+    changed();
+    return true;
+  }
   $('export').onclick = () => {
     if (!chapter()) return;
     const objectURL = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n\n')], {type:'text/plain;charset=utf-8'}));
@@ -464,7 +489,7 @@ export function createCooperation(getContext, onEdit) {
   });
   document.addEventListener('desk:view', e => { if (e.detail === 'cooperation') sync(); });
   document.addEventListener('desk:language', () => { if (current) render(); });
-  return {sync, clear, snapshot, restore, recommendChapter: (index, format) => openChapter(index, 'buyer', format),
+  return {sync, clear, snapshot, restore, prepareBuyerBrief, recommendChapter: (index, format) => openChapter(index, 'buyer', format),
     inviteAuthor: index => openChapter(index, 'author'), isDirty: () => dirty,
     markSaved() { dirty = false; onEdit(); }};
 }

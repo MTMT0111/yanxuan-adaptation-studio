@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildInternationalBrief, buildLocalizationTask, dimensions, emptyReview, observedStatus, sceneKey, validSnapshot } from './international-review.mjs';
+import { buildInternationalBrief, buildLocalizationTask, dimensions, emptyReview, observedStatus, proposalRequirements, sceneKey, validSnapshot } from './international-review.mjs';
 
 const sourceText = '第一章\n她停住。\n他把票翻了过来。';
 const context = {
@@ -10,6 +10,30 @@ const context = {
 };
 const review = {...emptyReview(),logline:'English pitch marker',rationale:'English rationale marker',localization:'Localization marker',
   checks:{culture:{status:'supported',note:'Private reader interview marker'}}};
+
+test('a buyer request is tied to the exact review and revision; private instructions stay out of exports',() => {
+  const original = {id:'mandate-2',revision:3,buyer:context.buyer,market:'en-GB',format:context.format,
+    genre:'悬疑',requireUnadapted:true,audience:'private demographic',constraints:'private budget',contactRef:'private email'};
+  const brief = proposalRequirements(original);
+  assert.equal(brief.contactRef,undefined);
+  assert.equal(proposalRequirements({...original,buyer:'a'.repeat(101)}),null);
+  assert.ok(proposalRequirements({...original,buyer:'a'.repeat(100)}));
+  const checked = (key,data) => validSnapshot({version:1,market:'en-GB',records:[[key,data]]},[context.chapter]);
+  const item = {...review,brief};
+  const key = sceneKey(context,brief.market,brief);
+  assert.ok(checked(key,item));
+  assert.notEqual(sceneKey(context,brief.market,{...brief,revision:4}),key);
+  for (const edit of [{market:'en-US'},{buyer:'Changed'},{format:'二维动画短剧'},{revision:4},{id:'other-id'},
+    {constraints:'x'.repeat(401)},{requireUnadapted:'yes'},{contactRef:'private email'}]) {
+    assert.equal(checked(key,{...item,brief:{...brief,...edit}}),false);
+  }
+  assert.equal(checked(sceneKey(context,brief.market),item),false);
+  assert.equal(checked(key,review),false);
+  assert.ok(checked(sceneKey(context,brief.market),review));
+  const approved = {...context,rights:true};
+  assert.doesNotMatch(buildInternationalBrief(approved,brief.market,item),/private demographic|private budget|mandate-2/);
+  assert.doesNotMatch(buildLocalizationTask(approved,brief.market,item),/private demographic|private budget|mandate-2/);
+});
 
 test('English brief preserves a hold, a reproducible locator, and scope for unapproved recipients', () => {
   const output = buildInternationalBrief(context,'en-US',review);

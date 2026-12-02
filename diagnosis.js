@@ -8,6 +8,9 @@ import { createReviewTransfer } from './review-transfer.js';
 import { assessmentLabels, readReviewFile } from './review-file.mjs';
 import { setupProjects } from './project-library.js';
 import { setupScreening } from './screening-panel.js';
+import { setupBuyerDesk } from './buyer-desk.js';
+import { assessBuyerFit, listBuyerBriefs } from './buyer-fit.mjs';
+import { listScreeningCandidates } from './screening-intake.mjs';
 import { createSceneDialog } from './scene-dialog.js';
 import { setupDevelopment } from './development.js';
 import { setupAdaptationSpec } from './adaptation-spec.js';
@@ -162,6 +165,7 @@ const projects = setupProjects({
 
 const intakeHandoff = document.getElementById('screening-handoff');
 let intakeCandidate;
+let intakeMandate;
 
 function showIntakeHandoff() {
   intakeHandoff.hidden = !intakeCandidate;
@@ -169,8 +173,18 @@ function showIntakeHandoff() {
   const labels = {pending:['待初筛','Pending'], shortlist:['入选复审','Shortlisted'], hold:['暂缓','On hold']};
   document.getElementById('screening-handoff-state').textContent = t(...labels[intakeCandidate.decision]);
   document.getElementById('screening-handoff-reason').textContent = intakeCandidate.reason ? ' · ' + intakeCandidate.reason : '';
+  const mandatePanel = document.getElementById('mandate-handoff');
+  mandatePanel.hidden = !intakeMandate;
+  if (!intakeMandate) return;
+  const canPrepare = assessBuyerFit(intakeMandate,intakeCandidate).status === 'review';
+  const chapterApproved = canInvite() && assessmentChapter.value === intakeCandidate.summary.chapterId;
+  document.getElementById('mandate-summary').textContent = [intakeMandate.buyer,intakeMandate.market,intakeMandate.audience,intakeMandate.constraints].filter(Boolean).join(' · ');
+  document.getElementById('mandate-prepare').disabled = !canPrepare || !chapterApproved;
+  document.getElementById('mandate-next').textContent = !canPrepare
+    ? t('请先在采购选稿页复核未满足的要求。','Review the outstanding conditions on the buyer desk.')
+    : chapterApproved ? '' : t('本章获编辑推荐试改后可准备内部简报。','Complete a pilot recommendation for this chapter to prepare the internal brief.');
 }
-setupScreening(async (id, chapterId, range, candidate) => {
+async function openIntakeReview(id, chapterId, range, candidate, mandate) {
   const project = await projects.openForReview(id);
   if (!project) return false;
   const index = currentReport.chapters.findIndex(chapter => chapter.id === chapterId);
@@ -182,12 +196,36 @@ setupScreening(async (id, chapterId, range, candidate) => {
     return true;
   }
   intakeCandidate = candidate;
+  intakeMandate = mandate;
   showIntakeHandoff();
   switchReviewView(true);
   selectChapter(index);
   locate(range);
   return true;
-});
+}
+setupScreening(openIntakeReview);
+setupBuyerDesk((candidate,brief) => openIntakeReview(candidate.projectId,candidate.summary.chapterId,candidate.summary,candidate,brief));
+document.getElementById('mandate-prepare').onclick = async () => {
+  const brief = intakeMandate;
+  const candidate = intakeCandidate;
+  if (!brief || !candidate) return;
+  const state = document.getElementById('mandate-next');
+  try {
+    const savedBrief = (await listBuyerBriefs()).find(row => row.id === brief.id);
+    const savedCandidate = (await listScreeningCandidates()).find(row => row.projectId === candidate.projectId);
+    if (intakeCandidate !== candidate || intakeMandate !== brief || location.hash !== '#workbench') return;
+    if (savedBrief?.revision !== brief.revision || savedCandidate?.revision !== candidate.revision) {
+      state.textContent = t('采购需求或稿源已变更，请从海外采购选稿页重新核对。','The request or supply record changed. Reopen the selection on the buyer desk.');
+      return;
+    }
+    if (!canInvite() || assessmentChapter.value !== candidate.summary.chapterId || assessBuyerFit(savedBrief,savedCandidate).status !== 'review') return;
+    const index = currentReport.chapters.findIndex(c => c.id === candidate.summary.chapterId);
+    const ok = cooperation.prepareBuyerBrief(index,savedBrief,{start:candidate.summary.start,end:candidate.summary.end});
+    if (!ok) state.textContent = t('当前原文与选段无法对应，请重新选稿。','Reopen the selection to verify the source passage.');
+  } catch {
+    state.textContent = t('暂时无法核对已存需求，请重试。','Could not verify the saved request. Please retry.');
+  }
+};
 document.getElementById('screening-assess').onclick = () => {
   if (!intakeCandidate || !currentReport) return;
   switchReviewView(false);
@@ -252,6 +290,7 @@ function showAssessment(loadFields = false) {
   document.querySelector('#assessment-next').hidden = !service;
   document.querySelector('#assessment-service').textContent = service;
   assessmentInvite.hidden = !canInvite();
+  showIntakeHandoff();
 }
 
 function updateAssessment() {
@@ -297,6 +336,7 @@ function confirmReviewReset(action) {
 
 function invalidateReport() {
   intakeCandidate = undefined;
+  intakeMandate = undefined;
   showIntakeHandoff();
   reviewTransfer.reset();
   adaptationSpec.reset();
