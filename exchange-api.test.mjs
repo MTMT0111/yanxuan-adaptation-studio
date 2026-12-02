@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   loadExchange, makeRequestUrl, makeSubmissionUrl, makeReviewAttestation, makeReviewComment,
-  getReviewProof, getReviewIssue, parseExchangeIssue, exchangeLinks
+  getReviewProof, getReviewIssue, getAuthorContact, parseExchangeIssue, exchangeLinks
 } from "./exchange-api.mjs";
 
 const base = "https://api.github.com/repos/MTMT0111/yanxuan-adaptation-studio";
@@ -54,6 +54,78 @@ test("only explicitly public inputs enter the draft and the issue is never publi
     assert.throws(() => makeSubmissionUrl({ ...author, ...bad }), { code: "invalid" });
   }
   assert.throws(() => makeRequestUrl({ ...buyer, targetIssue: "8" }), { code: "invalid" });
+});
+
+const directAuthor = { ...author, directListingConsent: true, discussionConsent: true, scenePitch: "Show the early delivery." };
+function directIssue() {
+  return { ...issue(38, directAuthor), user: {id: 12234, type: "User", login: "actual-poster"}, labels: [], locked: false };
+}
+
+test("authors opt in to listing and direct replies; only the submitting account and its own issue provide contact", async () => {
+  for (const overrides of [{discussionConsent:false}, {directListingConsent:null}, {shareConsent:false},
+    {scenePitch:"x".repeat(241)}, {sourceUrl:"https://127.0.0.1/private"}, {sourceUrl:"https://dev.example.local/docs"}]) {
+    assert.throws(() => makeSubmissionUrl({...directAuthor,...overrides}), {code:"invalid"});
+  }
+  const form = new URL(makeSubmissionUrl({...directAuthor, sourceUrl:"https://www.zhihu.com/question/123/answer/456",
+    contactUrl:"javascript:alert(1)", authorLogin:"impersonated", manuscript:"MANUSCRIPT-PRIVATE"}));
+  const body = form.searchParams.get("body");
+  assert.doesNotMatch(body,/javascript|impersonated|MANUSCRIPT-PRIVATE/);
+  const row = {...directIssue(),body};
+  const db = transport([row,row,{...issue(39,author),labels:[]}]);
+  const data = await loadExchange(db);
+  assert.deepEqual(data.counts,{entries:1,requests:0});
+  const [entry] = data.entries;
+  assert.equal(entry.listingMode,"author-direct");
+  assert.equal(entry.review,null);
+  assert.equal(entry.authorLogin,"actual-poster");
+  assert.equal(entry.contactUrl,"https://github.com/MTMT0111/yanxuan-adaptation-studio/issues/38#new_comment_field");
+  assert.equal(entry.sourceUrl,"https://www.zhihu.com/question/123/answer/456");
+  assert.equal(entry.scenePitch,directAuthor.scenePitch);
+  assert.equal(db.calls.length,1);
+  assert.doesNotMatch(db.calls[0],/labels=/);
+});
+
+test("closed, opted-out, forged, locked, withdrawn or automated submissions cannot surface as direct listings", async () => {
+  const row = directIssue();
+  const legacyMarker = row.body.replace("adaptation-exchange:author-direct:v1","adaptation-exchange:v1");
+  for (const changes of [{state:"closed"},{locked:true},{labels:["exchange-withdrawn"]},{pull_request:{}},
+    {user:{id:4,type:"Bot",login:"some-bot"}},{user:{id:4,type:"User",login:"fake/alias"}},{performed_via_github_app:{id:4}},
+    {body:row.body.replace('"discussionConsent": true','"discussionConsent": false')},{body:legacyMarker}]) {
+    const result = await loadExchange(transport([{...row,...changes}]));
+    assert.deepEqual(result.counts,{entries:0,requests:0});
+  }
+});
+
+test("an author contact action rechecks the current issue after the catalog snapshot", async () => {
+  const row = directIssue();
+  const read = current => ({fetchImpl: async (url,options) => {
+    assert.equal(url,base + "/issues/38"); assert.equal(options.method,"GET");
+    return Response.json(current);
+  }});
+  assert.deepEqual(await getAuthorContact(38,read(row)),{url:"https://github.com/MTMT0111/yanxuan-adaptation-studio/issues/38#new_comment_field",authorLogin:"actual-poster"});
+  for (const current of [{...row,locked:true},{...row,state:"closed"},{...row,labels:["exchange-withdrawn"]},{...row,number:39},issue(38,author)]) {
+    await assert.rejects(() => getAuthorContact(38,read(current)),{code:"not_available"});
+  }
+});
+
+test("optional, version-bound editorial review enriches a self-listing; stale review falls away, and legacy rights stay unchanged", async () => {
+  const direct = {...directIssue(),labels:["exchange-reviewed"]}, legacy = issue(30,author);
+  const directReview = await comment(direct), legacyReview = await comment(legacy);
+  let result = await loadExchange(transport([direct,legacy],{38:[directReview],30:[legacyReview]}));
+  assert.equal(result.entries[0].review.pilot,editorial.pilot);
+  assert.equal(result.entries[0].listingMode,"author-direct");
+  assert.equal(result.entries[1].listingMode,"editorial");
+  assert.equal(result.entries[1].contactUrl,"");
+  assert.equal(result.entries[1].scenePitch,"");
+  const oldSource = {...legacy,body:legacy.body.replace("https://example.org/work/123","https://example.org:8443/work/123")};
+  const oldResults = await loadExchange(transport([oldSource],{30:[await comment(oldSource)]}));
+  assert.equal(oldResults.entries[0].sourceUrl,"");
+  assert.equal(oldResults.entries[0].title,author.title);
+  result = await loadExchange(transport([{...direct,body:direct.body.replace("sealed envelope","late letter")}],{38:[directReview]}));
+  assert.equal(result.entries[0].review,null);
+  assert.match(result.entries[0].synopsis,/late letter/);
+  assert.equal(result.entries[0].sourceUrl,""); // External unreviewed reference stays on the author's issue.
+  assert.equal(result.counts.requests,0);
 });
 
 test("public counts include only verified open works and attached verified interests", async () => {

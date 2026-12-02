@@ -127,7 +127,7 @@ export function mountExchangeEditor(root) {
     el("p", "仓库所有者可直接审核。协作者发布评论后，复制评论链接中 issuecomment- 后的编号，将凭据提交到默认分支。",
       "The repository owner can review directly. Collaborators can use the number after issuecomment- in their comment link and commit the endorsement to the default branch."),
     proofForm, proofOut);
-  root.replaceChildren(row(link("待审作品", "Submission queue", exchangeLinks.submissionQueue), link("待审索样", "Request queue", exchangeLinks.requestQueue)),
+  root.replaceChildren(row(link("可补充初评的作品", "Stories available for editorial review", exchangeLinks.submissionQueue), link("待核实的索样记录", "Sample requests to verify", exchangeLinks.requestQueue)),
     intake,status,preview,editing,generated,proofDetails);
   let raw, record, sequence = 0, proofSequence = 0, outputSequence = 0, pending, message = [];
   function announce(zh, en) {

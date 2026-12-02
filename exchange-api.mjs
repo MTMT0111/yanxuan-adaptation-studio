@@ -5,6 +5,7 @@ const OWNER_ID = 251406356;
 const REVIEWED = "exchange-reviewed";
 const WITHDRAWN = "exchange-withdrawn";
 const ISSUE_TAG = "<!-- adaptation-exchange:v1 -->";
+const DIRECT_TAG = "<!-- adaptation-exchange:author-direct:v1 -->";
 const REVIEW_TAG = "<!-- adaptation-exchange-review:v1 -->";
 const FENCE = String.fromCharCode(96).repeat(3);
 const AUDIENCES = new Set(["opc", "creator", "producer", "platform"]);
@@ -42,7 +43,9 @@ function sourceLink(value) {
   try {
     const url = new URL(value);
     if (typeof value !== "string" || value.length > 400 || url.protocol !== "https:" ||
-        url.username || url.password || url.search || url.hash || !url.hostname.includes(".")) invalid("sourceUrl");
+        url.username || url.password || url.port || url.search || url.hash ||
+        !/^(?:[a-z0-9-]+\.)+[a-z]{2,63}$/i.test(url.hostname) ||
+        /(?:^|\.)(?:localhost|localdomain|local|internal|lan|home|onion|test|invalid)$/i.test(url.hostname)) invalid("sourceUrl");
     return url.href;
   } catch { return invalid("sourceUrl"); }
 }
@@ -52,12 +55,16 @@ function issueNumber(value) {
   return value;
 }
 
-function publicRecord(kind, data) {
+function publicRecord(kind, data, direct = false) {
   if (data?.shareConsent !== true) invalid("shareConsent");
+  if (direct && (kind !== "submission" || data.directListingConsent !== true || data.discussionConsent !== true)) invalid("directListingConsent");
+  if (direct && data.scenePitch != null && typeof data.scenePitch !== "string") invalid("scenePitch");
   if (kind === "submission") return {
     kind, title: publicText(data.title, "title", 80), authorAlias: publicText(data.authorAlias, "authorAlias", 60),
     genre: publicText(data.genre, "genre", 48), format: publicText(data.format, "format", 48),
-    synopsis: publicText(data.synopsis, "synopsis", 600), sourceUrl: sourceLink(data.sourceUrl), shareConsent: true
+    synopsis: publicText(data.synopsis, "synopsis", 600), sourceUrl: sourceLink(data.sourceUrl), shareConsent: true,
+    ...(direct ? {directListingConsent: true, discussionConsent: true,
+      scenePitch: data.scenePitch?.trim() ? publicText(data.scenePitch, "scenePitch", 240) : ""} : {})
   };
   if (kind === "request") return {
     kind, targetIssue: issueNumber(data.targetIssue), buyerAlias: publicText(data.buyerAlias, "buyerAlias", 60),
@@ -81,10 +88,11 @@ function readEnvelope(tag, body) {
 }
 
 function draft(kind, data) {
-  const record = publicRecord(kind, data);
+  const direct = kind === "submission" && (data?.directListingConsent !== undefined || data?.discussionConsent !== undefined);
+  const record = publicRecord(kind, data, direct);
   const url = new URL(WEB + "/issues/new");
   url.searchParams.set("title", kind === "submission" ? "[Exchange] " + record.title : "[Sample interest] #" + record.targetIssue + " - " + record.buyerAlias);
-  url.searchParams.set("body", envelope(ISSUE_TAG, record));
+  url.searchParams.set("body", envelope(direct ? DIRECT_TAG : ISSUE_TAG, record));
   return url.href;
 }
 
@@ -92,10 +100,33 @@ export const makeSubmissionUrl = data => draft("submission", data);
 export const makeRequestUrl = data => draft("request", data);
 
 function readIssue(issue) {
-  const value = readEnvelope(ISSUE_TAG, issue?.body);
+  const direct = readEnvelope(DIRECT_TAG, issue?.body);
+  const value = direct || readEnvelope(ISSUE_TAG, issue?.body);
   if (!value || !Number.isSafeInteger(issue.user?.id) || issue.user.id <= 0) return null;
-  try { return publicRecord(value.kind, value); }
+  if (!direct && value.kind === "submission") {
+    // Older reviews may reference URLs that no longer satisfy the public-link rules.
+    try { sourceLink(value.sourceUrl); } catch { value.sourceUrl = ""; }
+  }
+  try { return publicRecord(value.kind, value, Boolean(direct)); }
   catch { return null; }
+}
+
+function submittingAccount(issue) {
+  const user = issue.user;
+  if (user?.type !== "User" || issue.performed_via_github_app || !/^[a-z0-9](?:[a-z0-9_-]{0,37}[a-z0-9])?$/i.test(user.login || "")) return "";
+  return user.login;
+}
+
+// Only canonical article paths on known source sites are linked before an editor reviews the submission.
+// The optional author-provided reference remains in its original GitHub issue.
+function selfListedSource(raw) {
+  if (!raw) return "";
+  const { hostname, pathname } = new URL(raw);
+  if (/^(?:www\.|zhuanlan\.)?zhihu\.com$/.test(hostname) &&
+      /^\/(?:p\/\d+|answer\/\d+|question\/\d+(?:\/answer\/\d+)?|market\/(?:paid_column|salt_book)\/\d+(?:\/section\/\d+)?)\/?$/.test(pathname)) return raw;
+  if (/^(?:www\.)?qidian\.com$/.test(hostname) && /^\/book\/\d+\/?$/.test(pathname)) return raw;
+  if (hostname === "fanqienovel.com" && /^\/page\/\d+\/?$/.test(pathname)) return raw;
+  return "";
 }
 
 export function parseExchangeIssue(issue) {
@@ -205,6 +236,18 @@ export async function getReviewIssue(number, options) {
   return result.data;
 }
 
+// Check the original just before offering contact; a Pages snapshot can predate a withdrawal.
+export async function getAuthorContact(number, options) {
+  const issue = await getReviewIssue(number, options);
+  const record = parseExchangeIssue(issue);
+  const authorLogin = submittingAccount(issue);
+  if (issue.number !== number || !record?.open || record.withdrawn || issue.locked ||
+      !record.directListingConsent || !record.discussionConsent || !authorLogin) {
+    throw new ExchangeError("not_available", "The author is not accepting public replies on this submission.");
+  }
+  return {url:record.url + "#new_comment_field", authorLogin};
+}
+
 export async function getReviewProof(number, commentId, options) {
   const reader = publicReader(options);
   const issuePath = "/issues/" + issueNumber(number);
@@ -258,21 +301,28 @@ async function verifiedReview(issue, record, reader) {
 // Loaded on entry to the public catalog. GET only and no access to local manuscripts.
 export async function loadExchange(options = {}) {
   const reader = publicReader(options);
-  const candidates = await reader.pages("/issues?state=open&sort=created&direction=desc&labels=" + REVIEWED);
+  const candidates = await reader.pages("/issues?state=open&sort=created&direction=desc");
   let partial = candidates.partial;
   const entries = [], requests = [], seen = new Set();
   for (const issue of candidates.items) {
     const labels = (issue.labels || []).map(label => typeof label === "string" ? label : label.name);
-    if (issue.pull_request || issue.state !== "open" || !labels.includes(REVIEWED) || labels.includes(WITHDRAWN) ||
+    if (issue.pull_request || issue.state !== "open" || labels.includes(WITHDRAWN) ||
         !Number.isSafeInteger(issue.number) || issue.number <= 0 || seen.has(issue.number)) continue;
     seen.add(issue.number);
     const record = readIssue(issue);
     if (!record) continue;
-    const result = await verifiedReview(issue, record, reader);
-    if (result.partial) { partial = true; continue; }
-    if (!result.review) continue;
-    const item = { ...record, number: issue.number, url: WEB + "/issues/" + issue.number, review: result.review };
-    if (record.kind === "submission") entries.push({ ...item, requests: [] });
+    const authorLogin = submittingAccount(issue);
+    const direct = record.kind === "submission" && record.directListingConsent === true;
+    if (direct && (!authorLogin || issue.locked)) continue;
+    const labeled = labels.includes(REVIEWED);
+    if (!direct && !labeled) continue;
+    const result = labeled ? await verifiedReview(issue, record, reader) : {};
+    if (result.partial) partial = true;
+    if (!result.review && !direct) continue;
+    const url = WEB + "/issues/" + issue.number;
+    const item = { ...record, number: issue.number, url, review: result.review || null };
+    if (record.kind === "submission") entries.push({ ...item, scenePitch: record.scenePitch || "", sourceUrl: result.review ? record.sourceUrl : selfListedSource(record.sourceUrl),
+      listingMode: direct ? "author-direct" : "editorial", authorLogin, contactUrl: direct ? url + "#new_comment_field" : "", requests: [] });
     else requests.push({ ...item, stage: result.review.stage });
   }
   const byNumber = new Map(entries.map(entry => [entry.number, entry]));

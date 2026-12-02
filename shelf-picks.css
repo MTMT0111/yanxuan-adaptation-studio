@@ -1,0 +1,13 @@
+.shelf-pick-button {display:inline-grid;place-items:center;width:32px;height:32px;padding:0;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:3px;cursor:pointer}
+.shelf-pick-button svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5}
+.shelf-pick-button[aria-pressed=true] {background:var(--ink);color:var(--surface)}
+.shelf-picks {margin-block:20px 34px;scroll-margin-top:78px}
+.shelf-picks header {display:flex;align-items:center;justify-content:space-between;gap:14px}
+.shelf-picks h2,.shelf-picks h3 {margin:6px 0 10px}
+.shelf-picks a {color:inherit}
+.shelf-compare-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:24px;margin-block:18px}
+.shelf-compare-grid article {min-width:0;border-top:2px solid var(--ink);padding-top:12px;overflow-wrap:anywhere}
+.shelf-compare-grid dt {font-size:12px;color:var(--muted);margin-top:15px}
+.shelf-compare-grid dd {margin:4px 0 10px;font-size:14px;line-height:1.65}
+.shelf-picks button {padding:6px 12px;font:inherit;color:var(--ink);border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.ex:has(#exchange-picks:not([hidden])) #story-shelf {display:none}

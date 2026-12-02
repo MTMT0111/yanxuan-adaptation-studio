@@ -81,7 +81,7 @@ export function mountExchangeZhihu(root) {
       link.target = '_blank';
       link.translate = false;
       li.append(link);
-      const detail = offline ? [row.topic,row.foundAt?.slice(0,10)].filter(Boolean).join(' · ') : row.author;
+      const detail = offline ? [row.topic,row.foundAt?.slice(0,10),row.quoteMatched ? t('直答摘录已与摘要核对','Zhida excerpt matched the source summary') : ''].filter(Boolean).join(' · ') : row.author;
       if (detail) li.append(node('small',detail));
       const quote = offline ? null : live.findings.find(item => item.sourceId === row.id);
       if (quote) li.append(node('blockquote',quote.quote));
@@ -97,7 +97,16 @@ export function mountExchangeZhihu(root) {
       if (!result.ok) throw new Error();
       const data = await result.json();
       if (!Array.isArray(data.items)) throw new Error();
-      items = data.items.filter(row => typeof row?.title === 'string' && zhihuLink(row.url));
+      const supplementary = await fetch(new URL('./research/shelf-sources.json',import.meta.url))
+        .then(response=>response.ok ? response.json() : null).catch(()=>null);
+      const records = [...(supplementary?.items || []),...data.items];
+      const seen=new Set();
+      items = records.filter(row=>{
+        const url=zhihuLink(row?.url);
+        if (!url || typeof row.title!=='string' || seen.has(url)) return false;
+        seen.add(url);
+        return true;
+      });
     } catch { indexError = true; }
     render();
   }
