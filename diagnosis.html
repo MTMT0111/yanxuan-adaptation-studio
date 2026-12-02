@@ -25,6 +25,8 @@
     <link rel="stylesheet" href="/exchange.css">
     <link rel="stylesheet" href="/global-desk.css">
     <script type="module" src="/global-desk.js"></script>
+    <link rel="stylesheet" href="/scene-review.css">
+    <script type="module" src="/scene-review.js"></script>
     <link rel="stylesheet" href="/shelf-picks.css">
     <link rel="stylesheet" href="/exchange-zhihu.css">
     <link rel="stylesheet" href="/desk-navigation.css">
@@ -613,9 +615,20 @@
           </div>
         </div>
       </section>
+      <section id="scene-review" data-pane="scene-review" class="shell desk-section" aria-labelledby="scene-heading" hidden>
+        <header class="screening-heading"><div><h1 id="scene-heading">双人独立选场</h1></div><a href="#screening">返回来稿初筛</a></header>
+        <div class="screening-toolbar">
+          <label>本次来稿<select id="scene-source"></select></label>
+          <button type="button" class="import-action" id="scene-sample">试读《孔乙己》</button>
+          <button type="button" class="import-action" id="scene-import"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileUp"></use></svg> 导入本机稿件</button>
+          <input id="scene-files" type="file" accept=".docx,.txt,.md,.markdown,.fountain" hidden>
+        </div>
+        <p id="scene-source-status" class="field-status" role="status" translate="no"></p>
+        <div id="scene-review-app" translate="no"></div>
+      </section>
       <section id="screening" data-pane="screening" class="shell desk-section" aria-labelledby="screening-heading" hidden>
         <header class="screening-heading">
-          <div><h1 id="screening-heading">来稿初筛</h1><p class="field-status">逐篇核对候选章节，决定哪些故事进入复审。</p><a href="#buyer-desk">按海外采购需求选稿</a></div>
+          <div><h1 id="screening-heading">来稿初筛</h1><p class="field-status">逐篇核对候选章节，决定哪些故事进入复审。</p><a href="#scene-review">双人独立选场</a> · <a href="#buyer-desk">按海外采购需求选稿</a></div>
           <div class="screening-import">
             <button type="button" id="screening-import" class="primary"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileUp"></use></svg> 导入并保存来稿</button>
             <button type="button" class="import-action" id="screening-demo-toggle" aria-expanded="false" aria-controls="screening-demo">试评公版《孔乙己》</button>

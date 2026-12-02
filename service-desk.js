@@ -1,4 +1,4 @@
-const destinations = new Set(['prompt-studio', 'craft-skills', 'cooperation', 'decisions', 'daily-research', 'workbench', 'screening', 'buyer-desk', 'case-library', 'resources', 'reference-shelf', 'projects', 'materials', 'example-template', 'international-example']);
+const destinations = new Set(['prompt-studio', 'craft-skills', 'cooperation', 'decisions', 'daily-research', 'workbench', 'screening', 'scene-review', 'buyer-desk', 'case-library', 'resources', 'reference-shelf', 'projects', 'materials', 'example-template', 'international-example']);
 let methodsRequested = false;
 let exchangeStarted = false;
 async function startExchange() {
@@ -27,11 +27,11 @@ function route() {
   const globalDesk = anchor === 'global-desk' || anchor.startsWith('global-desk/ref/');
   const name = globalDesk ? 'global-desk' : isExchange ? 'exchange' : isCase ? 'case-library' : anchor.startsWith('materials-') ? 'materials' : destinations.has(anchor) ? anchor : 'workbench';
   for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== name;
-  const primary = isExchange ? 'exchange' : ['workbench','screening','cooperation','projects','buyer-desk','decisions','global-desk'].includes(name) ? 'screening' : 'resources';
+  const primary = isExchange ? 'exchange' : ['workbench','screening','scene-review','cooperation','projects','buyer-desk','decisions','global-desk'].includes(name) ? 'screening' : 'resources';
   document.querySelector('#back-resources').hidden = primary !== 'resources' || ['resources','example-template'].includes(name);
   document.querySelector('#editor-subnav').hidden = primary !== 'screening';
   document.querySelector('#resources-subnav').hidden = primary !== 'resources';
-  const secondary = isCase ? 'screen-studies' : name === 'international-example' ? 'example-template' : name;
+  const secondary = isCase ? 'screen-studies' : name==='scene-review' ? 'screening' : name === 'international-example' ? 'example-template' : name;
   for (const link of document.querySelectorAll('.studio-subnav a')) {
     if (link.hash === '#' + secondary) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');

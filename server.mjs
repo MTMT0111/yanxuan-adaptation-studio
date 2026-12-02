@@ -13,6 +13,8 @@ import { reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus } f
 const staticFiles = new Map([
   ...['intake-rubric.mjs','screening-rubric-view.js','global-routes.mjs','global-desk.js','market-cases.mjs'].map(name=>['/'+name,[name,'text/javascript; charset=utf-8']]),
   ['/global-desk.css',['global-desk.css','text/css; charset=utf-8']],
+  ...['scene-review.js','scene-review-panel.js','scene-review-store.mjs','scene-ballot.mjs'].map(name=>['/'+name,[name,'text/javascript; charset=utf-8']]),
+  ['/scene-review.css',['scene-review.css','text/css; charset=utf-8']],
   ['/research/shelf-sources.json',['research/shelf-sources.json','application/json; charset=utf-8']],
   ...['story-shelf.js','story-shelf-data.mjs','shelf-picks.js'].map(name=>['/'+name,[name,'text/javascript; charset=utf-8']]),
   ['/shelf-picks.css',['shelf-picks.css','text/css; charset=utf-8']],
