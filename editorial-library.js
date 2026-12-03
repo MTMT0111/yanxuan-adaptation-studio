@@ -1,0 +1,166 @@
+import { registerCopy, t } from './language.js';
+import { staticPages } from './site-runtime.js';
+
+registerCopy({
+  '改编研究库':'Adaptation research', '短剧拆解、编剧方法与提示词':'Series notes, screenplay craft and prompts',
+  '下载 SQLite 数据库':'Download SQLite database', '资料类型':'Resource type', '短剧拆解':'Series notes',
+  '小说改剧本':'Adaptation methods', '提示词':'Prompts', '全部资料':'All resources',
+  '检索改编资料':'Search research', '搜索片名、改编手法或制作任务':'Search titles, techniques or tasks',
+});
+const root = document.getElementById('editorial-library');
+const filter = document.getElementById('editorial-filter');
+const query = document.getElementById('editorial-query');
+const status = document.getElementById('editorial-count');
+const list = document.getElementById('editorial-records');
+const directory = new URL('./research/editorial-library/', import.meta.url);
+const categoryLabels = {
+  case:['短剧拆解','Series notes'], method:['小说改剧本','Adaptation methods'], prompt:['提示词','Prompts'],
+};
+const exportLink = document.getElementById('editorial-export');
+if (staticPages) {
+  exportLink.href = new URL('../editorial-library.sqlite', directory);
+  exportLink.hidden = false;
+}
+let records, pending, frames = new Map();
+
+function node(tag, text, className) {
+  const el = document.createElement(tag);
+  if (text) el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+function link(label, href) {
+  const el = node('a', label);
+  el.href = href;
+  return el;
+}
+const sectionHash = '#editorial-library/';
+const route = key => sectionHash + key;
+function content(tag, value, className) {
+  const el = node(tag, value, className);
+  el.lang = 'zh-CN'; el.translate = false;
+  return el;
+}
+function block(body, title, value) {
+  if (!value) return;
+  body.append(node('h3', title), content('p', value, 'editorial-text'));
+}
+function detail(item) {
+  const body = node('article', '', 'editorial-detail');
+  const back = link(t('返回资料列表','Back to resources'), route(filter.value));
+  const heading = content('h2', item.title);
+  heading.tabIndex = -1;
+  body.append(back, heading, content('p', item.summary));
+  block(body,t('已核证据','Verified evidence'),item.evidence);
+  block(body,item.category === 'prompt' ? t('提示词正文','Prompt text') : t('怎么用于来稿','Apply to a manuscript'),item.method);
+  if (item.category === 'prompt') {
+    const copy = node('button',t('复制提示词','Copy prompt'),'import-action');
+    const feedback = node('span','','field-status');
+    feedback.setAttribute('role','status');
+    copy.type='button';
+    copy.onclick=async () => {
+      try {
+        await navigator.clipboard.writeText(item.method);
+        feedback.textContent=t('已复制','Copied');
+      } catch {
+        const range=document.createRange();
+        range.selectNodeContents(copy.previousElementSibling);
+        const selection=window.getSelection();
+        selection.removeAllRanges(); selection.addRange(range);
+        feedback.textContent=t('已选中正文，可手动复制','Text selected. Copy it manually.');
+      }
+    };
+    body.append(copy,feedback);
+  }
+  block(body,t('试写示范','Worked example'),item.example);
+  block(body,t('复核要点与适用范围','Review criteria and limits'),item.limit);
+  const sources=node('div','','study-sources');
+  for (const source of item.sources) {
+    const a=link(source.title,source.url);
+    a.target='_blank'; a.rel='noopener noreferrer';
+    sources.append(a);
+  }
+  body.append(node('h3',t('出处','Sources')),sources);
+  if (item.study) body.append(link(t('查看逐镜对照','Open shot comparison'),item.study));
+  if (item.related?.length) {
+    const next=node('div','','study-sources');
+    for (const id of item.related) {
+      const other=records.find(record=>record.id===id);
+      if (other) next.append(link(other.title,route(other.id)));
+    }
+    body.append(node('h3',t('接着使用','Use with')),next);
+  }
+  return body;
+}
+function tile(item) {
+  const a=link('',route(item.id));
+  a.className='editorial-card';
+  const frame=frames.get(item.study);
+  if (frame) {
+    const image=node('img'); image.src=frame.src; image.alt=''; image.loading='lazy';
+    a.append(image);
+  }
+  const lines=node('div');
+  lines.append(content('small',item.tags.join(' · ')),content('h2',item.title),content('p',item.summary));
+  a.append(lines);
+  return a;
+}
+function render(focusTitle=false) {
+  if (root.hidden || !records) return;
+  const key=location.hash.slice(sectionHash.length) || 'case';
+  const item=records.find(row=>row.id===key);
+  const controls=filter.closest('.study-controls');
+  controls.hidden=Boolean(item);
+  if (item) {
+    if (filter.value!=='all') filter.value=item.category;
+    list.replaceChildren(detail(item));
+    if (focusTitle) list.querySelector('h2').focus({preventScroll:true});
+    return;
+  }
+  filter.value=Object.hasOwn(categoryLabels,key) || key==='all' ? key : 'case';
+  const terms=query.value.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean);
+  const matches=records.filter(row=>{
+    if (filter.value!=='all' && filter.value!==row.category) return false;
+    const haystack=[row.title,row.summary,row.method,row.example,row.evidence,row.limit,...row.tags,...row.sources.map(s=>s.title)].join(' ').toLocaleLowerCase();
+    return terms.every(term=>haystack.includes(term));
+  });
+  status.textContent=t(matches.length+' 条资料', matches.length+' resources');
+  list.replaceChildren(...matches.map(tile));
+  if (!matches.length) {
+    const reset=node('button',t('显示全部资料','Show all resources'),'import-action');
+    reset.type='button'; reset.onclick=()=>{query.value=''; location.hash=route('all'); render();};
+    list.append(node('p',t('没有匹配资料。','No matching resources.')),reset);
+  }
+}
+async function open() {
+  if (root.hidden) return;
+  window.scrollTo(0, 0);
+  if (records) {render(true); return;}
+  if (pending) return;
+  pending=true;
+  status.textContent=t('正在加载资料…','Loading resources…');
+  async function read(url) {
+    const response=await fetch(url);
+    if (!response.ok) throw new Error('Resource unavailable');
+    return response.json();
+  }
+  try {
+    const [cases,craft,workshop,studies]=await Promise.all([
+      ...['cases.json','craft.json','workshop.json'].map(file=>read(new URL(file,directory))),
+      read(new URL('./screen-studies.json',import.meta.url)).catch(()=>[]),
+    ]);
+    frames=new Map(studies.map(study=>['#study-'+study.id,study.frames?.[study.coverFrame ?? 0]]));
+    records=[...cases,...workshop,...craft];
+    render();
+  } catch {
+    const retry=node('button',t('重新加载','Retry'),'import-action');
+    retry.type='button'; retry.onclick=open;
+    status.textContent=t('暂时无法读取资料。','Resources could not be loaded.');
+    list.replaceChildren(retry);
+  } finally {pending=false;}
+}
+filter.onchange=()=>{location.hash=route(filter.value);};
+query.oninput=()=>render();
+document.addEventListener('desk:language',()=>render());
+document.addEventListener('desk:view',open);
+open();

@@ -12,7 +12,8 @@ const output = resolve(values.output ?? resolve(root, 'dist/pages'));
 const browserFiles = [
   'workspace-layout.css','workspace-layout.js',
   'intake-rubric.mjs','screening-rubric-view.js','global-routes.mjs','global-desk.js','global-desk.css','market-cases.mjs',
-  'research/shelf-sources.json',
+  'research/shelf-sources.json', 'editorial-library.js',
+  'research/editorial-library/cases.json', 'research/editorial-library/craft.json', 'research/editorial-library/workshop.json',
   'story-shelf.js', 'story-shelf-data.mjs', 'shelf-picks.js', 'shelf-picks.css',
   'exchange-api.mjs', 'exchange-desk.js', 'exchange-editor.js', 'exchange-outcomes.mjs', 'exchange-outcomes.js', 'exchange.css', 'exchange-zhihu.js', 'exchange-zhihu.css', 'desk-navigation.css',
   'buyer-fit.mjs', 'buyer-desk.js', 'buyer-desk.css',

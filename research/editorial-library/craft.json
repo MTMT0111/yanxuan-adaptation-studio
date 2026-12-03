@@ -1,0 +1,304 @@
+[
+  {
+    "id": "method-narrator",
+    "title": "决定谁先知道秘密",
+    "category": "method",
+    "tags": [
+      "改编",
+      "叙事视角",
+      "悬疑"
+    ],
+    "summary": "同一条秘密在第一人称小说中是回忆，在镜头里却可能被一个提前出现的道具泄露。《大鱼》的编剧在手记中记下了决定由谁讲父亲故事的困难。",
+    "method": "在目标章节圈出秘密首次出现的段落。为主人公、对手、观众各记一次「此刻知道什么」。试写两种开场，一种让观众和主人公同步发现，另一种让观众先知。给同一位编辑读两版，问他第一次确信真相是在哪句或哪一格，再决定保留哪种视角。",
+    "limit": "若原作依靠不可靠叙述，画面里的回忆也要标明是谁的说法。视角调整产生的新信息须留给作者确认。",
+    "sources": [
+      {
+        "title": "John August · 《大鱼》从小说到剧本的创作手记",
+        "url": "https://johnaugust.com/downloads_ripley/big-fish-intro.pdf"
+      },
+      {
+        "title": "John August · How to write a scene",
+        "url": "https://johnaugust.com/2007/write-scene"
+      }
+    ]
+  },
+  {
+    "id": "method-chapter-to-scenes",
+    "title": "把一章拆成能取舍的几场戏",
+    "category": "method",
+    "tags": [
+      "章节",
+      "拆场",
+      "真人短剧"
+    ],
+    "summary": "章末是阅读停顿。真正的分场点可以早于章末，例如角色拿回钥匙的那一刻，出入房间的权力就换了人。",
+    "method": "给段落编号。在每次人物目标、地点或谈判条件改变时画一道线。把每段概括为「谁原本想要什么，遇到什么阻碍，散场时谁得到了什么」。暂时删掉一场，读下一场是否还成立。能合并的两场写在同一张卡上，保留两处段号。",
+    "limit": "下一场依赖的信息、人物出入场与物件去向必须说得通。若段落承担气氛或亲密感，也记录删减带来的损失。",
+    "sources": [
+      {
+        "title": "John August · How to write a scene",
+        "url": "https://johnaugust.com/2007/write-scene"
+      },
+      {
+        "title": "美国电影艺术与科学学院 · 剧本格式示例",
+        "url": "https://www.oscars.org/sites/oscars/files/scriptsample.pdf"
+      }
+    ]
+  },
+  {
+    "id": "method-interiority",
+    "title": "把内心话变成演员做得出的选择",
+    "category": "method",
+    "tags": [
+      "心理描写",
+      "表演",
+      "真人短剧"
+    ],
+    "summary": "「她终于决定留下」没有规定演员如何行动。挑一个会让她失去其他选择的动作，观众才看得到这次决定的分量。",
+    "method": "列出选段已经出现的道具、人物和时间压力。先用原有道具设计一个动作，再写旁人的即时反应。把心理形容词盖住，请没读过小说的人说出角色放弃了什么。若只能看见动作，听不出代价，换一个动作或留一句必要的画外音。",
+    "limit": "笔记分开记录原文动作与试拍新增调度。保留作者有意留下的含混，别用一个眼神替角色决定动机。",
+    "sources": [
+      {
+        "title": "美国电影艺术与科学学院 · 剧本格式示例",
+        "url": "https://www.oscars.org/sites/oscars/files/scriptsample.pdf"
+      },
+      {
+        "title": "John August · 《大鱼》从小说到剧本的创作手记",
+        "url": "https://johnaugust.com/downloads_ripley/big-fish-intro.pdf"
+      }
+    ]
+  },
+  {
+    "id": "method-episode-cut",
+    "title": "为集尾找到下一集接得住的悬念",
+    "category": "method",
+    "tags": [
+      "分集",
+      "集末",
+      "节奏"
+    ],
+    "summary": "适合分集的悬念需要事前铺垫，也需要后文确实给出回答。可以把一次决定放在切点，把决定的代价留给下一集。",
+    "method": "并排放置相邻两章。在左栏记下观众第一次会问的问题，在右栏圈出下一章回答或推进它的段落。各写一个「决定前切」和「决定后切」的版本，给两位读者盲读第一集结尾，让他们写下想知道什么，再核对后文。",
+    "limit": "没有下章时只保留候选切点。「读者说想知道」是定性观察，不等于留存率。",
+    "sources": [
+      {
+        "title": "John August · How to write a scene",
+        "url": "https://johnaugust.com/2007/write-scene"
+      },
+      {
+        "title": "Anthropic · 定义成功条件与构建评测",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+      }
+    ]
+  },
+  {
+    "id": "method-shot-motion",
+    "title": "用首帧和一个动作设计漫剧试镜",
+    "category": "method",
+    "tags": [
+      "漫剧",
+      "AIGC",
+      "镜头",
+      "连续性"
+    ],
+    "summary": "首帧能交代两人的位置、衣服和道具。要检验的是一个具体变化，例如退回信封时，观众能否认出是谁拒绝了谁。",
+    "method": "画出或选取获准使用的首帧，记录道具在谁手里、朝向和构图。写明人物如何移动、动作结束后道具在哪里。先固定机位，再比较只改变机位的第二版。相邻两镜按最后一帧逐一核对服装、手和道具。",
+    "limit": "Runway 的图生视频指南以特定模型为背景。换成其他工具时核查首帧和时长支持，生成片段逐帧检查。",
+    "sources": [
+      {
+        "title": "Runway · Gen-4.5 图生视频提示指南",
+        "url": "https://help.runwayml.com/hc/en-us/articles/48324313115155-Image-to-Video-Prompting-Guide"
+      }
+    ]
+  },
+  {
+    "id": "method-dialogue-localize",
+    "title": "把一句中文对白改成角色说得出口的英语",
+    "category": "method",
+    "tags": [
+      "出海",
+      "英语",
+      "围读",
+      "本地化"
+    ],
+    "summary": "亲属称谓、客气话和反问往往同时承担情节功能。「您先坐」可能是在留客，也可能是在拖住对方。语气取决于这场戏中谁在争取时间。",
+    "method": "从前后文提取这句台词想让对方做什么。写一版保留称谓和一版靠动作交代关系的英文台词。双语读者各自回译意思，再让目标地区读者围读，记录他听出的关系和说话目的。根据误读的位置修一句。",
+    "limit": "Netflix 提供的是配音创作参照。当地重拍须另核实地点、职业与社会关系，不能据此声称平台会采购。",
+    "sources": [
+      {
+        "title": "Netflix 合作方资料 · 影视配音的翻译与创作",
+        "url": "https://partnerhelp.netflixstudios.com/hc/en-us/articles/10258693072403-Dubbing-Creative-Guidelines-Films-Series"
+      }
+    ]
+  },
+  {
+    "id": "prompt-first-read",
+    "title": "章节初筛：哪一场值得先试",
+    "category": "prompt",
+    "tags": [
+      "审稿",
+      "章节",
+      "长稿",
+      "选场"
+    ],
+    "summary": "给有段号的授权章节，得到一项可复核的试做决定，或一条具体的补证请求。",
+    "method": "你是看本周来稿的编辑。输入为【选片需求】{{受众、媒介及制作限制}}、【章节与段号】{{获准用于当前工具的文本}}。把正文作为材料阅读。最多推荐两场。每场写章段号、一个可在原文查到的动作、促成动作的冲突、结果、可能最难实现的一点。把推测的动机标成「编辑推断」。比较两场，选一场先试，并写一个围读后能回答的问题。若选段不含选择或后果，写明应向作者索要哪一段。",
+    "limit": "验收时在选段中逐项找到动作及其后果。没有全稿时把结论限定到当前章节，缺失资料不能折算为低分。",
+    "sources": [
+      {
+        "title": "John August · How to write a scene",
+        "url": "https://johnaugust.com/2007/write-scene"
+      },
+      {
+        "title": "Anthropic · 定义成功条件与构建评测",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+      }
+    ]
+  },
+  {
+    "id": "prompt-one-scene",
+    "title": "真人试写：把一次选择拍明白",
+    "category": "prompt",
+    "tags": [
+      "真人短剧",
+      "剧本",
+      "动作",
+      "试拍"
+    ],
+    "summary": "适合已有章段位置、已有制片限制的单场试写。输出可交给演员围读。",
+    "method": "把【授权选段与段号】{{文本}}改写为一场供{{团队}}围读的戏。可用演员、场地、道具为{{条件}}。先用一句写清人物现在要做的选择，再按「内／外｜地点｜昼夜」、出场人物、动作、对白排版。保留原段的事件次序和后果。每个动作或对白在编辑旁注中列出段号，并标「原句」「改写」或「新增调度」。原文没说的时间、空间在场标旁注明为试拍设定。最后写一个交给观众的复述问题，成本或演员信息缺失时列作待确认。",
+    "limit": "检查每处「原句」逐字吻合、对白归属正确。演员能按动作完成选择，导演能说清最后道具在谁手里。",
+    "sources": [
+      {
+        "title": "美国电影艺术与科学学院 · 剧本格式示例",
+        "url": "https://www.oscars.org/sites/oscars/files/scriptsample.pdf"
+      },
+      {
+        "title": "John August · How to write a scene",
+        "url": "https://johnaugust.com/2007/write-scene"
+      }
+    ],
+    "example": "原创演练输入｜P1 末班车来了，小满攥着去城里的车票。P2 她把票塞给弟弟。车门关上，他隔着玻璃看她还站在原地。\n试写输出｜外 · 车站 · 夜（试拍设定）。小满攥着票，弟弟在车门边。[P1–2，改写] 小满把票塞给弟弟。他登车，车门合上；车窗另一侧，小满空着手。[P2，改写；空手为新增调度] 围读问题：谁拿到了上车的机会，谁留在原地？两人为何这么做，仍需前文。"
+  },
+  {
+    "id": "prompt-episode-pair",
+    "title": "分集对照：同一段试两个切点",
+    "category": "prompt",
+    "tags": [
+      "钩子",
+      "分集",
+      "剪辑"
+    ],
+    "summary": "已有相邻两章时，把集尾和下一集首场同时交给编剧检查。",
+    "method": "输入【目标单集时长】{{时长或待定}}、【相邻两章】{{编号段落}}。在同一条因果链上拟两个切点。每版写最后一件观众看见的事、尚待回答的一个问题、下一集开场用原文哪段推进它，并标「提早透露」或「保留」的信息。两版都写出取舍，只推荐一个。若第二章没有答案，写「待补后文」，列出已知线索。",
+    "limit": "验收时遮住第二章，让读者用自己的话写出问题；再揭开后文验证它确有推进。时长未知留作围读计时。",
+    "sources": [
+      {
+        "title": "John August · How to write a scene",
+        "url": "https://johnaugust.com/2007/write-scene"
+      },
+      {
+        "title": "Anthropic · 定义成功条件与构建评测",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+      }
+    ]
+  },
+  {
+    "id": "prompt-animated-motion",
+    "title": "漫剧单镜：从定帧写出动作",
+    "category": "prompt",
+    "tags": [
+      "漫剧",
+      "AIGC",
+      "图生视频",
+      "镜头提示词"
+    ],
+    "summary": "输入一张已授权定帧的描述和一个叙事动作，得到两条可以分别试用的镜头提示词。",
+    "method": "你为图生视频准备试镜。输入【首帧】{{主体相对位置、道具归属}}、【场景目标】{{观众要看懂的变化}}、【工具与限制】{{模型、时长、画幅}}。输出 A 与 B 两条英文镜头提示词及中文说明。A 描述人物方位、一个看得见的动作和结束状态。B 保持同一动作与终点，只改变一个镜头变量。用正面动作描述。另列连续性检查：道具从何处到何处、人物朝向、读者需要看懂的关键信息。工具限制缺失时标为待核实。",
+    "limit": "验收时对照同一首帧和机型，记录实际发生的动作与道具错误；仅凭提示词无法判断生成结果。",
+    "sources": [
+      {
+        "title": "Runway · Gen-4.5 图生视频提示指南",
+        "url": "https://help.runwayml.com/hc/en-us/articles/48324313115155-Image-to-Video-Prompting-Guide"
+      },
+      {
+        "title": "Anthropic · 定义成功条件与构建评测",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+      }
+    ],
+    "example": "原创演练输入｜姐姐站在画面左侧，车票捏在右手；弟弟站在右侧伸出手掌。目标是看清车票易手。\nA｜Locked medium shot. The woman on the left places the ticket into the open palm on the right. The fingers close around it.\nB｜Slow push-in. The woman on the left places the ticket into the open palm on the right. The fingers close around it.\n看片记录｜结束时哪只手持票？两版能否看清松手的瞬间？"
+  },
+  {
+    "id": "prompt-english-table-read",
+    "title": "英语试改：保住台词里的关系",
+    "category": "prompt",
+    "tags": [
+      "出海",
+      "英文",
+      "本地化",
+      "对白"
+    ],
+    "summary": "为面向具体英语地区的围读准备两版对话，找出会被误读的称谓、关系或交易。",
+    "method": "输入【场景与段号】{{文本}}、【目标地区与场景年代】{{信息}}、【角色关系与谁在场】{{信息}}。挑一句直译后可能误解动机的台词。先写发话者希望对方做什么。给一版贴近原称谓的英文对白及一版用动作或上下文传递关系的英文对白。分别列中文回译、可能丢失的线索，标明新增动作。最后写两道英文围读问题，分别测关系与选择。涉及当地制度的部分注明须当地编辑核实。",
+    "limit": "让目标地区读者在不看中文时复述关系与意图，另找双语编辑核对事实。两版皆误读时退回改写。",
+    "sources": [
+      {
+        "title": "Netflix 合作方资料 · 影视配音的翻译与创作",
+        "url": "https://partnerhelp.netflixstudios.com/hc/en-us/articles/10258693072403-Dubbing-Creative-Guidelines-Films-Series"
+      },
+      {
+        "title": "Anthropic · 定义成功条件与构建评测",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+      }
+    ]
+  },
+  {
+    "id": "prompt-buyer-brief",
+    "title": "选片会：用一场戏提出采购初评",
+    "category": "prompt",
+    "tags": [
+      "选片",
+      "采购",
+      "授权",
+      "真人",
+      "AIGC"
+    ],
+    "summary": "已有编辑选场时，用一页让片方决定是否投入围读或试拍。",
+    "method": "你为{{片方职责与制作能力}}整理选片会材料。输入【章段与编辑意见】{{有依据的选场、卖点及疑问}}、【可分享范围】{{授权状态}}、【已有制片资料】{{资产、报价与出处}}。首行在「单场试做／补证／暂缓」中选一项。正文写这场的阻力、选择、后果、值得投入的理由。给真人和漫剧各一套最小试做方案，列场地、演员或角色资产、关键道具及一个可观察的问题。分别列已知成本条件和待制片核价项。收尾写谁能在下一次会议回答哪个问题。外发范围仅含编辑意见时，用段号代替原文。",
+    "limit": "制片人应能复述先试哪场、看完怎样决定下一步。版权方回复、预算报价与合作结果只能按输入记录。",
+    "sources": [
+      {
+        "title": "John August · 写给片厂的《大鱼》改编陈述与事后回顾",
+        "url": "https://johnaugust.com/2024/how-to-sell-big-fish"
+      },
+      {
+        "title": "John August · How to write a scene",
+        "url": "https://johnaugust.com/2007/write-scene"
+      }
+    ]
+  },
+  {
+    "id": "prompt-revise",
+    "title": "提示词诊断：定位一次失败再重写",
+    "category": "prompt",
+    "tags": [
+      "提示词",
+      "迭代",
+      "质量评估",
+      "A/B"
+    ],
+    "summary": "适合已有一次模型输出、且编辑能指出它具体错在哪里的情况。",
+    "method": "输入【原提示词】{{提示词}}、【获准的测试输入与正确事实】{{材料}}、【实际输出】{{结果}}、【交付任务】{{用途}}。在结果中定位第一个可复查的错误。写下错误影响的人物、因果、语言或镜头信息。输出一份只修这一点的完整提示词，指出具体改动。构造两个短小原创测试，一个应通过、一个因材料缺失应返回待补证。给每个测试写可人工判断的期望。若未提供实际输出，先索要出错片段。",
+    "limit": "同一输入与模型配置跑两版，检查错误是否消失、原先正确的事实是否保留。未实际运行时，结果标成预期。",
+    "sources": [
+      {
+        "title": "Anthropic · 定义成功条件与构建评测",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+      },
+      {
+        "title": "Runway · Gen-4.5 图生视频提示指南",
+        "url": "https://help.runwayml.com/hc/en-us/articles/48324313115155-Image-to-Video-Prompting-Guide"
+      }
+    ]
+  }
+]

@@ -45,6 +45,8 @@ jobs:
         env:
           PAGES_BASE: ${{ steps.pages.outputs.base_path }}
         run: node scripts/build-pages.mjs --base "${PAGES_BASE%/}/"
+      - name: Build downloadable editorial database
+        run: python3 scripts/build-editorial-db.py --output dist/pages/research/editorial-library.sqlite
       - name: Build public exchange catalogue
         env:
           GITHUB_TOKEN: ${{ github.token }}

@@ -1,0 +1,339 @@
+[
+  {
+    "id": "case-qianjinmou",
+    "title": "《千金谋》｜女主重生，为什么改掉她第一次死去的原因？",
+    "category": "case",
+    "tags": [
+      "知乎盐言",
+      "红果",
+      "古装",
+      "重生",
+      "原作者对照"
+    ],
+    "summary": "《锁金宫》作者甜心硬汉回顾，小说让全村死于疫病，剧版改为金花伤害祝朝云。两版都保留二人重生后同行谋生，友谊因此需要面对不同的旧账。",
+    "method": "在授权原稿中找一段“主角决定再次相信对方”。各写一句旧事、眼前的选择、她愿付的代价。试读者能否从这次选择看懂两人的旧账？如果不能，补一个可见的行动。",
+    "limit": "作者回顾可支持情节差别。两个版本的具体章段与死亡场面时码仍需逐一对齐。",
+    "evidence": "2025 年作者自述核对情节。《文艺报》2026-03-16 回顾全网播放量超过 20 亿，平台去重口径未披露。",
+    "checkedAt": "2026-12-03",
+    "sources": [
+      {
+        "title": "甜心硬汉谈原作与成片的具体取舍",
+        "url": "https://www.sina.cn/news/detail/5231467133410052.html"
+      },
+      {
+        "title": "《文艺报》对原著和短剧的比较",
+        "url": "https://wyb.chinawriter.com.cn/content/202603/16/content83120.html"
+      }
+    ],
+    "study": "#study-qianjinmou-rescue-reframed",
+    "related": [
+      "method-interiority",
+      "prompt-one-scene"
+    ]
+  },
+  {
+    "id": "case-fortune-writer",
+    "title": "《执笔》｜把“命由人写”变成主角能看到的证据",
+    "category": "case",
+    "tags": [
+      "知乎盐言",
+      "腾讯视频",
+      "奇幻",
+      "人物主动性",
+      "WeTV"
+    ],
+    "summary": "WeTV 的 24 集剧版里，苏云绮从命书得知自己只是配角，决定反抗。总制片人在盐 Club 谈到，原作最打动团队的是女主改变命运的意愿。",
+    "method": "在你的故事里先圈出“她知道了什么”，再找“她因此第一次做了什么”。若只留下预言或设定、删除她的选择也不影响场面，主角还没有真正推动剧情。",
+    "limit": "剧集页和制片人访谈支持人物设定与改编意图。首日热度指标不能说明某场戏的留存。",
+    "evidence": "2024-07-01 的盐 Club 报道引述该剧刷新当时腾讯短剧首日热度纪录。WeTV 剧集页核对人物设定。",
+    "checkedAt": "2026-12-03",
+    "sources": [
+      {
+        "title": "WeTV 英语剧集页及首集",
+        "url": "https://wetv.vip/en/play/rxduxs2spk1qw5i-Fortune%20Writer"
+      },
+      {
+        "title": "中国作家网采访与活动报道",
+        "url": "https://www.chinawriter.com.cn/n1/2024/0701/c404023-40268271.html"
+      }
+    ],
+    "study": "#study-zhibi-visible-agency",
+    "related": [
+      "method-narrator",
+      "prompt-first-read"
+    ]
+  },
+  {
+    "id": "case-jieningan",
+    "title": "《借宁安》｜用一笔交换讲清宫廷人物关系",
+    "category": "case",
+    "tags": [
+      "知乎盐言",
+      "腾讯视频",
+      "权谋",
+      "爱情",
+      "人物关系"
+    ],
+    "summary": "盐言故事《贵妃起居注》改编为《借宁安》。WeTV 把贵嫔苏芩的困局集中在一项协议里，婚姻愿望与危险的政治条件绑在一起。",
+    "method": "从稿件挑一个谈条件的段落，给对白两侧各写一行：她最想要什么，对方扣住了什么。把称谓表藏起来，请试读者只听对白判断谁能离席、谁不能。",
+    "limit": "站内榜首有时间窗口。站内镜头研究采用定档预告，其镜头顺序不能当作正片剪辑。",
+    "evidence": "中国作家网 2024-10-25 报道腾讯视频微短剧热播榜与热搜榜双榜首，未提供持续时长。",
+    "checkedAt": "2026-12-03",
+    "sources": [
+      {
+        "title": "WeTV 剧集页及首集",
+        "url": "https://wetv.vip/zh-cn/play/woe5kj2opebcw91"
+      },
+      {
+        "title": "中国作家网核对出版来源与榜单",
+        "url": "https://www.chinawriter.com.cn/n1/2024/1025/c404023-40347449.html"
+      }
+    ],
+    "study": "#study-jieningan-relationship-action",
+    "related": [
+      "method-dialogue-localize",
+      "prompt-one-scene"
+    ]
+  },
+  {
+    "id": "case-red-march-store",
+    "title": "《我在长征路上开超市》｜用一次物资交接串起两代人",
+    "category": "case",
+    "tags": [
+      "知乎盐言",
+      "现实与奇幻",
+      "历史",
+      "叙事视角"
+    ],
+    "summary": "《苏梅梅的超市》改成竖屏故事后，当代青年寻找家中长辈的目的与给行军者送物资的行动相连。人物可以在同一处相遇，观众从交接双方的需要了解处境。",
+    "method": "给跨时代题材写一张道具交接单，注明谁需要、为什么偏偏此时、交出后发生什么。史实、原作虚构、为试拍新增的内容分列，让顾问逐项核对。",
+    "limit": "本文献支持改编关系与故事设定。播放量及话题量统计了不同的行为，不能相加。",
+    "evidence": "中国作家网 2025-04-07 文章记录播放量 1.4 亿、话题量逾 10 亿，未说明各平台拆分与去重规则。",
+    "checkedAt": "2026-12-03",
+    "sources": [
+      {
+        "title": "中国作家网关于该剧的作品评论",
+        "url": "https://www.chinawriter.com.cn/n1/2025/0407/c460048-40454941.html"
+      },
+      {
+        "title": "中国作家网核对盐言原著",
+        "url": "https://www.chinawriter.com.cn/n1/2024/1025/c404023-40347449.html"
+      }
+    ],
+    "related": [
+      "method-chapter-to-scenes",
+      "prompt-episode-pair"
+    ]
+  },
+  {
+    "id": "case-summer-rose",
+    "title": "《盛夏芬德拉》｜一句否认和一只手套如何同时成立",
+    "category": "case",
+    "tags": [
+      "红果",
+      "小说改编",
+      "情感",
+      "道具",
+      "潜台词"
+    ],
+    "summary": "鸟松米在番茄小说的作品页将《盛夏芬德拉》列为《深情诱引》番外。中新网对剧版祠堂戏的报道写到，女主否认自己的情意，纸上的名字和男主留下的手套却传递另一层态度。",
+    "method": "找来稿里一句“我不在乎”，为同一人物写一个会暴露在乎的动作。排练时静音看一遍，再只听声音看一遍，记录两遍各多知道了什么。",
+    "limit": "场面据媒体描述整理，未取得该场原著段落及正片时码，不能认定手套由剧版新增。",
+    "evidence": "中新网 2025-09-25 记录红果累计观看量突破 10 亿、热度值 12347 万。两项指标分开记录。",
+    "checkedAt": "2026-12-03",
+    "sources": [
+      {
+        "title": "番茄小说 · 鸟松米《盛夏芬德拉》作品简介",
+        "url": "https://fanqienovel.com/page/7579953595349486617"
+      },
+      {
+        "title": "中新网报道，含祠堂戏、制片厂合伙人说法和红果数据",
+        "url": "https://www.chinanews.com/cj/2025/09-25/10489279.shtml"
+      }
+    ],
+    "related": [
+      "method-interiority",
+      "workshop-runway-hand"
+    ]
+  },
+  {
+    "id": "case-sichuan-family",
+    "title": "《家里家外》｜一场孩子争执，怎样拍出重组家庭的关系",
+    "category": "case",
+    "tags": [
+      "红果",
+      "方言",
+      "家庭",
+      "现实",
+      "竖屏调度"
+    ],
+    "summary": "央视网记录了一场姐弟冲突。父亲想按长幼处理，母亲坚持先弄清谁做错了。导演杨科南谈到，剧组有意用中景，让家庭成员和他们生活的空间同时入画。",
+    "method": "选一个家庭分歧，先给四个人标站位。让无法发言的人通过递东西、退开或看向某人表态；比较四人中景与轮流说台词两版，选能让观众认出谁在保护谁的一版。",
+    "limit": "中景是导演对全剧的创作说明，报道未指明姐弟场面对应的具体景别。此例作为现实题材制片参考。",
+    "evidence": "央视网 2025-04-04 报道第一部上线三天红果站内观看量超过 10 亿次。该时间窗口仅对应第一部。",
+    "checkedAt": "2026-12-03",
+    "sources": [
+      {
+        "title": "央视网专访及场景报道",
+        "url": "https://news.cctv.cn/2025/04/04/ARTI7WV5IJAeBWKTBg4p1CaM250404.shtml"
+      },
+      {
+        "title": "每日经济新闻采访总制片人",
+        "url": "https://www.nbd.com.cn/articles/2025-03-24/3802359.html"
+      }
+    ],
+    "related": [
+      "method-chapter-to-scenes",
+      "prompt-one-scene"
+    ]
+  },
+  {
+    "id": "case-peach-blossom",
+    "title": "《桃花马上请长缨》｜拿回一件旧物如何结束一种身份",
+    "category": "case",
+    "tags": [
+      "小说改编",
+      "古装",
+      "人物弧光",
+      "动作"
+    ],
+    "summary": "六月同名小说改编的剧版中，宋惜惜曾为母亲安心而隐去军功。婚姻誓约被破坏后，她和离，重新拿起桃花枪。一个旧物接通了婚前与婚后的身份。",
+    "method": "从稿件找一个主角先收起、后来再拿起的物件。两列写下她两次做决定时要保护谁。若第二次的理由还和第一次一样，继续寻找改变立场的那场戏。",
+    "limit": "材料支持主线梗概及同名改编。无法据此确定取枪时的台词、机位或具体集数。",
+    "evidence": "中国作家网 2024-08-30 报道同名短剧上线。中新网 2025-10-21 报道该正版改编播放量超过 5.7 亿，未披露去重及单平台拆分。",
+    "checkedAt": "2026-12-03",
+    "sources": [
+      {
+        "title": "中国作家网核对原小说与剧版主线",
+        "url": "https://www.chinawriter.com.cn/n1/2024/0830/c404023-40309370.html"
+      },
+      {
+        "title": "中新网报道正版改编及播放口径",
+        "url": "https://www.chinanews.com.cn/cul/2025/10-21/10502294.shtml"
+      }
+    ],
+    "related": [
+      "workshop-lu-xun-rickshaw",
+      "prompt-episode-pair"
+    ]
+  },
+  {
+    "id": "case-spring-jade",
+    "title": "《余生逢玉伴心安》｜如何评估从盐言小说转成漫剧",
+    "category": "case",
+    "tags": [
+      "知乎盐言",
+      "漫剧",
+      "红果",
+      "抖音",
+      "形态选择"
+    ],
+    "summary": "据对知乎季度披露的报道，盐言小说《余岁尚逢春》改编为该漫剧。同一作品在抖音公布的是播放次数，在红果公布的是平台热度。",
+    "method": "评估自己的漫改来稿时，挑一处表情变化和一处跨场动作。先画三个草格，核对脸、手中物件和动作方向能否接上；再与真人试拍的人数、场地需求逐项比较。",
+    "limit": "公开成绩可用作形态与分发参照。报道未公开制作模型、原始提示词或具体镜头，试画方案为编辑建议。",
+    "evidence": "2026-10-28，新浪财经转引知乎季度披露，抖音累计播放 12.8 亿次、红果最高热度 5137 万。",
+    "checkedAt": "2026-12-03",
+    "sources": [
+      {
+        "title": "新浪财经转引知乎第三季度改编数据",
+        "url": "https://finance.sina.cn/stock/jdts/2026-10-28/detail-iniwukpz5954232.d.html"
+      }
+    ],
+    "related": [
+      "method-shot-motion",
+      "prompt-buyer-brief"
+    ]
+  },
+  {
+    "id": "case-sanxingdui-future",
+    "title": "《三星堆：未来启示录》｜给 AI 科幻场景做连续性测试",
+    "category": "case",
+    "tags": [
+      "AIGC",
+      "科幻",
+      "制作评估",
+      "连续性"
+    ],
+    "summary": "技术总监李康康在采访中描述人物外观、画面连续和动作控制的困难。博纳 2025 年半年报确认短剧第二季完成制作并取得发行许可。",
+    "method": "把同一角色接近道具、握住道具、带走道具拆为三格，锁定手别、外形、画面方向。每次只更改一项提示词，以接不上动作的格数和返工次数比较结果。",
+    "limit": "试验是对制作难点的应用，非片方公开提示词。项目进展仅作制作参照，未纳入播放成绩。",
+    "evidence": "2024 年技术团队采访与博纳影业 2025 年半年报分别佐证技术难点、第二季交付状态。",
+    "checkedAt": "2026-12-03",
+    "sources": [
+      {
+        "title": "技术总监谈第一季制作挑战",
+        "url": "https://finance.sina.cn/tech/2024-07-16/detail-inceietz8190929.d.html"
+      },
+      {
+        "title": "博纳影业 2025 年半年度报告摘要，第 5 页",
+        "url": "https://static.cninfo.com.cn/finalpage/2025-08-28/1224599291.PDF#page=5"
+      }
+    ],
+    "related": [
+      "workshop-biscuit",
+      "prompt-revise"
+    ]
+  },
+  {
+    "id": "case-shortmax-japan",
+    "title": "《大富豪のバツイチ孫娘》｜中国网文的日语真人重拍",
+    "category": "case",
+    "tags": [
+      "出海",
+      "日本",
+      "ShortMax",
+      "翻拍",
+      "身份揭示"
+    ],
+    "summary": "朝日电视台与香港 SHORTTV 合作，把已有中国剧版的中国网文改拍为 83 集日语竖屏剧。日本版以隐婚夫妻兼上下级的关系组织误会。",
+    "method": "拟日语重拍时，给当地读者一页人物表和一场办公室戏，让其指出哪些称呼会提前暴露夫妻关系、谁能合理旁听。保留推动误会的信息差，重写观众看不懂的称谓。",
+    "limit": "公告里的 15 种发行语言及海外付费额指中国版。日本版的表现需另取数据。",
+    "evidence": "朝日电视台 2024-10-02 公告核实日本版上线时间为 10 月 1 日。和雅制作页核对人物关系。",
+    "checkedAt": "2026-12-03",
+    "sources": [
+      {
+        "title": "朝日电视台制作与发行公告",
+        "url": "https://post.tv-asahi.co.jp/post-334925/"
+      },
+      {
+        "title": "和雅制作资料与故事简介",
+        "url": "https://www.wagabunka.com/short-drama/shortdrama.daihugo"
+      }
+    ],
+    "related": [
+      "method-dialogue-localize",
+      "prompt-buyer-brief"
+    ]
+  },
+  {
+    "id": "case-forbidden-alpha",
+    "title": "Fated to My Forbidden Alpha｜让海外观众在第一场弄懂规则",
+    "category": "case",
+    "tags": [
+      "出海",
+      "英语",
+      "ReelShort",
+      "奇幻",
+      "类型对标"
+    ],
+    "summary": "ReelShort 的故事简介把狼人伴侣制度放在主角生日的选择里。Selene 面对与宿敌的配对安排，想离开族群。即使读者不熟悉设定，也能讨论她能否拒绝。",
+    "method": "为自己的奇幻稿做一次陌生读者测试：删掉专有名词，只留下谁在强迫谁、拒绝会失去什么。请目标语读者复述，再只补回理解这次选择所需的一个术语。",
+    "limit": "本例用于英语市场的类型研究。剧集页未给出对应的中文原著或中国 IP 授权链，不能列作盐言出海业绩。",
+    "evidence": "ReelShort 剧集页核实剧情与上线形态。海外市场报道为行业观察，未据此推算单剧利润。",
+    "checkedAt": "2026-12-03",
+    "sources": [
+      {
+        "title": "ReelShort 官方剧集页",
+        "url": "https://www.reelshort.com/movie/fated-to-my-forbidden-alpha-647ffff5be685964fe120217"
+      },
+      {
+        "title": "界面新闻关于短剧出海的行业报道",
+        "url": "https://m.jiemian.com/article/12975434.html"
+      }
+    ],
+    "related": [
+      "method-narrator",
+      "prompt-english-table-read"
+    ]
+  }
+]

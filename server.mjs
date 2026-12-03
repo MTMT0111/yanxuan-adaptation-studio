@@ -11,6 +11,11 @@ import { queryQuota } from './quota.mjs';
 import { reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus } from './ark-review.mjs';
 
 const staticFiles = new Map([
+  ['/editorial-library.js', ['editorial-library.js', 'text/javascript; charset=utf-8']],
+  ...['cases','craft','workshop'].map(name => {
+    const path = 'research/editorial-library/' + name + '.json';
+    return ['/' + path, [path, 'application/json; charset=utf-8']];
+  }),
   ...['intake-rubric.mjs','screening-rubric-view.js','global-routes.mjs','global-desk.js','market-cases.mjs'].map(name=>['/'+name,[name,'text/javascript; charset=utf-8']]),
   ['/global-desk.css',['global-desk.css','text/css; charset=utf-8']],
   ['/workspace-layout.css',['workspace-layout.css','text/css; charset=utf-8']],
