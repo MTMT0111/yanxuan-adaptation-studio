@@ -1,0 +1,90 @@
+/* Marketplace directory. The filters and results share a URL and remain usable without motion. */
+#catalogue-browser {scroll-margin-top:5.5rem}
+.catalogue-heading {display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 18px;padding:0 0 14px;border-bottom:1px solid var(--line)}
+.catalogue-heading h2 {margin:0;color:var(--ink);font:650 clamp(24px,2.35vw,34px)/1.18 'Geist',system-ui,'PingFang SC','Microsoft YaHei',sans-serif;letter-spacing:-.055em}
+.catalogue-heading .shelf-picks-link {border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:var(--ink);background:var(--surface);min-height:34px}
+.catalogue-heading .shelf-picks-link span+span {border:none;background:var(--surface-alt);border-radius:4px;font-size:11px}
+.catalogue-layout {display:grid;grid-template-columns:minmax(150px,17%) minmax(0,1fr);align-items:start;gap:clamp(22px,3vw,50px)}
+.catalogue-results,.catalogue-sidebar,.catalogue-options {min-width:0}
+.catalogue-sidebar {padding:0 clamp(14px,1.5vw,25px) 0 0;border-right:1px solid var(--line)}
+.catalogue-filters summary {display:block;list-style:none;cursor:pointer;color:var(--ink);font-weight:650;font-size:16px;line-height:1.4;padding-block:7px 12px}
+.catalogue-filters summary::-webkit-details-marker {display:none}
+.catalogue-filters summary::after {content:'−';float:right;color:var(--subtle);font-size:15px;font-weight:400}
+.catalogue-filters:not([open]) summary::after {content:'+'}
+.catalogue-facets fieldset {border:0;border-block-start:1px solid var(--line);padding:14px 0 12px;margin:0;min-width:0}
+.catalogue-facets legend {float:left;width:100%;max-width:100%;padding:0;margin:0 0 7px;font-size:13px;font-weight:650;color:var(--ink);line-height:1.4}
+.catalogue-options {clear:both;display:grid;gap:1px}
+.catalogue-option {display:flex;align-items:center;gap:8px;width:100%;min-height:29px;cursor:pointer;font-size:12px;color:var(--subtle);line-height:1.45}
+.catalogue-option input {margin:0;flex:0 0 auto;inline-size:13px;block-size:13px;min-height:0;max-width:13px;accent-color:var(--ink)}
+.catalogue-option:has(:checked),.catalogue-option:hover {color:var(--ink)}
+.catalogue-option:has(:checked) > span:first-of-type {font-weight:650}
+.catalogue-option-count {margin-inline-start:auto;font-variant-numeric:tabular-nums;font-size:11px;color:var(--subtle)}
+.catalogue-filters > .ex-text {font-size:12px;min-height:35px}
+.catalogue-filters > .ex-solid {display:none}
+.catalogue-tools {display:grid;grid-template-columns:minmax(160px,28rem) minmax(100px,auto) 1fr;align-items:center;gap:10px;margin:0 0 18px}
+.catalogue-search {position:relative;min-width:0}
+.catalogue-search::before {content:'';position:absolute;top:50%;transform:translateY(-65%);left:13px;width:11px;height:11px;border:1.5px solid currentColor;border-radius:50%;color:var(--subtle);pointer-events:none}
+.catalogue-search::after {content:'';position:absolute;top:calc(50% + 4px);left:23px;width:6px;height:1.5px;background:var(--subtle);transform:rotate(45deg);pointer-events:none}
+.catalogue-tools input,.catalogue-tools select {display:block;min-width:0;width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px}
+.catalogue-tools input {padding-inline-start:36px}
+.catalogue-tools input::placeholder {color:var(--subtle)}
+.catalogue-tools select {width:auto;max-width:100%;cursor:pointer}
+.catalogue-tools .shelf-count {text-align:end;margin:0;padding:0;font-size:12px;font-variant-numeric:tabular-nums}
+.catalogue-chips {display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}
+.catalogue-chip {display:inline-flex;align-items:center;padding:3px 9px;max-width:100%;overflow-wrap:anywhere;min-height:27px;border:1px solid var(--line);border-radius:20px;background:var(--surface-alt);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.catalogue-results .shelf-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px clamp(12px,1.5vw,24px)}
+.catalogue-results .shelf-card {display:flex;position:relative;min-width:0;overflow:hidden;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.catalogue-results .shelf-card-link {min-width:0;width:100%;display:flex;flex-direction:column}
+.catalogue-results .shelf-art {flex-shrink:0;aspect-ratio:1.85;border-radius:0;border-bottom:1px solid var(--line)}
+.catalogue-results .shelf-copy {flex:1;display:flex;flex-direction:column;padding:15px 15px 10px;min-width:0}
+.catalogue-results .shelf-copy .shelf-meta {margin:0 0 4px;font-size:11px;font-weight:550;letter-spacing:.025em}
+.catalogue-results .shelf-copy h3 {margin:0;color:var(--ink);font:650 clamp(18px,1.65vw,24px)/1.3 'Geist',system-ui,'PingFang SC','Microsoft YaHei',sans-serif;letter-spacing:-.035em}
+.catalogue-results .shelf-copy .shelf-author {margin:2px 0 0;font-size:12px;line-height:1.5;color:var(--subtle)}
+.catalogue-results .shelf-copy .shelf-hook {margin:8px 0 14px;font-size:13px;font-weight:400;line-height:1.6}
+.catalogue-card-action {display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--line);padding-top:8px;margin-top:auto;font-size:12px;font-weight:560}
+.catalogue-card-action span {line-height:1;font-size:16px}
+.catalogue-results .shelf-card .shelf-availability {top:8px;left:8px;background:#171820e8;color:white;border:1px solid #ffffff30;line-height:1.5;font-size:10px}
+.catalogue-results .shelf-availability.is-available {background:#ffe2a4;color:#322714;border-color:#f3d38e}
+.catalogue-results .shelf-card > .shelf-pick-button {top:8px;right:8px;min-height:34px;min-width:34px;border-color:#ffffff6b;border-radius:6px}
+.catalogue-results .shelf-card:focus-within,.catalogue-results .shelf-card:hover {border-color:var(--subtle)}
+.catalogue-results .shelf-empty {grid-column:1/-1;padding:26px clamp(14px,3vw,36px);border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.catalogue-results .shelf-empty p {font-size:16px;font-weight:600;line-height:1.6}
+.catalogue-results .shelf-pagination {gap:6px;padding:24px 0 12px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .catalogue-results .shelf-art img,.catalogue-card-action span {transition:transform .2s ease-out}
+  .catalogue-results .shelf-card:hover .shelf-art img {transform:scale(1.025)}
+  .catalogue-results .shelf-card:hover .catalogue-card-action span {transform:translate(2px,-2px)}
+}
+@media(max-width:1050px) and (min-width:761px) {
+  .catalogue-results .shelf-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px) {
+  .catalogue-heading {margin-bottom:10px;padding-bottom:10px}
+  .catalogue-layout {display:flex;flex-direction:column;gap:12px}
+  .catalogue-sidebar,.catalogue-results {width:100%}
+  .catalogue-sidebar {padding:0;border:0}
+  .catalogue-filters {border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:0 12px}
+  .catalogue-filters summary {min-height:39px;padding:9px 0;font-size:13px}
+  .catalogue-facets {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px}
+  .catalogue-facets fieldset:first-child {grid-column:1/-1}
+  .catalogue-facets fieldset:first-child .catalogue-options {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}
+  .catalogue-option {min-height:36px}
+  .catalogue-filters > .ex-solid {display:inline-flex;min-height:36px;margin:1px 0 12px auto;font-size:12px}
+  .catalogue-filters > .ex-text {margin-inline-end:18px}
+  .catalogue-tools {grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:12px}
+  .catalogue-tools .shelf-count {grid-column:1/-1;text-align:start}
+  .catalogue-tools input,.catalogue-tools select {min-height:40px;font-size:13px}
+  .catalogue-results .shelf-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+  .catalogue-results .shelf-copy {padding:10px 10px 9px}
+  .catalogue-results .shelf-art {aspect-ratio:1.5}
+  .catalogue-results .shelf-copy .shelf-meta {font-size:10px}
+  .catalogue-results .shelf-copy h3 {font-size:18px}
+  .catalogue-results .shelf-copy .shelf-hook {font-size:12px}
+  .catalogue-results .shelf-card > .shelf-pick-button {top:5px;right:5px}
+  .catalogue-results .shelf-card .shelf-availability {top:5px;left:5px}
+}
+@media(max-width:355px) {.catalogue-results .shelf-grid {grid-template-columns:minmax(0,1fr)}}
+.catalogue-chips[hidden],.catalogue-filters > button[hidden] {display:none}
+body:has(.platform-topbar #market-search) .catalogue-search {display:none}
+body:has(.platform-topbar #market-search) .catalogue-tools {display:flex;align-items:center;justify-content:space-between;gap:12px}
+body:has(.platform-topbar #market-search) .catalogue-tools .shelf-count {order:-1;text-align:start}

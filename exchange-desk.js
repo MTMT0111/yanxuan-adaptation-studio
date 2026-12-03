@@ -2,7 +2,7 @@ import {registerCopy, t} from './language.js';
 import {exchangeLinks, getAuthorContact, loadExchange, makeRequestUrl, makeSubmissionUrl} from './exchange-api.mjs';
 import {mountExchangeZhihu} from './exchange-zhihu.js';
 import {mountStoryShelf} from './story-shelf.js';
-import {mountShelfPicks} from './shelf-picks.js';
+import {makePickButton,mountShelfPicks} from './shelf-picks.js';
 import {staticPages} from './site-runtime.js';
 
 registerCopy({
@@ -168,7 +168,16 @@ export function setupExchange() {
       sources.prepend(contact,status);
     }
     if (entry.sourceUrl) recordsLinks.append(link(t('公开作品页 ↗','Source page ↗'),entry.sourceUrl,true));
-    detail.append(header,byline,node('p',entry.synopsis),assessment,sources,provenance);
+    const summary=node('section'), options=node('aside'), overview=node('div');
+    overview.className='listing-overview'; summary.className='listing-summary'; options.className='listing-options';
+    summary.append(byline,node('p',entry.synopsis));
+    const available=Boolean(entry.contactUrl && entry.authorLogin);
+    const rights=node('p',stale()?t('洽谈状态待刷新','Refresh to verify availability'):available?t('作者开放洽谈','Author open to inquiries'):t('公开投稿','Public submission'));
+    rights.className='dossier-state';
+    options.append(rights,node('p',t('改编范围、地区与许可条件需与权利方确认。','Confirm adaptation rights, territories and terms with the rights holder.')),sources,makePickButton('issue:'+entry.number,true));
+    overview.append(summary,options);
+    detail.append(header,overview,assessment,provenance);
+    document.dispatchEvent(new Event('shelf:rendered'));
     const interests = node('details');
     interests.append(node('summary',t('已复核意向','Reviewed expressions of interest') + ' · ' + entry.requests.length));
     const records = node('ul');

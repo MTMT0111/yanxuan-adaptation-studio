@@ -32,22 +32,27 @@ export function mountShelfPicks(shelf) {
   announcement.className='sr-only';
   announcement.setAttribute('role','status');
   shelf.after(announcement);
-  let listings = [], loaded = false;
+  let listings = [], loaded = false, differencesOnly = false;
   let messageTimer;
   function book(key) {
     if (key.startsWith('ref:')) {
       const ref=storyShelf.find(item=>item.id===key.slice(4));
       if (!ref) return;
       const field = attr => t(ref[attr] || '',ref.en?.[attr] || ref[attr] || '');
-      return {title:field('title'), label:t('研究参考','Research reference'),hook:field('hook'),
-        scene:field('scene'), limit:field('limit'), genre:field('genre'), url:ref.sourceUrl, path:'#exchange-ref-'+ref.id};
+      return {title:field('title'), author:ref.author, label:t('参考书目','Reference work'),
+        status:t('仅供研究，未登记可洽谈权利','Research only. No rights offer listed.'),hook:field('hook'),
+        frame:ref.frame, format:field('format'),scene:field('scene'), limit:field('limit'), genre:field('genre'), url:ref.sourceUrl, path:'#exchange-ref-'+ref.id};
     }
     const entry=listings.find(row=>'issue:'+row.number===key);
-    if (entry) return {title:entry.title,label:t('公开来稿','Public submission'),
+    if (entry) return {title:entry.title,author:entry.authorAlias,format:entry.format,label:t('公开来稿','Public submission'),
+      status:entry.contactUrl && entry.authorLogin?t('投稿时同意公开联系，当前状态见详情','Public inquiries were enabled at submission. Check the title for current status.'):t('公开来稿，联系条件见详情','Public submission. Consult its profile for inquiry terms.'),
       hook:entry.review?.recommendation || entry.synopsis,scene:entry.review?.pilot || entry.scenePitch,limit:entry.review?.constraints,
       genre:entry.genre,url:entry.sourceUrl || entry.url,path:'#exchange-title-'+entry.number};
   }
-  const fields=()=>[['genre',t('题材','Genre')],['hook',t('改编看点','Adaptation hook')],['scene',t('建议试拍场','Pilot scene')],['limit',t('制作条件与待核项','Production considerations')]];
+  const fields=()=>[
+    ['status',t('合作状态','Rights availability')],['format',t('作品形态','Format')],['genre',t('题材','Genre')],
+    ['hook',t('改编看点','Adaptation hook')],['scene',t('建议试拍场','Pilot scene')],['limit',t('制作条件与待核项','Production considerations')],
+  ];
   function updateButtons() {
     for (const b of document.querySelectorAll('[data-shelf-pick]')) {
       const key=b.dataset.shelfPick, picked=keys.includes(key);
@@ -79,31 +84,62 @@ export function mountShelfPicks(shelf) {
     if (tray.hidden) return;
     const head=node('header'), back=node('a',t('返回选片','Back to catalogue'));
     back.href='#exchange';
-    head.append(node('h2',t('选片夹','Shortlist')),back);
-    tray.replaceChildren(head);
-    if (!keys.length) {tray.append(node('p',t('尚未选择作品。可从书目中加入最多三部进行比较。','Select up to three titles from the catalogue to compare.'))); return;}
-    const grid=node('div'); grid.className='shelf-compare-grid';
-    for (const key of keys) {
-      const b=book(key), column=node('article');
-      if (b) {
-        const title=node('a',b.title); title.href=b.path;
-        const heading=node('h3'); heading.append(title);
-        column.append(node('small',b.label),heading);
-        const dl=node('dl');
-        for (const [attr,caption] of fields()) dl.append(node('dt',caption),node('dd',b[attr] || t('待核实','Unconfirmed')));
-        column.append(dl);
-      } else column.append(node('p',loaded?t('此条目当前不可见','This listing is unavailable'):t('等待目录同步','Waiting for catalogue')));
-      const remove=node('button',t('移出','Remove')); remove.type='button'; remove.dataset.shelfPick=key;
-      column.append(remove); grid.append(column);
+    const title=node('div');
+    title.append(node('h2',t('选片夹','Shortlist')),node('p',t('已选 '+keys.length+' / '+limit+' 部','Selected '+keys.length+' / '+limit+' titles')));
+    head.append(title,back);tray.replaceChildren(head);
+    if (!keys.length) {
+      const empty=node('section'); empty.className='picks-empty';
+      const browse=node('a',t('去选作品','Browse titles'));browse.href='#exchange';browse.className='ex-solid';
+      empty.append(node('h3',t('还没有选入作品','Your shortlist is empty')),
+        node('p',t('在目录里点作品右上角的加号，比较它们的试拍场景与合作条件。','Use the plus on a title in the catalogue to compare pilot scenes and inquiry terms.')),browse);
+      tray.append(empty);return;
     }
-    const save=node('button',t('导出比较','Export comparison'));save.type='button'; save.disabled=!keys.some(key=>book(key)); save.onclick=download;
-    head.append(save);tray.append(grid);
+    const save=node('button',t('导出比较','Export comparison'));save.type='button'; save.disabled=!keys.some(key=>book(key));save.onclick=download;
+    head.append(save);
+    const books=keys.map(book);
+    const countKnown=books.filter(Boolean).length;
+    const displayDiff=differencesOnly && countKnown>1;
+    const comparison=node('section'); comparison.className='picks-sheet';
+    const tools=node('div');tools.className='picks-toolbar';
+    const controls=node('label'), different=node('input');
+    different.type='checkbox';different.checked=displayDiff;different.disabled=countKnown<2;
+    different.onchange=()=>{differencesOnly=different.checked;render();tray.querySelector('.picks-toolbar input')?.focus({preventScroll:true});};
+    controls.append(different,document.createTextNode(t('只看差异','Show differences only')));
+    tools.append(node('h3',t('作品对照','Title comparison')),controls);
+    const scroll=node('div'); scroll.className='picks-scroll';
+    scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label',t('作品对照表','Title comparison table'));
+    const table=node('table');table.className='picks-table';table.dataset.columns=String(keys.length);
+    const headings=table.createTHead().insertRow(),keyHead=node('th',t('作品','Title'));
+    keyHead.scope='col';headings.append(keyHead);
+    for (const [i,key] of keys.entries()) {
+      const info=books[i], cell=node('th');cell.scope='col';
+      if(info) {
+        const work=node('a');work.href=info.path;work.className='picks-work';
+        if(info.frame) {
+          const img=node('img');img.alt='';img.loading='lazy';img.src=new URL(info.frame,import.meta.url).href;
+          work.append(img);
+        }
+        const text=node('span');
+        text.append(node('small',info.label),node('strong',info.title),node('span',info.author));work.append(text);cell.append(work);
+      } else cell.append(node('p',loaded?t('此条目当前不可见','This listing is unavailable'):t('等待目录同步','Waiting for catalogue')));
+      const remove=node('button',t('移出','Remove')); remove.type='button'; remove.dataset.shelfPick=key; remove.className='picks-remove';cell.append(remove);
+      headings.append(cell);
+    }
+    const tbody=table.createTBody();
+    for(const [attr,caption] of fields()){
+      const values=books.map(b=>b?b[attr]||t('待核实','Unconfirmed'):'—');
+      if(displayDiff && values.every(v=>v===values[0]))continue;
+      const row=tbody.insertRow(),header=node('th',caption);header.scope='row';row.append(header);
+      for(const value of values)row.append(node('td',value));
+    }
+    scroll.append(table);comparison.append(tools,scroll);tray.append(comparison);
     updateButtons();
   }
   document.addEventListener('click',e=>{
     const button=e.target.closest?.('[data-shelf-pick]');
     if (!button) return;
     const key=button.dataset.shelfPick;
+    const removedColumn=tray.contains(button) ? keys.indexOf(key) : -1;
     if (keys.includes(key)) keys=keys.filter(k=>k!==key);
     else if (keys.length<limit && book(key)) keys.push(key);
     else {
@@ -120,6 +156,10 @@ export function mountShelfPicks(shelf) {
     try { localStorage.setItem(storeKey,JSON.stringify(keys)); } catch {}
     announcement.textContent=t('选片夹已更新','Shortlist updated')+' · '+keys.length;
     render();
+    if(removedColumn>=0){
+      const next=tray.querySelectorAll('.picks-remove')[Math.min(removedColumn,keys.length-1)] || tray.querySelector('.picks-empty a');
+      next?.focus({preventScroll:true});
+    }
   });
   document.addEventListener('exchange:catalog',e=>{
     if (e.detail?.state==='ready') {listings=e.detail.result.entries; loaded=true; render();}

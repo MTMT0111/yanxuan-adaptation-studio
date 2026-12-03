@@ -4,9 +4,9 @@ const formatLabels = {
   '盐言公开试读':'Salt Story preview','公版短篇':'Public-domain short story','开放制作剧本':'Open production script',
 };
 const genreLabels = {古装:'Period drama',悬疑:'Mystery',家庭:'Family',历史:'Historical fiction',现实:'Realism',奇幻:'Fantasy'};
-function item({id,title,author,genre,format,hook,scene,limit,evidence,sources,detailHref,frame}) {
+function item({id,title,screenTitle,author,genre,format,hook,scene,limit,evidence,sources,detailHref,frame}) {
   const [sourceLabel,englishLabel,sourceUrl] = sources[0];
-  return {id,title,author,genre,format,hook:hook[0],scene:scene[0],limit:limit[0],evidence:evidence[0],
+  return {id,title,screenTitle,author,genre,format,hook:hook[0],scene:scene[0],limit:limit[0],evidence:evidence[0],
     sourceUrl,sourceLabel,sources:sources.map(([label,en,url])=>({label,en,url})),detailHref,
     frame:frame?.[0],frameLabel:frame?.[1],
     en:{genre:genreLabels[genre],format:formatLabels[format],hook:hook[1],scene:scene[1],limit:limit[1],
@@ -24,14 +24,14 @@ export const storyShelf = [
     evidence:['原作试读与红果首集','Original preview and Hongguo episode 1'],
     frame:['./study-media/qianjinmou-0006.webp','《千金谋》首集 00:06.4','Episode 1, 00:06.4'],detailHref:'#study-qianjinmou-rescue-reframed',
     sources:[salt('1728735257619353600'),['红果首集','Hongguo episode 1','https://hongguoduanju.com/player/7567302890407070745']]}),
-  item({id:'scent-of-time',title:'洗铅华',author:'七月荔',genre:'古装',format:'长篇剧集',
+  item({id:'scent-of-time',title:'洗铅华',screenTitle:['为有暗香来','Scent of Time'],author:'七月荔',genre:'古装',format:'长篇剧集',
     hook:['大婚的礼词响起，她比所有宾客更晚明白新娘是谁。','The wedding is already underway when she realises who the bride is.'],
     scene:['首章依次给出礼词、红盖头、嫁衣。《为有暗香来》首集从雪地倒下切入婚日，08:00 的抬眼交代了她的惊愕。','The opening moves from wedding calls to veil and gown. The series moves from a fall in snow to the wedding. Her look at 08:00 registers the shock.'],
     limit:['剪出前后两段时空，试看片时请观众指出何时看懂。','Test the transition between timelines with first-time viewers.'],
     evidence:['首章试读与优酷首集','Book opening and Youku episode 1'],
     sources:[['首章试读','Book preview','https://wenxuanbookstore.com/products/9787559455062'],['优酷首集','Youku episode 1','https://v.youku.com/v_show/id_XNTk2MTU4OTI3Mg==.html']],
     frame:['./study-media/wash-0800.webp','《为有暗香来》首集 08:00','Scent of Time, episode 1, 08:00'],detailHref:'#study-scent-of-time-wedding'}),
-  item({id:'author-of-fate',title:'执笔者',author:'林言年',genre:'奇幻',format:'真人短剧',
+  item({id:'author-of-fate',title:'执笔者',screenTitle:['执笔','Fortune Writer'],author:'林言年',genre:'奇幻',format:'真人短剧',
     hook:['当别人替她写好结局，她能亲手改掉哪一步？','Someone else has written her ending. Which choice can she still make?'],
     scene:['编剧谈《执笔》时举出决战前新增的告别场。另看首集 15:32，台阶、席案和侍卫把人物的高低位置交代清楚。','The writer describes adding a farewell before the final confrontation. A separate episode-one shot at 15:32 uses steps, tables and guards to establish rank.'],
     limit:['首集图仅支持站位分析；告别戏的具体镜头要另查。','The still supports the blocking observation. The farewell needs its own episode locator.'],
@@ -43,7 +43,7 @@ export const storyShelf = [
     scene:['公开段落写两人照料爬宠。试拍设想：把视线留在缸门，观察两人各自确认了什么。','The preview describes the couple tending reptiles. Pilot idea: hold on the enclosure door and observe what each person checks.'],
     limit:['镜头可以提示紧张感，不能用试拍设想替原作补证。','The staging can suggest tension. Check any claimed clue against the full passage.'],
     evidence:previewOnly,sources:[salt('1628715490779504640')]}),
-  item({id:'consorts-diary',title:'贵妃起居注',author:'许久望川',genre:'古装',format:'真人短剧',
+  item({id:'consorts-diary',title:'贵妃起居注',screenTitle:['借宁安','Love in a Dream'],author:'许久望川',genre:'古装',format:'真人短剧',
     hook:['原著介绍里她只想清静度日，宫里的人却不断逼她表态。','She wants a quiet life in a court that requires her to choose sides.'],
     scene:['《借宁安》剧集简介把成婚写成一场交易。试拍设想：让谈条件的人先停在落印之前，留给对方加码的机会。','The series synopsis makes marriage a condition of a bargain. Pilot idea: stop before the seal falls so the other party can counter.'],
     limit:['现有画面取自定档预告，交易场面的原文章段仍待核对。','Available frames come from the trailer. The corresponding book passage still needs checking.'],
