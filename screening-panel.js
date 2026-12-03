@@ -1,5 +1,6 @@
 import { registerCopy, t } from './language.js';
-import { getScreeningRubric, importScreeningFile, listScreeningCandidates, setScreeningDecision, summarizeScreening } from './screening-intake.mjs';
+import { getScreeningRubric, importScreeningFile, listScreeningCandidates, setScreeningDecision, summarizeScreening, verifiedScreeningSource } from './screening-intake.mjs';
+import { mountScreeningBrief } from './screening-brief-view.js';
 import { setupSelectionDesk } from './selection-panel.js';
 import { calibrationReport, mountRubric } from './screening-rubric-view.js';
 import { intakeTasks, manuscriptOrigins, manuscriptScopes, planIntakeReview } from './intake-rubric.mjs';
@@ -121,6 +122,7 @@ export function setupScreening(openReview) {
     }
   } catch {storageFailed=true;}
   let records = [], selectedId, busy = false, sequence = 0, receipt = [];
+  const brief=mountScreeningBrief(field('title').parentElement,verifiedScreeningSource);
   const discard=document.createElement('button');
   discard.id='screening-discard';discard.type='button';discard.className='import-action';
   field('save').after(discard);
@@ -198,6 +200,7 @@ export function setupScreening(openReview) {
     const draft=drafts.get(selectedId);
     const changed = !!draft;
     const record=records.find(r=>r.projectId===selectedId);
+    brief.set(record,changed,busy);
     discard.textContent=t('放弃草稿','Discard draft');
     discard.hidden=!changed;discard.disabled=busy;
     field('note').textContent=!changed ? '' : storageFailed

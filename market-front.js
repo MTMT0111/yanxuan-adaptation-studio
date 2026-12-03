@@ -18,99 +18,146 @@ const programme = [
   {id:'consorts-diary',
     note:['红色背光掩去面孔，林间的剪影先交代危险。对照预告的用光和原作设定。','Red backlight conceals the figures. Read the trailer’s forest silhouettes alongside the novel’s premise.'],
     stamp:['WeTV · 定档预告 00:31','WeTV · Release trailer, 00:31'],position:'50% 49%'}
-].map(entry=>({...entry,work:storyShelf.find(row=>row.id===entry.id)}));
+].map(entry=>{
+  const work=storyShelf.find(row=>row.id===entry.id);
+  return {
+    title:work.screenTitle,subtitle:['原作《'+work.title+'》','From 《'+work.title+'》'],
+    kind:[work.format,work.en.format],note:entry.note,stamp:entry.stamp,
+    alt:[work.frameLabel,work.en.frameLabel],position:entry.position,image:new URL(work.frame,import.meta.url).href,href:work.detailHref
+  };
+});
 
+registerCopy({
+  '选片参考':'Screening references','参考类型':'Reference type','镜头对照':'Scene studies','剧照与热评':'Audience notes',
+  '按平台浏览':'By platform','浏览作品目录':'Browse catalogue','评一篇来稿':'Screen a manuscript'
+});
+const voiceNotes=[
+  {id:'good-girl',origin:['红果短剧 · 访谈剧照','Hongguo · Interview still'],kind:['真人短剧','Live-action short'],
+    note:['第 29 集用走廊的圆门框住两个人。导演谈的是一场误会，观众记住的是女主表面顺从、暗中反击的反差。','In episode 29 a circular doorway frames a misunderstanding. Viewers recalled the contrast between the heroine’s obedience and her quiet resistance.'],
+    alt:['两人站在 KTV 走廊的圆门框里','Two characters framed by a circular doorway in a karaoke bar']},
+  {id:'douyin-paper-spirit',origin:['抖音 · 访谈剧照','Douyin · Interview still'],kind:['AIGC 奇幻短片','AI fantasy short'],
+    note:['母亲举起护身符，前景的手与身后的表情同时入镜。采访收录的留言里，有观众想把片中的画面截成壁纸。','The mother holds a charm in front of her face. Viewers quoted in the production interview wanted to save individual frames as wallpaper.'],
+    alt:['地道里，母亲举着黄色三角护身符','A mother holds up a yellow triangular charm in a tunnel']},
+  {id:'douyin-paper-phone',origin:['抖音 · 正片截图','Douyin · Film still'],kind:['AIGC 亲情短片','AI family short'],
+    note:['柜台里的机位先拍孩子指向纸手机的手。看公开留言里，这件道具怎样勾起观众各自的家庭记忆。','A child points at a paper phone through a shop counter. Read how viewers connected the prop with memories of their own families.'],
+    alt:['孩子隔着玻璃柜台指向纸手机','A child points through a glass counter at a paper phone']}
+];
+const feature=document.getElementById('market-feature');
 const stage=document.getElementById('feature-stage');
 const photo=document.getElementById('feature-photo');
 const rail=document.getElementById('feature-selector');
-let selected=0;
-const choices=programme.map((entry,index)=>{
-  const button=document.createElement('button');
-  button.type='button';button.setAttribute('aria-controls','feature-stage');
-  const thumb=document.createElement('img');
-  thumb.src=new URL(entry.work.frame,import.meta.url).href;thumb.alt='';thumb.width=76;thumb.height=48;
-  const label=document.createElement('span');
-  label.append(document.createElement('strong'),document.createElement('small'));
-  button.append(thumb,label);
-  button.addEventListener('click',()=>select(index));
-  button.addEventListener('keydown',event=>{
-    const offset={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[event.key];
-    if(!offset)return;
-    event.preventDefault();
-    const next=(index+offset+programme.length)%programme.length;
-    select(next);choices[next].focus();
-  });
-  rail.append(button);
-  return button;
-});
-function select(index,animate=true) {
-  const changed=selected!==index;
-  selected=index;
-  const entry=programme[index];
-  const src=new URL(entry.work.frame,import.meta.url).href;
-  if(photo.src!==src)photo.src=src;
-  photo.style.objectPosition=entry.position;
-  document.getElementById('feature-film').textContent=t(...entry.work.screenTitle);
+const action=document.getElementById('feature-action');
+const status=document.getElementById('feature-status');
+const modes=[...feature.querySelectorAll('[data-feature-mode]')];
+const entries={scene:programme};
+const positions={scene:0,voices:0};
+let mode='scene',loading=false,failed=false;
+
+function pick(index,animate=true){
+  const list=entries[mode];
+  const entry=list[index];
+  const changed=photo.src!==entry.image;
+  positions[mode]=index;
+  if(changed)photo.src=entry.image;
+  photo.alt=t(...entry.alt);
+  photo.style.objectPosition=entry.position||'center';
+  document.getElementById('feature-film').textContent=t(...entry.title);
+  document.getElementById('feature-kind').textContent=[t(...entry.subtitle),t(...entry.kind)].join(' · ');
   document.getElementById('feature-copy').textContent=t(...entry.note);
-  document.getElementById('feature-kind').textContent=t('原作《'+entry.work.title+'》 · '+entry.work.format,'Adapted from 《'+entry.work.title+'》 · '+entry.work.en.format);
   document.getElementById('feature-caption').textContent=t(...entry.stamp);
-  const action=document.getElementById('feature-action');
-  action.textContent=t('查看镜头对照','Explore scene study');
-  action.href=entry.work.detailHref;
-  choices.forEach((button,i)=>{
-    const item=programme[i];
-    button.setAttribute('aria-pressed',String(i===index));
-    button.querySelector('strong').textContent=t(...item.work.screenTitle);
-    button.querySelector('small').textContent=t('原作《'+item.work.title+'》','From 《'+item.work.title+'》');
-  });
-  if(changed && animate && document.documentElement.dataset.ambientMotion!=='off' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    photo.animate([{opacity:.55},{opacity:1}],{duration:220,easing:'ease-out'});
+  action.textContent=mode==='scene'?t('查看镜头对照','Read scene study'):t('查看观众反馈','Read audience notes');
+  action.href=entry.href;
+  const imageLink=document.getElementById('feature-image-action');
+  imageLink.href=entry.href;
+  imageLink.setAttribute('aria-label',t(...entry.title)+' · '+action.textContent);
+  [...rail.children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+  if(changed && animate && document.documentElement.dataset.ambientMotion!=='off' && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    photo.animate([{opacity:.68},{opacity:1}],{duration:180,easing:'ease-out'});
   }
 }
-let gesture;
-stage.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&!e.target.closest('a'))gesture={id:e.pointerId,x:e.clientX,y:e.clientY};});
+
+function paint(){
+  modes.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.featureMode===mode)));
+  const list=entries[mode];
+  status.hidden=Boolean(list);stage.hidden=rail.hidden=!list;
+  if(!list){
+    status.replaceChildren(document.createTextNode(failed?t('剧照与反馈暂时无法载入。','Could not load the audience studies.'):t('正在加载剧照与反馈…','Loading audience studies…')));
+    if(failed){
+      const retry=document.createElement('button');
+      retry.type='button';retry.textContent=t('重试','Try again');retry.addEventListener('click',loadVoices);status.append(retry);
+    }
+    return;
+  }
+  rail.setAttribute('aria-label',t('选择参考作品','Select a featured work'));
+  rail.replaceChildren(...list.map((entry,index)=>{
+    const button=document.createElement('button');
+    button.type='button';button.setAttribute('aria-controls','feature-stage');
+    const image=document.createElement('img');image.src=entry.image;image.alt='';image.width=76;image.height=48;
+    const label=document.createElement('span'),title=document.createElement('strong'),sub=document.createElement('small');
+    title.textContent=t(...entry.title);sub.textContent=t(...entry.subtitle);label.append(title,sub);button.append(image,label);
+    button.addEventListener('click',()=>pick(index));
+    button.addEventListener('keydown',event=>{
+      const offset={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[event.key];
+      if(!offset)return;
+      event.preventDefault();const next=(index+offset+list.length)%list.length;
+      pick(next);rail.children[next].focus();
+    });
+    return button;
+  }));
+  pick(positions[mode],false);
+}
+
+async function loadVoices(){
+  if(loading||entries.voices)return;
+  failed=false;loading=true;
+  if(mode==='voices')paint();
+  try{
+    const studies=await readScoutStudies();
+    const list=voiceNotes.flatMap(note=>{
+      const study=studies.find(row=>row.id===note.id);
+      if(!study?.media?.image || !study.media.voices?.length)return [];
+      const platform=note.origin.map(text=>text.split(' · ')[0]);
+      return [{title:[study.title,study.title],subtitle:platform,kind:note.kind,note:note.note,
+        stamp:note.origin,alt:note.alt,image:new URL(study.media.image,import.meta.url).href,href:'#editorial-library/'+study.id+'/voices'}];
+    });
+    if(list.length)entries.voices=list;
+    else failed=true;
+  }catch{failed=true;}
+  finally{loading=false;if(mode==='voices')paint();}
+}
+modes.forEach(button=>button.addEventListener('click',()=>{
+  mode=button.dataset.featureMode;paint();if(mode==='voices')loadVoices();
+}));
+const sources=feature.querySelector('.feature-sources');
+document.addEventListener('click',event=>{if(!sources.contains(event.target)||event.target.closest('a'))sources.open=false;});
+sources.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){sources.open=false;sources.querySelector('summary').focus();}
+});
+document.getElementById('feature-browse-catalogue').addEventListener('click',()=>{
+  const destination=document.getElementById('catalogue-browser')||document.getElementById('story-shelf');
+  destination.tabIndex=-1;destination.focus({preventScroll:true});destination.scrollIntoView({block:'start'});
+});
+let gesture,suppressClickUntil=0;
+stage.addEventListener('pointerdown',e=>{
+  suppressClickUntil=0;
+  if(e.pointerType!=='mouse' && !e.target.closest('#feature-action'))gesture={id:e.pointerId,x:e.clientX,y:e.clientY};
+});
 stage.addEventListener('pointercancel',()=>{gesture=null;});
 stage.addEventListener('pointerup',e=>{
   if(gesture?.id!==e.pointerId)return;
   const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
   gesture=null;
-  if(Math.abs(dx)>48 && Math.abs(dx)>Math.abs(dy)*1.5)select((selected+(dx<0?1:-1)+programme.length)%programme.length);
+  const list=entries[mode];
+  if(list && Math.abs(dx)>48 && Math.abs(dx)>Math.abs(dy)*1.5){
+    suppressClickUntil=performance.now()+350;
+    pick((positions[mode]+(dx<0?1:-1)+list.length)%list.length);
+  }
 });
-select(0,false);
-document.addEventListener('desk:language',()=>select(selected,false));
-
-const evidenceStrip=document.querySelector('.market-evidence');
-const evidenceCards=document.getElementById('market-evidence-cards');
-let featuredStudies;
-let loadingStudies=false;
-function paintEvidence(){
-  if(!featuredStudies)return;
-  const tiles=featuredStudies.map(study=>{
-    const a=document.createElement('a');a.href='#editorial-library/'+study.id;
-    const image=document.createElement('img');image.src=study.media.image;image.alt='';image.loading='lazy';
-    const copy=document.createElement('span');
-    const origin=document.createElement('small');origin.textContent=study.platform+' · '+study.media.kind;origin.lang='zh-CN';
-    const title=document.createElement('strong');title.textContent=study.title;title.lang='zh-CN';
-    const action=document.createElement('em');action.textContent=t('剧照与观众反馈 ↗','Stills and audience notes ↗');
-    copy.append(origin,title,action);a.append(image,copy);return a;
-  });
-  evidenceCards.replaceChildren(...tiles);
-  evidenceStrip.hidden=!tiles.length;
-}
-async function openEvidence(){
-  if(featuredStudies||loadingStudies||document.getElementById('exchange').hidden)return;
-  loadingStudies=true;
-  try{
-    const studies=await readScoutStudies();
-    const ids=['good-girl','douyin-paper-spirit','douyin-paper-phone','douyin-sign-film','provoke'];
-    featuredStudies=ids.map(id=>studies.find(study=>study.id===id)).filter(study=>study?.media?.image && study.media.voices?.length).slice(0,3);
-    paintEvidence();
-  }catch{evidenceStrip.hidden=true;}
-  finally{loadingStudies=false;}
-}
-document.addEventListener('desk:view',openEvidence);
-document.addEventListener('desk:language',paintEvidence);
-openEvidence();
+stage.addEventListener('click',event=>{
+  if(event.detail && performance.now()<suppressClickUntil)event.preventDefault();
+});
+paint();
+document.addEventListener('desk:language',paint);
 
 const form=document.getElementById('market-search');
 const query=document.getElementById('market-query');

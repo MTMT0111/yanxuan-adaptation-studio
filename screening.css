@@ -85,6 +85,31 @@
 #screening-list button span { font-size:12px; color:var(--subtle); }
 #screening-list .screening-no-match { padding:20px 4px; color:var(--subtle); font-size:14px; }
 #screening-detail { padding:22px min(3vw,36px); border-inline-start:1px solid var(--line); min-width:0; overflow-wrap:anywhere; }
+.screening-brief-controls { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; margin-top:10px; }
+.screening-brief-controls small,.screening-brief-dialog small { color:var(--subtle); font-size:12px; }
+.screening-brief-controls button:disabled { opacity:.58; }
+.screening-brief-dialog { box-sizing:border-box; margin:auto; width:min(40rem,calc(100% - 24px)); max-height:min(90dvh,58rem); padding:0; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:0 16px 72px #0004; overflow:hidden; }
+.screening-brief-dialog[open] { display:flex; flex-direction:column; }
+.screening-brief-dialog::backdrop { background:rgb(13 16 20 / .45); }
+.screening-brief-bar { display:flex; flex:0 0 auto; align-items:center; justify-content:space-between; gap:12px; padding:12px clamp(14px,4vw,28px); }
+.screening-brief-bar:first-child { border-bottom:1px solid var(--line); }
+.screening-brief-bar:last-child { border-top:1px solid var(--line); }
+.screening-brief-bar strong { font-size:14px; }
+.screening-brief-bar button { flex-shrink:0; min-height:36px; }
+.screening-brief-page { min-height:0; overflow:auto; overscroll-behavior:contain; overflow-wrap:anywhere; padding:clamp(16px,4vw,28px); line-height:1.55; }
+.screening-brief-byline { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
+.brief-outcome { font-size:13px; padding:2px 8px; color:var(--ink); border:1px solid var(--field-line); border-inline-start:3px solid currentColor; border-radius:3px; }
+.brief-outcome.is-held { border-inline-start-style:double; }
+.screening-brief-page h2 { font-size:clamp(22px,5vw,30px); line-height:1.25; letter-spacing:-.025em; margin:10px 0 16px; }
+.screening-brief-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 18px; margin:0; padding:12px 14px; border-radius:4px; background:var(--surface-alt); }
+.screening-brief-facts dt { font-size:12px; color:var(--subtle); }
+.screening-brief-facts dd { font:inherit; font-size:14px; margin:1px 0 0; }
+.screening-brief-page section { border-bottom:1px solid var(--line); padding:14px 0; }
+.screening-brief-page section:last-child { border:0; padding-bottom:0; }
+.screening-brief-page h3 { font-size:14px; margin:0 0 5px; }
+.screening-brief-page p,.screening-brief-page blockquote { margin:4px 0; font-size:14px; white-space:pre-line; }
+.screening-brief-page blockquote { padding-inline-start:12px; border-inline-start:2px solid var(--field-line); }
+.screening-brief-page small { display:block; }
 .screening-detail-header { border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:16px; }
 #screening-title { margin:0 0 3px; font-size:22px; scroll-margin-top:95px; }
 #screening-detail h3 { margin:14px 0 5px; font-size:14px; }

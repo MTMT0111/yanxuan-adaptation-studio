@@ -26,6 +26,8 @@
     <link rel="stylesheet" href="/global-desk.css">
     <script type="module" src="/global-desk.js"></script>
     <link rel="stylesheet" href="/scene-review.css">
+    <link rel="stylesheet" href="/pilot-review.css">
+    <script type="module" src="/pilot-review.js"></script>
     <script type="module" src="/scene-review.js"></script>
     <link rel="stylesheet" href="/shelf-picks.css">
     <link rel="stylesheet" href="/exchange-zhihu.css">
@@ -70,7 +72,7 @@
     <nav class="studio-subnav" id="editor-subnav" aria-label="编辑工作台" hidden><div class="shell">
       <a href="#screening">来稿初筛</a><a href="#projects">项目库</a>
       <details class="studio-menu"><summary>工作菜单</summary><div class="studio-menu-body">
-        <section><h2>选稿与审阅</h2><a href="#workbench">稿件审阅</a><a href="#scene-review">双人独立选场</a><a href="#buyer-desk">海外采购选稿</a></section>
+        <section><h2>选稿与审阅</h2><a href="#workbench">稿件审阅</a><a href="#scene-review">双人独立选场</a><a href="#buyer-desk">海外采购选稿</a><a href="#pilot-review">初筛校准</a></section>
         <section><h2>项目对接</h2><a href="#cooperation">采购提案</a><a href="#global-desk">出海对接</a><a href="#decisions">送审记录</a><a href="#publishing-desk">投稿管理</a></section>
         <section><h2>参考资料</h2><a href="#resources">资料与工具</a><a href="#editorial-library">改编研究库</a><a href="#screen-studies">镜头对照</a><a href="#example-template">模板与实例</a><a href="#daily-research">知乎每日线索</a></section>
       </div></details>
@@ -80,30 +82,45 @@
       <section id="exchange" class="ex" data-pane="exchange" aria-labelledby="ex-heading" hidden>
         <h1 id="ex-heading" class="sr-only">作品选片厅</h1>
         <section class="feature-program shell" id="market-feature" aria-labelledby="feature-label">
-          <article class="feature-stage" id="feature-stage" translate="no">
-            <img id="feature-photo" alt="" src="/study-media/wash-0800.webp" width="967" height="553" fetchpriority="high">
-            <div class="feature-story">
-              <span id="feature-kind"></span>
-              <h2 id="feature-film">为有暗香来</h2>
-              <p id="feature-copy"></p>
-              <a id="feature-action" href="#study-scent-of-time-wedding"></a>
+          <header class="feature-tools">
+            <h2 id="feature-label">选片参考</h2>
+            <div class="feature-modes" role="group" aria-label="参考类型">
+              <button type="button" data-feature-mode="scene" aria-controls="feature-stage" aria-pressed="true">镜头对照</button>
+              <button type="button" data-feature-mode="voices" aria-controls="feature-stage" aria-pressed="false">剧照与热评</button>
             </div>
-            <span id="feature-caption" class="feature-caption"></span>
-          </article>
-          <aside class="feature-rail">
-            <h2 id="feature-label">改编精选</h2>
-            <div id="feature-selector" role="group" aria-labelledby="feature-label" translate="no"></div>
-          </aside>
+            <div class="feature-browse">
+              <details class="feature-sources">
+                <summary>按平台浏览</summary>
+                <nav aria-label="按平台浏览">
+                  <a href="#editorial-library/scout/hongguo">红果短剧</a>
+                  <a href="#editorial-library/scout/douyin">抖音创作</a>
+                  <a href="#editorial-library/scout/iqiyi">爱奇艺</a>
+                  <a href="#editorial-library/scout/tencent">腾讯视频</a>
+                  <a href="#screening">评一篇来稿</a>
+                </nav>
+              </details>
+              <button id="feature-browse-catalogue" type="button">浏览作品目录</button>
+            </div>
+          </header>
+          <div class="feature-spread" translate="no">
+            <article class="feature-stage" id="feature-stage" aria-labelledby="feature-film">
+              <figure class="feature-frame">
+                <a id="feature-image-action" href="#study-scent-of-time-wedding">
+                  <img id="feature-photo" alt="" src="/study-media/wash-0800.webp" width="967" height="553" fetchpriority="high">
+                </a>
+                <figcaption id="feature-caption" class="feature-caption"></figcaption>
+              </figure>
+              <div class="feature-story">
+                <span id="feature-kind"></span>
+                <h3 id="feature-film">为有暗香来</h3>
+                <p id="feature-copy"></p>
+                <a id="feature-action" href="#study-scent-of-time-wedding"></a>
+              </div>
+            </article>
+            <div id="feature-selector" role="group" aria-label="选择参考作品"></div>
+            <div id="feature-status" role="status" hidden></div>
+          </div>
         </section>
-        <nav class="market-research shell" aria-label="选片与评审入口">
-          <strong>选片参考</strong>
-          <a href="#editorial-library/scout/hongguo">红果短剧</a>
-          <a href="#editorial-library/scout/douyin">抖音创作</a>
-          <a href="#editorial-library/scout/iqiyi">爱奇艺</a>
-          <a href="#editorial-library/scout/tencent">腾讯视频</a>
-          <a class="market-review" href="#screening">评一篇来稿 →</a>
-        </nav>
-        <section class="market-evidence shell" aria-label="剧照与观众反馈" hidden><div id="market-evidence-cards"></div></section>
         <div class="shell ex-body">
           <button type="button" id="exchange-retry-module" class="ex-outline" hidden>重新加载选片厅</button>
           <div id="story-shelf" class="story-shelf" translate="no"></div>
@@ -656,6 +673,10 @@
           </div>
         </div>
       </section>
+      <section id="pilot-review" data-pane="pilot-review" class="shell desk-section" aria-labelledby="pilot-heading" hidden>
+        <header class="screening-heading"><h1 id="pilot-heading">初筛校准</h1><a href="#screening">返回来稿初筛</a></header>
+        <div id="pilot-review-app"></div>
+      </section>
       <section id="scene-review" data-pane="scene-review" class="shell desk-section" aria-labelledby="scene-heading" hidden>
         <header class="screening-heading"><div><h1 id="scene-heading">双人独立选场</h1></div><a href="#screening">返回来稿初筛</a></header>
         <div class="screening-toolbar">
@@ -666,6 +687,7 @@
         </div>
         <p id="scene-source-status" class="field-status" role="status" translate="no"></p>
         <div id="scene-review-app" translate="no"></div>
+        <p class="review-secondary-links"><a href="#pilot-review">登记整稿盲评</a></p>
       </section>
       <section id="screening" data-pane="screening" class="shell desk-section" aria-labelledby="screening-heading" hidden>
         <header class="screening-heading">
@@ -726,7 +748,7 @@
           </div>
         </div>
         <details class="workspace-fold" id="screening-more"><summary>复审与选片会</summary>
-          <div class="review-secondary-links"><a href="#scene-review">双人独立选场</a><a href="#buyer-desk">按海外采购需求选稿</a></div>
+          <div class="review-secondary-links"><a href="#scene-review">双人独立选场</a><a href="#pilot-review">登记整稿盲评</a><a href="#buyer-desk">按海外采购需求选稿</a></div>
         <details id="selection-desk"><summary>选片会 · 批次比较与试点复盘</summary>
           <div id="selection-controls" translate="no"></div>
           <p id="selection-status" class="screening-status" role="status" translate="no"></p>
@@ -871,6 +893,11 @@
           <label for="editorial-filter" class="sr-only">资料类型</label><select id="editorial-filter">
             <option value="scout">市场案例评析</option><option value="case">原作与短剧</option><option value="method">小说改剧本</option><option value="prompt">提示词</option><option value="all">全部资料</option>
           </select>
+          <label id="scout-focus-control" for="scout-focus" hidden><span>审稿关注点</span>
+            <select id="scout-focus">
+              <option value="">全部关注点</option><option value="choice">人物选择与代价</option><option value="scene">可拍动作与场面</option><option value="serial">章节取舍与追读</option><option value="trial">AIGC 试拍设计</option>
+            </select>
+          </label>
           <label for="editorial-query" class="sr-only">检索改编资料</label>
           <input id="editorial-query" type="search" placeholder="搜索片名、改编手法或制作任务">
           <span class="study-counter" role="status" id="editorial-count"></span>

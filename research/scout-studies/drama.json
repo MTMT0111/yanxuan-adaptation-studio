@@ -1,6 +1,7 @@
 [
   {
     "id": "good-girl",
+    "reviewFocus": ["choice", "scene"],
     "title": "好一个乖乖女",
     "platform": "红果短剧",
     "format": "真人竖屏 · 都市情感",
@@ -44,6 +45,7 @@
   },
   {
     "id": "brown-sugar-ginger",
+    "reviewFocus": ["choice", "scene"],
     "title": "红糖姜汁",
     "platform": "红果短剧",
     "format": "真人竖屏 · 现实情感",
@@ -82,6 +84,7 @@
   },
   {
     "id": "dragon-emperor",
+    "reviewFocus": ["serial"],
     "title": "万道龙皇",
     "platform": "阅文短剧 / 红果短剧",
     "format": "真人竖屏 · 玄幻升级",
@@ -125,6 +128,7 @@
   },
   {
     "id": "provoke",
+    "reviewFocus": ["scene"],
     "title": "招惹",
     "platform": "腾讯视频",
     "format": "真人横屏 · 民国爱情悬疑",
@@ -168,6 +172,7 @@
   },
   {
     "id": "parallel-universes",
+    "reviewFocus": ["scene"],
     "title": "少爷和我",
     "platform": "爱奇艺",
     "format": "真人横屏 · 单元喜剧",
@@ -221,6 +226,7 @@
   },
   {
     "id": "british-museum-escape",
+    "reviewFocus": ["scene", "choice"],
     "title": "逃出大英博物馆",
     "platform": "抖音",
     "format": "真人短剧 · 三集创作者作品",
@@ -264,6 +270,7 @@
   },
   {
     "id": "ji-tian-zhao",
+    "reviewFocus": ["choice", "serial"],
     "comparison": {
       "date": "2025-02-14",
       "source": "https://www.thepaper.cn/newsDetail_forward_30159988",
