@@ -29,7 +29,7 @@ function route() {
   const globalDesk = anchor === 'global-desk' || anchor.startsWith('global-desk/ref/');
   const name = authorIntake ? 'author-intake' : publishing ? 'publishing-desk' : globalDesk ? 'global-desk' : isExchange ? 'exchange' : isCase ? 'case-library' : anchor.startsWith('editorial-library/') ? 'editorial-library' : anchor.startsWith('materials-') ? 'materials' : destinations.has(anchor) ? anchor : 'workbench';
   for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== name;
-  const primary = isExchange ? 'exchange' : authorIntake ? 'exchange-submit' : 'screening';
+  const primary = isExchange ? 'exchange' : authorIntake ? 'exchange-submit' : ['editorial-library','case-library','resources'].includes(name) ? 'editorial-library' : 'screening';
   const resourceView = ['editorial-library','resources','materials','prompt-studio','craft-skills','case-library','daily-research','reference-shelf','example-template','international-example'].includes(name);
   document.querySelector('#back-resources').hidden = !resourceView || ['resources','example-template'].includes(name);
   document.querySelector('#editor-subnav').hidden = primary !== 'screening';

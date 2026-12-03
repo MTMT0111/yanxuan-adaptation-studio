@@ -11,6 +11,8 @@ import { queryQuota } from './quota.mjs';
 import { reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus } from './ark-review.mjs';
 
 const staticFiles = new Map([
+  ['/market-front.js',['market-front.js','text/javascript; charset=utf-8']],
+  ...['platform-catalogue.css','market-front.css'].map(name=>['/'+name,[name,'text/css; charset=utf-8']]),
   ['/editorial-library.js', ['editorial-library.js', 'text/javascript; charset=utf-8']],
   ...['cases','craft','workshop'].map(name => {
     const path = 'research/editorial-library/' + name + '.json';

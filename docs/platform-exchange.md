@@ -10,6 +10,12 @@
 | 爱奇艺文学 | 历史云腾网剧项目由平台组织文学 IP，符合条件的制作方选定作品后提交改编故事梗概等材料，并由团队审核 | 把具体作品和开发方案放在同一次评审里。会前准备原作卖点、一场能拍的戏、制作难点。此公告可供研究历史流程，新的合作机会需单独核实。[云腾计划网剧合作规范](https://wenxue.iqiyi.com/announcement-1034.html) |
 | 柏林电影节欧洲电影市场与法兰克福书展 | Books at Berlinale Pro 聚合出版社、文学经纪与制片人，并按小说、儿童与青少年、非虚构等方向组织提案。2027 届官网公布的申请截止日为 2026 年 11 月 3 日 | 筛选前明确类型和目标形态。权利方带着具体作品见开发制片人，保留双方后续索样、试写或暂缓的决定。该届书展项目并非本产品的外投入口。[EFM 项目说明](https://www.efm-berlinale.de/en/industry-programme/books-at-berlinale-pro/books-at-berlinale-pro.html) |
 
+## 买方如何找到下一部作品
+
+- Amazon 允许用户浏览时把商品存入清单、稍后统一管理。选片厅把同一个加选入口放在封面和作品详情中，片方可以边翻页边选，最后按试拍场、题材和制作条件对照三部候选。[Amazon Lists](https://www.aboutamazon.com/news/retail/amazon-wish-list)
+- RightsTrade 的买方入口把查找作品、跟踪候选和确认可用权利连在一起。选片厅把「合作状态」放在首组筛选中；作品档案提供当前洽谈条件，参考书目提供研究出处。[RightsTrade 买方指南](https://rightstrade.com/buy/)
+- Siena Film Foundation 的电影档案用可切换的胶片画面引导浏览。市场首页用三张真实成片截图供读者主动切换，每张都通往对应的镜头研究，画面旁标记正片集数或预告时码。[Awwwards 收录的 Siena Film Foundation](https://www.awwwards.com/sites/siena-film-foundation)
+
 ## 公开征稿与审核
 
 作者填写可公开的标题、署名、梗概和拟改编形态，也可补充最想拍的一场。作者明确选择自主上架并接受公开洽谈后，在 GitHub 发布即可进入共享目录。采购方可在作品页直接向投稿账号回复。只选择初评的稿件沿用编辑复核流程。投稿账号代表发布人，权利归属和样章许可由双方核实。样章、私人联系方式及合同通过双方约定的私下渠道交接。作者可关闭投稿撤展，GitHub 保留历史记录。

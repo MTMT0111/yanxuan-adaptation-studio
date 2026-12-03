@@ -31,6 +31,9 @@
     <link rel="stylesheet" href="/exchange-zhihu.css">
     <link rel="stylesheet" href="/desk-navigation.css">
     <link rel="stylesheet" href="/workspace-layout.css">
+    <link rel="stylesheet" href="/platform-catalogue.css">
+    <link rel="stylesheet" href="/market-front.css">
+    <script type="module" src="/market-front.js"></script>
     <script type="module" src="/workspace-layout.js"></script>
     <script type="module" src="/service-desk.js"></script>
     <script type="module" src="/language.js"></script>
@@ -39,11 +42,17 @@
     <script type="module" src="/diagnosis.js"></script>
   </head>
   <body>
-    <header class="topbar">
+    <header class="topbar platform-topbar">
       <div class="shell topbar-inner">
-        <a class="wordmark" href="#exchange">盐选改编工作台</a>
+        <a class="wordmark" href="#exchange" aria-label="盐选改编工作台"><span class="brand-full">盐选改编工作台</span><span class="brand-compact" translate="no" lang="en" aria-hidden="true">Yanxuan</span></a>
+        <form id="market-search" role="search" aria-label="搜索作品目录">
+          <input type="search" id="market-query" autocomplete="off" maxlength="100" placeholder="搜索作品、作者或改编看点" aria-label="搜索作品、作者或改编看点">
+          <button type="submit" aria-label="搜索作品"><span class="market-glass" aria-hidden="true"></span></button>
+        </form>
+        <a class="platform-shortlist" href="#exchange-picks"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#Columns2"></use></svg><span>选片夹</span><span class="platform-pick-count" data-pick-count>0</span></a>
         <nav aria-label="工作台导航">
           <a class="nav-link is-current" href="#exchange">作品市场</a>
+          <a class="nav-link" href="#editorial-library">改编研究库</a>
           <a class="nav-link" href="#exchange-submit">作者投稿</a>
           <a class="nav-link" href="#screening">工作台</a>
         </nav>
@@ -67,12 +76,23 @@
 
     <main>
       <section id="exchange" class="ex" data-pane="exchange" aria-labelledby="ex-heading" hidden>
-        <header class="ex-mast">
-          <img src="/cover.webp" alt="" class="ex-cover" width="1600" height="640">
-          <div class="shell ex-mast-inner">
-            <div><h1 id="ex-heading">作品选片厅</h1><p>选原作，比较试拍场景与合作条件。</p></div>
-          </div>
-        </header>
+        <h1 id="ex-heading" class="sr-only">作品选片厅</h1>
+        <section class="feature-program shell" id="market-feature" aria-labelledby="feature-label">
+          <article class="feature-stage" id="feature-stage" translate="no">
+            <img id="feature-photo" alt="" src="/study-media/wash-0800.webp" width="967" height="553" fetchpriority="high">
+            <div class="feature-story">
+              <span id="feature-kind"></span>
+              <h2 id="feature-film">为有暗香来</h2>
+              <p id="feature-copy"></p>
+              <a id="feature-action" href="#study-scent-of-time-wedding"></a>
+            </div>
+            <span id="feature-caption" class="feature-caption"></span>
+          </article>
+          <aside class="feature-rail">
+            <h2 id="feature-label">改编精选</h2>
+            <div id="feature-selector" role="group" aria-labelledby="feature-label" translate="no"></div>
+          </aside>
+        </section>
         <div class="shell ex-body">
           <button type="button" id="exchange-retry-module" class="ex-outline" hidden>重新加载选片厅</button>
           <div id="story-shelf" class="story-shelf" translate="no"></div>
