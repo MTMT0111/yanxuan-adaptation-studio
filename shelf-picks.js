@@ -12,17 +12,13 @@ function loadPicks() {
 }
 let keys = loadPicks();
 
-export function makePickButton(key) {
+export function makePickButton(key,showLabel=false) {
   const button = node('button');
   button.type = 'button';
   button.className = 'shelf-pick-button';
   button.dataset.shelfPick = key;
-  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('aria-hidden','true');
-  const use = document.createElementNS(svg.namespaceURI,'use');
-  use.setAttribute('href',new URL('./vendor/review-tools.svg',import.meta.url).href+'#Columns2');
-  svg.append(use);
-  button.append(svg);
+  const mark=node('i','+');mark.setAttribute('aria-hidden','true');button.append(mark);
+  if(showLabel)button.append(node('span'));
   return button;
 }
 
@@ -37,6 +33,7 @@ export function mountShelfPicks(shelf) {
   announcement.setAttribute('role','status');
   shelf.after(announcement);
   let listings = [], loaded = false;
+  let messageTimer;
   function book(key) {
     if (key.startsWith('ref:')) {
       const ref=storyShelf.find(item=>item.id===key.slice(4));
@@ -46,7 +43,7 @@ export function mountShelfPicks(shelf) {
         scene:field('scene'), limit:field('limit'), genre:field('genre'), url:ref.sourceUrl, path:'#exchange-ref-'+ref.id};
     }
     const entry=listings.find(row=>'issue:'+row.number===key);
-    if (entry) return {title:entry.title,label:entry.contactUrl?t('作者开放洽谈','Author open to discussion'):t('公开来稿','Public submission'),
+    if (entry) return {title:entry.title,label:t('公开来稿','Public submission'),
       hook:entry.review?.recommendation || entry.synopsis,scene:entry.review?.pilot || entry.scenePitch,limit:entry.review?.constraints,
       genre:entry.genre,url:entry.sourceUrl || entry.url,path:'#exchange-title-'+entry.number};
   }
@@ -59,6 +56,10 @@ export function mountShelfPicks(shelf) {
       b.setAttribute('aria-pressed',String(picked));
       b.setAttribute('aria-label',[action,name].filter(Boolean).join(' · '));
       b.title=keys.length>=limit && !picked ? t('选片夹已满，最多比较三部','Shortlist full, compare up to three titles') : action;
+      const mark=b.querySelector('i');
+      if(mark)mark.textContent=picked?'✓':'+';
+      const caption=b.querySelector('span');
+      if(caption)caption.textContent=picked?t('已加入选片夹','Shortlisted'):action;
     }
     for (const badge of document.querySelectorAll('[data-pick-count]')) badge.textContent=String(keys.length);
   }
@@ -95,8 +96,8 @@ export function mountShelfPicks(shelf) {
       const remove=node('button',t('移出','Remove')); remove.type='button'; remove.dataset.shelfPick=key;
       column.append(remove); grid.append(column);
     }
-    const save=node('button',t('导出选片比较','Export comparison'));save.type='button'; save.disabled=!keys.some(key=>book(key)); save.onclick=download;
-    tray.append(grid,save);
+    const save=node('button',t('导出比较','Export comparison'));save.type='button'; save.disabled=!keys.some(key=>book(key)); save.onclick=download;
+    head.append(save);tray.append(grid);
     updateButtons();
   }
   document.addEventListener('click',e=>{
@@ -106,7 +107,14 @@ export function mountShelfPicks(shelf) {
     if (keys.includes(key)) keys=keys.filter(k=>k!==key);
     else if (keys.length<limit && book(key)) keys.push(key);
     else {
-      announcement.textContent=t('最多可比较三部作品，请先在选片夹移出一部。','Remove a title from your shortlist to compare another.');
+      const message=t('选片夹已满，移出一部后可继续添加。','Your shortlist is full. Remove a title to add another.');
+      announcement.textContent=message;
+      let feedback=document.querySelector('.shelf-feedback');
+      if(!feedback){feedback=node('aside');feedback.className='shelf-feedback';}
+      (button.closest('dialog') || shelf).append(feedback);
+      const go=node('a',t('查看选片夹','View shortlist'));go.href='#exchange-picks';
+      feedback.replaceChildren(node('span',message),go);
+      clearTimeout(messageTimer);messageTimer=setTimeout(()=>feedback.remove(),5000);
       return;
     }
     try { localStorage.setItem(storeKey,JSON.stringify(keys)); } catch {}

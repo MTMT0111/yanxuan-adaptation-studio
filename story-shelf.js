@@ -7,7 +7,7 @@ registerCopy({'我最想拍的一场（选填）':'The scene I would film first 
   '我允许作品直接上架，并接受采购方在公开投稿页具名洽谈。仅需编辑初评时可留空。':'I agree to list the project directly and to public, named inquiries on the submission. Leave unchecked for editorial review only.'});
 
 const pageSize=6;
-const modes={all:['全部','All works'],direct:['可直接对接','Contactable'],submission:['作者来稿','Submissions'],reference:['参考书目','References']};
+const modes={all:['全部作品','All works'],direct:['开放洽谈','Open to inquiries'],submission:['作者来稿','Submissions'],reference:['参考书目','References']};
 const param={page:'shelfPage',type:'shelfType',q:'shelfQuery',genre:'shelfGenre',format:'shelfFormat'};
 const openGenres={逆袭:'Comeback',甜宠:'Romance',悬疑:'Mystery',现实:'Realism',古装:'Period',喜剧:'Comedy',其他:'Other'};
 const openFormats={'真人竖屏短剧':'Live-action vertical drama','AIGC 竖屏短剧':'AI vertical drama','动画 / 漫剧':'Animation / motion comic','影视短片':'Short film','待定':'Open format'};
@@ -32,10 +32,10 @@ function urlFor(next,hash='#exchange') {
 function getOpen(row,stale) {
   return {key:'issue:'+row.number,id:String(row.number),title:row.title,author:row.authorAlias,genre:row.genre,format:row.format,
     en:{genre:openGenres[row.genre],format:openFormats[row.format]},hook:row.review?.recommendation || row.scenePitch || row.synopsis,source:row,
-    direct:!!row.contactUrl && !stale,href:'#exchange-title-'+row.number};
+    direct:Boolean(row.contactUrl && row.authorLogin && !stale),href:'#exchange-title-'+row.number};
 }
 function val(row,key) {return t(row[key]||'',row.en?.[key] || row[key] || '');}
-function artwork(row) {
+function artwork(row,showCaption=false) {
   const cover=el('div','','shelf-art');
   if(row.frame) {
     const img=el('img');
@@ -43,7 +43,7 @@ function artwork(row) {
     cover.classList.add('has-still');
     if(row.frame.includes('qianjinmou'))cover.classList.add('portrait-still');
     cover.append(img);
-    if(row.frameLabel)cover.append(el('span',val(row,'frameLabel'),'shelf-caption'));
+    if(showCaption && row.frameLabel)cover.append(el('span',val(row,'frameLabel'),'shelf-caption'));
   } else {
     const tone=Array.from(row.key).reduce((sum,c)=>sum+c.codePointAt(0),0)%4;
     cover.classList.add('shelf-jacket','tone-'+tone);
@@ -57,14 +57,14 @@ function card(row) {
   const item=el('article','','shelf-card');
   const coverLink=a('',row.href,'shelf-card-link');
   coverLink.setAttribute('aria-label',t('查看作品 ','Open work ')+row.title);
-  const meta=el('div','','shelf-meta');
-  meta.append(el('span',row.source ? row.direct ? t('可直接对接','Contactable') : t('作者来稿','Submission') : t('参考书目','Reference'),row.direct?'shelf-direct':''));
-  if(row.genre) meta.append(el('span',val(row,'genre')));
-  if(row.format) meta.append(el('span',val(row,'format')));
+  const art=artwork(row);
+  const status=row.source ? row.direct?t('开放洽谈','Open to inquiries'):t('作者来稿','Submission'):t('参考书目','Reference');
+  art.append(el('span',status,'shelf-availability'));
   const body=el('div','','shelf-copy');
   const heading=el('h3',row.title);
-  body.append(meta,heading,el('div',row.author,'shelf-author'),el('p',val(row,'hook'),'shelf-hook'));
-  coverLink.append(artwork(row),body);
+  const meta=el('div',[row.author,val(row,'genre'),val(row,'format')].filter(Boolean).join(' · '),'shelf-meta');
+  body.append(heading,meta,el('p',val(row,'hook'),'shelf-hook'));
+  coverLink.append(art,body);
   item.append(coverLink,makePickButton(row.key));
   return item;
 }
@@ -84,21 +84,27 @@ export function mountStoryShelf(root) {
   const refs=storyShelf.map(row=>({...row,key:'ref:'+row.id,href:'#exchange-ref-'+row.id}));
   let open=[],status='loading',typing=false,activeRef='',openedHere=false,lookupId='';
   const head=el('header','','shelf-heading');
-  const title=el('h2'), picks=a('','#exchange-picks','shelf-picks-link');
-  const pickLabel=el('span'),pickCount=el('span','0');pickCount.dataset.pickCount='';picks.append(pickLabel,pickCount);head.append(title,picks);
+  const title=el('h2','','sr-only'), picks=a('','#exchange-picks','shelf-picks-link');
+  const pickLabel=el('span'),pickCount=el('span','0');pickCount.dataset.pickCount='';picks.append(pickLabel,pickCount);
   const tools=el('div','','shelf-tools');
   const search=el('input');search.type='search';search.maxLength=100;search.autocomplete='off';
   const makeSelect=()=>{const wrap=el('label'),label=el('span'),select=el('select');wrap.append(label,select);return {wrap,label,select};};
   const genre=makeSelect(),format=makeSelect();
-  tools.append(search,genre.wrap,format.wrap);
-  const line=el('div','','shelf-line'), tabs=el('div','','shelf-tabs'), count=el('span','','shelf-count');
+  const filter=el('details','','shelf-filter'), filterCaption=el('summary'), filterBody=el('div','','shelf-filter-body');
+  const scope=makeSelect(),reset=button('','ex-text'),done=button('','ex-solid');
+  filterBody.append(genre.wrap,format.wrap,scope.wrap,reset,done);filter.append(filterCaption,filterBody);
+  done.onclick=()=>{filter.open=false;filterCaption.focus();};
+  reset.onclick=()=>change({type:'all',q:'',genre:'',format:'',page:1});
+  root.addEventListener('keydown',event=>{if(event.key==='Escape' && filter.open){filter.open=false;filterCaption.focus();}});
+  document.addEventListener('click',event=>{if(filter.open && !filter.contains(event.target))filter.open=false;});
+  const tabs=el('div','','shelf-tabs'), count=el('span','','shelf-count');
   count.setAttribute('role','status');
   const modeButtons={};
-  for(const key of Object.keys(modes)){const b=button('','shelf-tab');b.onclick=()=>change({type:key,page:1});tabs.append(b);modeButtons[key]=b;}
-  line.append(tabs,count);
+  for(const key of ['all','direct','reference']){const b=button('','shelf-tab');b.onclick=()=>change({type:key,page:1});tabs.append(b);modeButtons[key]=b;}
+  head.append(title,tabs,picks);tools.append(search,filter,count);
   const grid=el('div','','shelf-grid'),nav=el('nav','','shelf-pagination');
   const dialog=el('dialog','','shelf-dialog');dialog.setAttribute('aria-labelledby','shelf-ref-title');
-  root.replaceChildren(head,tools,line,grid,nav,dialog);
+  root.replaceChildren(head,tools,grid,nav,dialog);
   function applyUrl(url,replace=false) {
     const oldURL=location.href,oldHash=location.hash;
     if(oldURL!==url.href)history[replace?'replaceState':'pushState'](null,'',url);
@@ -120,20 +126,23 @@ export function mountStoryShelf(root) {
     dialog.replaceChildren(top);
     if(row) {
       const meta=el('p',[row.author,val(row,'genre'),val(row,'format'),t('参考书目','Reference work')].filter(Boolean).join(' · '),'shelf-dialog-meta');
+      const scene=el('dl','','shelf-evidence');scene.append(field(t('代表场景','Representative scene'),val(row,'scene')));
+      const notes=el('details','','shelf-research'),summary=el('summary',t('研究依据与来源','Research notes and sources'));
       const list=el('dl','','shelf-evidence');
-      for(const [name,key] of [[t('代表场景','Representative scene'),'scene'],[t('改编看点','Adaptation potential'),'hook'],[t('制作与证据边界','Production and evidence limits'),'limit'],[t('依据','Evidence'),'evidence']]) {
-        if(row[key])list.append(field(name,val(row,key)));
-      }
+      list.append(field(t('制作条件与待核项','Production considerations'),val(row,'limit')),field(t('依据','Evidence'),val(row,'evidence')));
       const footer=el('div','','shelf-sources');
       const main=external(val(row,'sourceLabel')||t('来源','Source'),row.sourceUrl);
-      if(main)footer.append(main);
       for(const source of row.sources || []){if(source.url===row.sourceUrl)continue;const cited=external(t(source.label,source.en||source.label),source.url);if(cited)footer.append(cited);}
-      if(row.detailHref)footer.append(a(t('查看完整镜头对照 →','Full scene comparison →'),row.detailHref));
-      footer.append(a(t('查看出海路径','Explore international routes'),'#global-desk/ref/'+row.id));
+      const actions=el('div','','shelf-dialog-actions');
+      if(row.detailHref)actions.append(a(t('查看镜头对照','View scene study'),row.detailHref,'ex-solid'));
+      if(main){if(row.detailHref)footer.prepend(main);else{main.className='ex-solid';actions.append(main);}}
+      actions.append(a(t('查看出海路径','Explore international routes'),'#global-desk/ref/'+row.id),makePickButton(row.key,true));
       const lookup=button(t('按本作查知乎资料','Look up this title on Zhihu'),'ex-text');
       lookup.onclick=()=>{lookupId=row.id;dialog.close();document.dispatchEvent(new CustomEvent('shelf:open-zhihu',{detail:{title:row.title}}));};
       footer.append(lookup);
-      dialog.append(meta,artwork(row),list,footer);
+      notes.append(summary,list,footer);
+      dialog.append(meta,artwork(row,true),el('p',val(row,'hook'),'shelf-detail-hook'),scene,actions,notes);
+      document.dispatchEvent(new Event('shelf:rendered'));
     }
     if(!dialog.open){dialog.showModal();close.focus({preventScroll:true});}
   }
@@ -157,12 +166,19 @@ export function mountStoryShelf(root) {
   }
   function render() {
     const s=params(), rows=[...open,...refs], query=s.q.toLocaleLowerCase().trim();
-    title.textContent=t('作品书架','Story catalog');pickLabel.textContent=t('选片夹','Shortlist');
-    search.placeholder=t('搜索书名、作者或改编看点','Search title, author or adaptation angle');
+    title.textContent=t('作品目录','Catalogue');pickLabel.textContent=t('选片夹','Shortlist');
+    search.placeholder=t('搜索作品、作者或看点','Search title, author or hook');
     search.setAttribute('aria-label',search.placeholder);if(search.value!==s.q)search.value=s.q;
     genre.label.textContent=t('题材','Genre');format.label.textContent=t('形态','Format');
     options(genre.select,rows,'genre',s.genre,t('全部题材','All genres'));
     options(format.select,rows,'format',s.format,t('全部形态','All formats'));
+    scope.label.textContent=t('作品范围','Catalogue scope');
+    scope.select.replaceChildren(...Object.entries(modes).map(([key,labels])=>new Option(t(...labels),key)));
+    scope.select.value=s.type;
+    scope.select.onchange=()=>change({type:scope.select.value,page:1});
+    const activeFilters=[s.genre,s.format,s.type==='submission' && s.type].filter(Boolean).length;
+    filterCaption.textContent=t('筛选','Filters')+(activeFilters?' · '+activeFilters:'');
+    reset.textContent=t('清除筛选','Clear filters');done.textContent=t('完成','Done');
     for(const [key,b] of Object.entries(modeButtons)){b.textContent=t(...modes[key]);b.setAttribute('aria-pressed',String(s.type===key));}
     const matches=rows.filter(row=>{
       if(s.type==='direct' && !row.direct || s.type==='submission' && !row.source || s.type==='reference' && row.source)return false;

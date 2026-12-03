@@ -30,6 +30,8 @@
     <link rel="stylesheet" href="/shelf-picks.css">
     <link rel="stylesheet" href="/exchange-zhihu.css">
     <link rel="stylesheet" href="/desk-navigation.css">
+    <link rel="stylesheet" href="/workspace-layout.css">
+    <script type="module" src="/workspace-layout.js"></script>
     <script type="module" src="/service-desk.js"></script>
     <script type="module" src="/language.js"></script>
     <script type="module" src="/material-library.js"></script>
@@ -40,9 +42,9 @@
       <div class="shell topbar-inner">
         <a class="wordmark" href="#exchange">盐选改编工作台</a>
         <nav aria-label="工作台导航">
-          <a class="nav-link is-current" href="#exchange">作品选片厅</a>
-          <a class="nav-link" href="#screening">编辑工作台</a>
-          <a class="nav-link" href="#resources">资料与工具</a>
+          <a class="nav-link is-current" href="#exchange">作品市场</a>
+          <a class="nav-link" href="#exchange-submit">作者投稿</a>
+          <a class="nav-link" href="#screening">工作台</a>
         </nav>
         <div class="desk-preferences">
           <button type="button" class="language-toggle" id="language" lang="en" aria-label="切换到英文">EN</button>
@@ -54,10 +56,12 @@
       </div>
     </header>
     <nav class="studio-subnav" id="editor-subnav" aria-label="编辑工作台" hidden><div class="shell">
-      <a href="#screening">来稿初筛</a><a href="#buyer-desk">海外采购选稿</a><a href="#workbench">稿件审阅</a><a href="#projects">项目库</a><a href="#cooperation">采购提案</a><a href="#global-desk">出海对接</a><a href="#decisions">送审记录</a>
-    </div></nav>
-    <nav class="studio-subnav" id="resources-subnav" aria-label="资料与工具" hidden><div class="shell">
-      <a href="#resources">资料与工具</a><a href="#screen-studies">镜头对照</a><a href="#example-template">模板与实例</a><a href="#daily-research">知乎每日线索</a>
+      <a href="#screening">来稿初筛</a><a href="#projects">项目库</a>
+      <details class="studio-menu"><summary>工作菜单</summary><div class="studio-menu-body">
+        <section><h2>选稿与审阅</h2><a href="#workbench">稿件审阅</a><a href="#scene-review">双人独立选场</a><a href="#buyer-desk">海外采购选稿</a></section>
+        <section><h2>项目对接</h2><a href="#cooperation">采购提案</a><a href="#global-desk">出海对接</a><a href="#decisions">送审记录</a><a href="#publishing-desk">投稿管理</a></section>
+        <section><h2>参考资料</h2><a href="#resources">资料与工具</a><a href="#screen-studies">镜头对照</a><a href="#example-template">模板与实例</a><a href="#daily-research">知乎每日线索</a></section>
+      </div></details>
     </div></nav>
 
     <main>
@@ -65,8 +69,7 @@
         <header class="ex-mast">
           <img src="/cover.webp" alt="" class="ex-cover" width="1600" height="640">
           <div class="shell ex-mast-inner">
-            <div><h1 id="ex-heading">作品选片厅</h1></div>
-            <div class="ex-mast-links"><a class="ex-light" href="#screening">初筛试读</a><a href="#global-desk">出海对接</a><a href="#exchange-submit">作者投稿</a></div>
+            <div><h1 id="ex-heading">作品选片厅</h1><p>选原作，比较试拍场景与合作条件。</p></div>
           </div>
         </header>
         <div class="shell ex-body">
@@ -88,8 +91,10 @@
             </form>
           </details>
           <div class="ex-sync"><div id="ex-state" role="status" class="ex-state" translate="no"></div><button type="button" id="ex-refresh" class="ex-text">刷新目录</button></div>
-          <details id="exchange-submit" class="ex-fold">
-            <summary>作者投稿</summary>
+        </div>
+      </section>
+      <section id="exchange-submit" class="ex shell market-form-page" data-pane="author-intake" aria-labelledby="submission-title" hidden>
+        <header><h1 id="submission-title">作者投稿</h1><a href="#exchange">返回作品市场</a></header>
             <form id="ex-submission-form" class="ex-form">
               <p class="ex-public">发布后，作品简介和 GitHub 署名对所有人可见。原稿、联系方式和许可文件请私下保留。</p>
               <div class="ex-fields">
@@ -105,11 +110,12 @@
               <label class="ex-consent"><input name="directListingConsent" type="checkbox">我允许作品直接上架，并接受采购方在公开投稿页具名洽谈。仅需编辑初评时可留空。</label>
               <div class="ex-form-actions"><button class="ex-solid" type="submit">准备投稿草稿</button><span role="status" class="ex-result" translate="no"></span></div>
             </form>
-          </details>
+      </section>
+      <section id="publishing-desk" class="ex shell market-form-page" data-pane="publishing-desk" aria-labelledby="publishing-title" hidden>
+          <header><h1 id="publishing-title">投稿管理</h1><a href="#exchange">返回作品市场</a></header>
           <details id="exchange-editor-tools" class="ex-fold"><summary>编辑审阅与上架</summary><div id="exchange-editor"></div></details>
           <details class="ex-fold"><summary>试点对接进度</summary><div id="exchange-outcomes"></div></details>
-          <details class="ex-fold"><summary>查找知乎题材与来源</summary><div id="exchange-zhihu"></div></details>
-        </div>
+          <details id="exchange-source-tools" class="ex-fold"><summary>查找知乎题材与来源</summary><div id="exchange-zhihu"></div></details>
       </section>
       <section class="shell global-desk" id="global-desk" data-pane="global-desk" aria-labelledby="global-heading" hidden>
         <header class="global-head"><h1 id="global-heading">出海对接</h1><a href="#exchange">返回作品书架</a></header>
@@ -125,56 +131,9 @@
           <small role="status" id="global-save-status"></small>
           <div class="global-command"><button type="button" class="import-action" id="global-download" disabled><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 下载英文工作单</button><span id="global-develop-links"><a href="#buyer-desk">按海外采购需求选稿</a></span></div>
           <p id="global-distribution-note" hidden>送样前由权利方确认发行地区与样片展示范围。</p>
-        </section><section><h2>同类项目与发行依据</h2><div id="global-cases"></div></section></div>
+        </section><aside class="market-case-notes"><details><summary>同类项目与发行依据</summary><div id="global-cases"></div></details></aside></div>
       </section>
-      <section class="cover-band" data-pane="workbench" aria-labelledby="cover-title">
-        <img src="/cover.webp" class="cover-image" alt="" fetchpriority="high">
-        <div class="shell cover-content">
-          <h1 id="cover-title">盐选改编潜力诊断器</h1>
-          <p>从一批故事里选出值得复审的作品，再和作者讨论改编。</p>
-          <div class="intake-links"><a class="cover-example" href="#screening">进入来稿初筛</a><a class="cover-example" href="#study-qianjinmou-rescue-reframed">《锁金宫》原著与短剧对照</a></div>
-        </div>
-      </section>
-
-      <section class="shell adaptation-reel" data-pane="workbench" aria-labelledby="adaptation-reel-title">
-        <div class="adaptation-reel-heading">
-          <h2 id="adaptation-reel-title">盐言故事 · 从原著到成片</h2>
-          <a href="#screen-studies">全部镜头对照 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowRight"></use></svg></a>
-        </div>
-        <ul class="adaptation-reel-track">
-          <li>
-            <a class="adaptation-reel-entry" href="#study-qianjinmou-rescue-reframed">
-              <img src="/study-media/qianjinmou-0006.webp" alt="" width="160" height="90">
-              <span class="adaptation-reel-copy">
-                <small>红果 · 第 1 集 00:06</small>
-                <strong>《锁金宫》<span aria-hidden="true"> → </span>《千金谋》</strong>
-                <span>原著转述与村头救人</span>
-              </span>
-            </a>
-          </li>
-          <li>
-            <a class="adaptation-reel-entry" href="#study-scent-of-time-wedding">
-              <img src="/study-media/wash-0800.webp" alt="" width="160" height="90">
-              <span class="adaptation-reel-copy">
-                <small>优酷 · 第 1 集 08:00</small>
-                <strong>《洗铅华》<span aria-hidden="true"> → </span>《为有暗香来》</strong>
-                <span>首章试读与大婚日醒转</span>
-              </span>
-            </a>
-          </li>
-          <li>
-            <a class="adaptation-reel-entry" href="#study-zhibi-visible-agency">
-              <img src="/study-media/zhibi-1532.webp" alt="" width="160" height="90">
-              <span class="adaptation-reel-copy">
-                <small>WeTV · 第 1 集 15:32</small>
-                <strong>《执笔者》<span aria-hidden="true"> → </span>《执笔》</strong>
-                <span>原作者访谈与正片取帧</span>
-              </span>
-            </a>
-          </li>
-        </ul>
-      </section>
-
+      <header class="shell manuscript-heading" data-pane="workbench"><h1 id="cover-title">稿件审阅</h1></header>
       <div class="shell workspace" id="workbench" data-pane="workbench">
       <section class="editor panel" id="manuscript-editor" aria-labelledby="editor-title">
         <div class="panel-header editor-header">
@@ -187,6 +146,7 @@
             <button class="import-action" type="button" id="import-action"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileUp"></use></svg> 导入稿件</button>
             <p class="field-status import-status" id="import-status" role="status">DOCX、TXT、Markdown、Fountain</p>
           </div>
+          <button type="button" class="manual-entry-action" id="manuscript-manual" aria-controls="manuscript-title story">直接输入正文</button>
           <div class="manuscript-fields">
             <label class="sr-only" for="manuscript-title">稿名</label>
             <input id="manuscript-title" class="manuscript-title" type="text" maxlength="160" placeholder="稿件标题" autocomplete="off">
@@ -210,6 +170,7 @@
         </form>
         <details class="intake-examples">
           <summary>用原创示例体验</summary>
+          <p><a href="#example-template">打开任务模板</a></p>
           <label class="sr-only" for="samples">原创示例</label>
           <select id="samples" aria-describedby="sample-status">
             <option value="">打开一个示例</option>
@@ -231,7 +192,7 @@
             <span class="report-state" id="report-state" role="status">等待分析</span>
           </div>
         </div>
-        <div class="empty panel" id="report-empty">导入稿件或粘贴正文，开始分析。<p><a href="#example-template">第一次使用？选择一个任务模板</a></p></div>
+        <div class="empty panel" id="report-empty">导入稿件或粘贴正文，开始分析。</div>
         <section id="screening-handoff" class="screening-handoff" hidden>
           <h3>初筛记录</h3>
           <p><span id="screening-handoff-state"></span><span id="screening-handoff-reason" translate="no"></span></p>
@@ -262,33 +223,6 @@
           </div>
         </div>
         <div id="report-content" hidden>
-          <section class="adaptation-spec" aria-labelledby="spec-title">
-            <div class="spec-header">
-              <h3 id="spec-title">改编规格</h3>
-              <p class="field-status" id="spec-output" aria-live="polite"></p>
-            </div>
-            <label for="spec-preset">试做方案</label>
-            <select id="spec-preset">
-              <option value="">暂未确定 · 查看建议</option>
-              <option value="vertical">真人竖屏短剧</option>
-              <option value="aigc">AIGC 竖屏短剧</option>
-              <option value="animation">二维动画短剧</option>
-              <option value="pilot">试播场</option>
-              <option value="custom">自定义规格</option>
-            </select>
-            <div id="spec-advice">
-              <p class="field-status" id="spec-recommendation"></p>
-              <button class="import-action" id="spec-apply" type="button">采用建议</button>
-            </div>
-            <div id="spec-options" hidden>
-              <div class="spec-options-grid">
-                <label>制作形式<select id="spec-medium"><option>AIGC 竖屏短剧</option><option>真人竖屏短剧</option><option>二维动画短剧</option><option>剧集试播场</option><option>电影或短片概念场</option></select></label>
-                <label>单集分钟数<input id="spec-minutes" type="number" min="0.5" max="120" step="0.5" inputmode="decimal"></label>
-                <label>计划集数<input id="spec-episodes" type="number" min="1" max="200" step="1" inputmode="numeric"></label>
-              </div>
-              <button class="primary" id="spec-propose" type="button">从本稿准备提案</button>
-            </div>
-          </section>
           <section class="assessment" aria-labelledby="assessment-title">
             <div class="assessment-head">
               <h3 id="assessment-title">全稿改编初评</h3>
@@ -318,6 +252,41 @@
               <button id="assessment-invite" type="button" class="primary" hidden>起草作者邀请 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowRight"></use></svg></button>
             </div>
           </section>
+          <section class="scene-picker" aria-labelledby="scene-picker-title">
+            <div class="scene-picker-head"><h3 id="scene-picker-title">按章选场</h3><a class="report-research" href="#cooperation" id="report-cooperate" hidden>打开采购提案 →</a></div>
+            <div id="scene-picks"></div>
+          </section>
+
+          <details class="workspace-fold" id="review-format"><summary>试做方案与制作规格</summary>
+          <section class="adaptation-spec" aria-labelledby="spec-title">
+            <div class="spec-header">
+              <h3 id="spec-title">改编规格</h3>
+              <p class="field-status" id="spec-output" aria-live="polite"></p>
+            </div>
+            <label for="spec-preset">试做方案</label>
+            <select id="spec-preset">
+              <option value="">暂未确定 · 查看建议</option>
+              <option value="vertical">真人竖屏短剧</option>
+              <option value="aigc">AIGC 竖屏短剧</option>
+              <option value="animation">二维动画短剧</option>
+              <option value="pilot">试播场</option>
+              <option value="custom">自定义规格</option>
+            </select>
+            <div id="spec-advice">
+              <p class="field-status" id="spec-recommendation"></p>
+              <button class="import-action" id="spec-apply" type="button">采用建议</button>
+            </div>
+            <div id="spec-options" hidden>
+              <div class="spec-options-grid">
+                <label>制作形式<select id="spec-medium"><option>AIGC 竖屏短剧</option><option>真人竖屏短剧</option><option>二维动画短剧</option><option>剧集试播场</option><option>电影或短片概念场</option></select></label>
+                <label>单集分钟数<input id="spec-minutes" type="number" min="0.5" max="120" step="0.5" inputmode="decimal"></label>
+                <label>计划集数<input id="spec-episodes" type="number" min="1" max="200" step="1" inputmode="numeric"></label>
+              </div>
+              <button class="primary" id="spec-propose" type="button">从本稿准备提案</button>
+            </div>
+          </section>
+          </details>
+          <details class="workspace-fold" id="review-model"><summary>评估依据与规则指数</summary>
           <section class="evaluation-integration" aria-labelledby="evaluation-v02-heading">
             <div class="assessment-head">
               <h3 id="evaluation-v02-heading">证据式改编评估</h3>
@@ -346,11 +315,7 @@
             </div>
           </section>
 
-          <section class="scene-picker" aria-labelledby="scene-picker-title">
-            <div class="scene-picker-head"><h3 id="scene-picker-title">按章选场</h3><a class="report-research" href="#cooperation" id="report-cooperate" hidden>打开采购提案 →</a></div>
-            <div id="scene-picks"></div>
-          </section>
-
+          </details>
           <details class="analysis-fold" id="structure-details">
           <summary>节奏、情绪与改编建议</summary>
           <dl class="metrics" id="metrics" aria-label="节奏指标"></dl>
@@ -523,11 +488,53 @@
       </section>
       <section id="resources" data-pane="resources" class="shell resource-desk" aria-labelledby="resources-title" hidden>
         <header class="resource-title"><h1 id="resources-title">资料与工具</h1></header>
+      <section class="adaptation-reel resource-reel" aria-labelledby="adaptation-reel-title">
+        <div class="adaptation-reel-heading">
+          <h2 id="adaptation-reel-title">盐言故事 · 从原著到成片</h2>
+          <a href="#screen-studies">全部镜头对照 <svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ArrowRight"></use></svg></a>
+        </div>
+        <ul class="adaptation-reel-track">
+          <li>
+            <a class="adaptation-reel-entry" href="#study-qianjinmou-rescue-reframed">
+              <img src="/study-media/qianjinmou-0006.webp" alt="" width="320" height="180" loading="lazy">
+              <span class="adaptation-reel-copy">
+                <small>红果 · 第 1 集 00:06</small>
+                <strong>《锁金宫》<span aria-hidden="true"> → </span>《千金谋》</strong>
+                <span>原著转述与村头救人</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a class="adaptation-reel-entry" href="#study-scent-of-time-wedding">
+              <img src="/study-media/wash-0800.webp" alt="" width="320" height="180" loading="lazy">
+              <span class="adaptation-reel-copy">
+                <small>优酷 · 第 1 集 08:00</small>
+                <strong>《洗铅华》<span aria-hidden="true"> → </span>《为有暗香来》</strong>
+                <span>首章试读与大婚日醒转</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a class="adaptation-reel-entry" href="#study-zhibi-visible-agency">
+              <img src="/study-media/zhibi-1532.webp" alt="" width="320" height="180" loading="lazy">
+              <span class="adaptation-reel-copy">
+                <small>WeTV · 第 1 集 15:32</small>
+                <strong>《执笔者》<span aria-hidden="true"> → </span>《执笔》</strong>
+                <span>原作者访谈与正片取帧</span>
+              </span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+        <details class="workspace-fold library-drawer"><summary>素材分类</summary>
         <div class="resource-collections">
           <a href="#materials-hongguo"><img src="/study-media/qianjinmou-0006.webp" alt="" loading="lazy"><div><span>红果热门短剧</span><small>平台榜单与正片入口</small></div></a>
           <a href="#materials-adaptations"><img src="/study-media/wash-0800.webp" alt="" loading="lazy"><div><span>盐言改编案例</span><small>原著、播出与改编证据</small></div></a>
           <a href="#materials-originals"><img src="/study-media/zhibi-1532.webp" alt="" loading="lazy"><div><span>盐言原创试读</span><small>获奖作品与原站试读</small></div></a>
         </div>
+        </details>
+        <details class="workspace-fold library-drawer"><summary>研究与开发工具</summary>
         <div class="resource-groups">
           <section><h2>选场参考</h2>
             <a href="#materials-overseas"><span>出海案例与交付参考</span><small>中英发行对照、译配与采购规范</small></a>
@@ -543,6 +550,7 @@
             <a href="/agent" target="_blank" rel="noopener noreferrer"><span>知乎题材检索 ↗</span><small>公开来源与账号额度</small></a>
           </section>
         </div>
+        </details>
       </section>
       <nav class="shell back-resources" aria-label="当前位置" id="back-resources" hidden><a href="#resources">资料与工具</a><span aria-hidden="true"> / </span><strong id="desk-location" aria-current="page"></strong></nav>
       <section id="materials" data-pane="materials" class="shell desk-section material-library" aria-label="素材库" aria-labelledby="materials-title" hidden>
@@ -628,7 +636,7 @@
       </section>
       <section id="screening" data-pane="screening" class="shell desk-section" aria-labelledby="screening-heading" hidden>
         <header class="screening-heading">
-          <div><h1 id="screening-heading">来稿初筛</h1><p class="field-status">逐篇核对候选章节，决定哪些故事进入复审。</p><a href="#scene-review">双人独立选场</a> · <a href="#buyer-desk">按海外采购需求选稿</a></div>
+          <div><h1 id="screening-heading">来稿初筛</h1></div>
           <div class="screening-import">
             <button type="button" id="screening-import" class="primary"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileUp"></use></svg> 导入并保存来稿</button>
             <button type="button" class="import-action" id="screening-demo-toggle" aria-expanded="false" aria-controls="screening-demo">试评公版《孔乙己》</button>
@@ -643,13 +651,9 @@
           <div id="screening-demo-context" class="rubric-context" tabindex="-1" translate="no" hidden></div>
         </section>
         <details id="screening-receipt" hidden><summary>导入记录</summary><ul></ul></details>
-        <details id="selection-desk"><summary>选片会 · 批次比较与试点复盘</summary>
-          <div id="selection-controls" translate="no"></div>
-          <p id="selection-status" class="screening-status" role="status" translate="no"></p>
-        </details>
         <div id="screening-empty" class="screening-empty" hidden>
           <div><h2>还没有来稿</h2><p>可一次选择多篇 DOCX、TXT、Markdown 或 Fountain 文件。</p></div>
-          <a href="#study-qianjinmou-rescue-reframed" class="screening-example"><img src="/study-media/qianjinmou-0006.webp" alt="" loading="lazy" width="112" height="70"><span><small>已播案例参考</small><strong>《锁金宫》到《千金谋》 ↗</strong></span></a>
+
         </div>
         <div id="screening-workspace" hidden>
           <div class="screening-toolbar">
@@ -657,8 +661,10 @@
             <label for="screening-review-filter">复审队列<select id="screening-review-filter"></select></label>
             <label for="screening-adaptation-filter">改编情况<select id="screening-adaptation-filter"></select></label>
             <span class="field-status" id="screening-count"></span>
+            <details class="workspace-fold compact-tools"><summary>导出</summary><div>
             <button type="button" class="import-action" id="screening-export" disabled><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 导出当前清单</button>
             <button type="button" class="import-action" id="screening-calibration-export"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 导出匿名校准汇总</button>
+            </div></details>
           </div>
           <div class="screening-layout">
             <ul id="screening-list" aria-label="候选来稿"></ul>
@@ -685,6 +691,13 @@
             </article>
           </div>
         </div>
+        <details class="workspace-fold" id="screening-more"><summary>复审与选片会</summary>
+          <div class="review-secondary-links"><a href="#scene-review">双人独立选场</a><a href="#buyer-desk">按海外采购需求选稿</a></div>
+        <details id="selection-desk"><summary>选片会 · 批次比较与试点复盘</summary>
+          <div id="selection-controls" translate="no"></div>
+          <p id="selection-status" class="screening-status" role="status" translate="no"></p>
+        </details>
+        </details>
       </section>
       <section id="projects" data-pane="projects" class="shell desk-section" aria-labelledby="projects-heading" hidden>
         <header class="desk-heading"><h1 id="projects-heading">项目库</h1><button type="button" class="import-action" data-project-action="new">存为项目</button></header>
@@ -838,8 +851,8 @@
         <div class="project-dialog-actions"><button type="button" class="import-action" id="project-cancel">取消</button><button type="submit" class="primary">确认保存</button></div>
       </form>
     </dialog>
-    <dialog id="scene-dialog" aria-labelledby="scene-heading">
-      <header><div><small id="scene-chapter"></small><h2 id="scene-heading">单场试改剧本</h2></div><form method="dialog"><button class="import-action">返回审阅</button></form></header>
+    <dialog id="scene-dialog" aria-labelledby="scene-dialog-heading">
+      <header><div><small id="scene-chapter"></small><h2 id="scene-dialog-heading">单场试改剧本</h2></div><form method="dialog"><button class="import-action">返回审阅</button></form></header>
       <div class="scene-range"><label for="scene-choice">原文选段</label><select id="scene-choice"></select></div>
       <div class="scene-range" id="scene-custom" hidden><label>起点 <input type="number" min="0" id="scene-start"></label><label>终点（不含） <input type="number" min="1" id="scene-end"></label></div>
       <pre id="scene-excerpt" aria-label="本次所选原文"></pre>
