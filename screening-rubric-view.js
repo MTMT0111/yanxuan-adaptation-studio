@@ -46,7 +46,7 @@ function positionMarker(first,total) {
   return marker;
 }
 export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,isLocked,preview=false}) {
-  let rubric,task='vertical-live',scope='unknown',genre='',openIds=new Set(),feedback='',loading='idle',record,fingerprint,readingOpen=false;
+  let rubric,task='vertical-live',scope='unknown',genre='',openIds=new Set(),feedback='',loading='idle',record,fingerprint,readingOpen=false,pairedOpen=false;
   function render() {
     root.replaceChildren();
     if(!rubric) {
@@ -88,6 +88,38 @@ export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,isLocke
     }
     samples.append(points,node('small',t('取样覆盖本次导入的正文。请回读开篇让观众期待的结果，再找一次回应这份期待的行为，核对两处原句。','Sample positions refer to the supplied text. Locate what the opening promises viewers, then find a later action that answers that promise. Cite both passages.')));
     handoff.append(samples);root.append(handoff);
+    const pairs=rubric.sceneCandidates || [];
+    const paired=node('details','','rubric-paired');
+    paired.open=pairedOpen;
+    paired.ontoggle=()=>{if(paired.isConnected)pairedOpen=paired.open;};
+    paired.append(node('summary',t('连读人物的请求与回应','Read requests and responses together')+(pairs.length?' · '+pairs.length:t(' · 手工核对',' · Manual check'))));
+    paired.append(node('p',t('先找到说话或行动，再找对方的回应。以下邻近片段只供复核，请确认同场关系；未出现回应时，记下需要补读的段落。','Find an utterance or action and the other person’s response. Nearby passages are prompts for verification: check that they belong to the same exchange. If a response is missing, record the passage to request.')));
+    const checksList=node('ol','','rubric-pair-checks');
+    for(const copy of [
+      ['谁被点名、分配责任或要求作选择？写出拒绝与接受各会影响什么。','Who is addressed, given responsibility or asked to choose? Identify what accepting or refusing would affect.'],
+      ['谁已付出钱、时间或行动自由？区分已付的代价、口头承诺与尚未兑现的帮助。','Who has paid money, time or freedom of action? Separate a paid cost, a verbal promise and help not yet delivered.'],
+      ['前后谁能决定什么？分别标明时间和场景，保留受影响者尚未作出的回应。','Who can decide what before and after? Mark each time and setting, including responses that have not yet appeared.']
+    ])checksList.append(node('li',t(...copy)));
+    paired.append(checksList);
+    if(!pairs.length)paired.append(node('p',t('未找到可自动成对的片段。仍需通读上述三项，不能据此暂缓稿件。','No pair was located automatically. Review the three checks manually before deciding on the manuscript.'),'rubric-gap'));
+    for(const pair of pairs) {
+      const pairBox=node('section','','rubric-pair');
+      pairBox.append(node('h4',t(pair.title,pair.titleEn)),node('p',t(pair.question,pair.questionEn)));
+      const passages=node('div','','rubric-pair-passages');
+      for(const [index,evidence] of pair.evidence.entries()) {
+        const figure=node('figure','','rubric-citation');
+        figure.append(node('figcaption',t(index===0?'先读':'再核对',index===0?'Read first':'Then verify')+' · '+evidence.chapterTitle+' · ['+evidence.start+', '+evidence.end+')'),node('blockquote',evidence.excerpt));
+        const controls=node('div','','rubric-actions');
+        controls.append(action(t('定位原文','Open source passage'),()=>openEvidence(evidence)));
+        if(citeEvidence)controls.append(action(t('引用到判断依据','Cite in rationale'),()=>{
+          feedback=citeEvidence(evidence);
+          root.querySelector('.rubric-feedback').textContent=feedback;
+        }));
+        figure.append(controls);passages.append(figure);
+      }
+      pairBox.append(passages);paired.append(pairBox);
+    }
+    root.append(paired);
     for(const dim of rubric.dimensions) {
       const group=node('details','','rubric-dimension');
       group.dataset.dimension=dim.id;
@@ -150,7 +182,7 @@ export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,isLocke
     set(data,id,sourceFingerprint) {
       if(record!==id || !rubric) {
         const first=data?.dimensions?.find(d=>d.evidence.length) || data?.dimensions?.[0];
-        openIds=new Set(first?[first.id]:[]);feedback='';readingOpen=false;
+        openIds=new Set(first?[first.id]:[]);feedback='';readingOpen=false;pairedOpen=false;
       }
       record=id;fingerprint=sourceFingerprint;loading='idle';rubric=data;render();
     },

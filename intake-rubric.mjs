@@ -1,6 +1,6 @@
 import {analyzeStory} from './analysis.mjs';
 
-export const intakeRubricVersion = 'intake-evidence-v4';
+export const intakeRubricVersion = 'intake-evidence-v5';
 
 export const manuscriptOrigins = {
   unknown:['来源待核','Source unverified'],zhihu:['知乎盐言故事','Zhihu Salt Stories'],
@@ -22,8 +22,8 @@ export function planIntakeReview(rubric, scope, genre) {
   };
   const has = id => rubric?.dimensions?.some(d=>d.id===id && d.evidence.length);
   const route = scope==='complete' ? has('conflict') && has('visual')
-    ? ['交编辑核对试拍场','Review a pilot scene','可定位的冲突和动作已出现。请连读，确认两者是否属于同一条因果链，再选定试拍场。','Conflict and action are locatable. Read them in context to verify the causal link before selecting a pilot scene.']
-    : ['安排人工通读','Assign a close reading','请编辑手工标出一次有后果的选择及其可拍动作，并复核规则可能漏掉的含蓄表达。','Locate a consequential choice and its visible action by hand. Check for understated storytelling the cue rules may miss.']
+    ? ['交编辑核对试拍场','Review a pilot scene','可定位的冲突和动作已出现。请连读，核对谁承担行动责任、谁已付出代价，以及双方决定权是否改变，再确认因果并选定试拍场。','Conflict and action are locatable. Check who takes responsibility, who has paid a cost and whether either party’s decision-making power changes, then verify the causal link before selecting a pilot scene.']
+    : ['安排人工通读','Assign a close reading','请编辑手工标出谁被点名承担行动责任，以及可拍动作、实际代价或求助兑现的位置；关系前后变化须分别注明时空，并复核规则可能漏掉的含蓄表达。','Identify who is assigned responsibility and locate the visible action, actual cost or fulfilled request for help. Mark the time and place of each relationship change, and check for understated storytelling the rules may miss.']
     : limits[Object.hasOwn(limits,scope)?scope:'unknown'];
   const genreQuestion = ({
     '悬疑':['哪条已出现的线索能被观众提前看见？揭晓时能回指哪个镜头？','Which clue could viewers see in advance, and which shot could the reveal call back to?'],
@@ -36,8 +36,8 @@ export function planIntakeReview(rubric, scope, genre) {
 
 const dimensions = {
   opening: ['开篇异常与时限','Opening disruption or deadline','开篇正文中找到需要解释的变故或时限。','An early cue signals a disruption or deadline.','连读开场，核对观众何时知道谁会失去什么。','Read the opening to establish who could lose what, and when the audience learns it.'],
-  conflict: ['冲突与选择','Conflict and choice','原句出现拒绝、阻止或强制要求的措辞。','The passage contains wording of refusal, obstruction or compulsion.','追到下一步行动，核对这次对抗是否带来实际代价。','Follow the next action to check whether the opposition has a tangible consequence.'],
-  relation: ['人物与关系','Characters and relationships','同一分句中出现两种人物指称和交涉措辞。','Two distinct character references occur near an exchange in the same clause.','核实名字、关系双方与各自诉求，尤其是受影响的一方。','Identify both parties, their objectives and who is affected by the exchange.'],
+  conflict: ['冲突与选择','Conflict and choice','原句出现拒绝、阻止或强制要求的措辞。','The passage contains wording of refusal, obstruction or compulsion.','追到下一步行动，核对谁被点名承担行动责任、谁已付出何种代价；若有求助，核对是否兑现。','Follow the next action: who is assigned responsibility, who has actually paid what cost, and has any request for help been fulfilled?'],
+  relation: ['人物与关系','Characters and relationships','同一分句中出现两种人物指称和交涉措辞。','Two distinct character references occur near an exchange in the same clause.','核实双方身份与诉求，分别标出前后时空，再核对谁获得或失去了什么决定权。','Identify both parties and their objectives. Mark the time and place before and after the exchange, then check who gains or loses which decision-making power.'],
   visual: ['可拍动作','Actions visible on screen','原句可定位到道具操作、人物的身体接触或改道动作。','The passage contains a cue for prop handling, physical contact or a change of route.','连读相邻段落，核对动作的主体、对象及其是否改变后续情节。','Read the adjacent passages to verify who acts, what they act on and whether the action affects what follows.']
 };
 const conflict = /拒绝|拒签|制止|阻止|拦下|阻拦|逼迫|强迫|逼着|勒令|威胁|赶出去|不准|不许/gu;
@@ -69,7 +69,13 @@ const negated = /(?:没(?:有)?|并未|从未|尚未|不曾|并非|并不|不要
 function affirmed(line, index) {
   const sentence = line.slice(Math.max(0,index-100),index).split(/[。！？!?；;\r\n]/u).at(-1);
   const clause = sentence.split(clauseBreak).at(-1).replace(/(?:没有|毫不|未曾)犹豫(?:就|便|地)?$/u,'');
-  return !negated.test(clause) && !/(?:不|未)(?:再|曾|会|敢|肯)?$/u.test(clause) && !hypothetical.test(sentence);
+  // A question about an event does not establish that the event happened.
+  // Keep an actual action before a dialogue colon separate from its quoted question.
+  const remainder = line.slice(index).split(/[。！!；;\r\n]/u)[0];
+  const questionAt = remainder.search(/[？?]/u);
+  const questioned = questionAt>=0 && !/[：:]/u.test(remainder.slice(0,questionAt));
+  return !questioned && !/(?:是否|能否|会不会|有没有|是不是|难道|岂会|谁能|谁会)/u.test(clause)
+    && !negated.test(clause) && !/(?:不|未)(?:再|曾|会|敢|肯)?$/u.test(clause) && !hypothetical.test(sentence);
 }
 function match(line, re, accept) {
   re.lastIndex = 0;
@@ -153,6 +159,96 @@ function span(text, chapter, chapterIndex, start, end, at) {
     if (/[\uD800-\uDBFF]/u.test(text[end-1])) end--;
   }
   return {chapterId:chapter.id,chapterTitle:chapter.title,chapterIndex,start,end,excerpt:text.slice(start,end),truncated:bounded};
+}
+
+// These are reading prompts, not additional evidence for the four dimensions.
+// Do not resolve pronouns, infer an unstated cause, or score the proposed pair.
+const sceneRoles = relation.source + '|长姐|兄长|小妹|嬷嬷|公公|奴婢|姑娘|男孩|女孩|朋友|闺蜜|同伴|客人|店员|医生|护士|警察|车夫|司机|路人|老人|孩子';
+const scenePerson = '(?:' + sceneRoles + '|[我你他她您]们?)';
+const scenePeople = new RegExp(scenePerson,'gu');
+const sceneSubject = new RegExp('^[\\s“”「」『』"\'—]*(?:(?:随后|接着|随即|于是|这时|可是|但是|然而|却|又|便|就|连忙|立刻|赶紧)[，,]?)?(' + scenePerson + ')(?!的|们)','u');
+const sceneTarget = new RegExp('(?:向|对|问|请|求|要求|命令|吩咐|请求|恳求|央求)(' + scenePerson + ')(?!的|们)','u');
+const sceneRequestVerb = new RegExp('请求|求助|恳求|央求|哀求|追问|询问|索要|要求|命令|勒令|吩咐|拜托|逼迫|强迫|威胁|不许|不准|(?:问|请|求)(?=' + scenePerson + ')','gu');
+const sceneReaction = /回答|答道|答应|回应|反问|点头|摇摇头|摇了摇头|摇头|摆手|拒绝|转身|后退|退后|推开|递给|交给|放下|拿起|拉住|拉起|收回|松开|躲开|笑|哭|叹/gu;
+const sceneUncertain = /仿佛|好像|犹如|宛如|好似|似乎|本想|想(?:要|问|向|请|求)|打算|计划|准备|假设|如果|假如|要是|倘若|若(?:是|要|能|有|肯)|设想|想象|梦见|可能|也许|大概|自问|自言自语|心想|暗想|心里想/u;
+const rhetoricalQuestion = /谁说|难道|岂|何必|怎么可能|哪有|何曾/u;
+const sceneTransition = /第二天|次日|翌日|多年后|几年后|几天后|与此同时|另一边|另一处|回忆起|前世|从前|小时候|(?:第[一二三四五六七八九十\d]+[章节幕场])|(?:^|\n)\s*\d{1,3}\s*(?:\n|$)/u;
+
+function sceneActor(line) {
+  const actor = sceneSubject.exec(line)?.[1];
+  if (!actor) return null;
+  // "我母亲" names one person; do not turn the possessive pronoun into a speaker.
+  const tail = line.slice(line.indexOf(actor) + actor.length);
+  return /^[我你他她]/u.test(actor) && roleAfterPronoun.test(tail) ? roleAfterPronoun.exec(tail)[0] : actor;
+}
+
+function requestCue(line) {
+  if (sceneUncertain.test(line) || rhetoricalQuestion.test(line)) return null;
+  scenePeople.lastIndex = 0;
+  if (![...line.matchAll(scenePeople)].length) return null;
+  const at = match(line,sceneRequestVerb,(source,verb)=>!/(?:拒绝|禁止|不能).{0,10}$/u.test(source.slice(0,verb.index).split(clauseBreak).at(-1)));
+  if (at >= 0) return {at,actor:sceneActor(line),target:sceneTarget.exec(line)?.[1] || null};
+  // Only an addressed question is eligible here. Its premise remains unknown.
+  if (/[？?]/u.test(line) && /[你您]/u.test(line)
+    && !/(?:没有|没|未|不曾).{0,8}(?:问|说|开口)/u.test(line)) {
+    return {at:line.search(/[？?]/u),actor:null,target:null};
+  }
+  return null;
+}
+
+function responseCue(line) {
+  const actor = sceneActor(line);
+  if (!actor || sceneUncertain.test(line)) return null;
+  const at = match(line,sceneReaction,(source,verb)=>{
+    const before = source.slice(0,verb.index);
+    if (before.length>48) return false;
+    const local = before.split(clauseBreak).at(-1).trim();
+    // An explicit actor leads the clause, or the same actor continues after a comma.
+    return sceneActor(local) === actor || /^(?:[便就也又才却]|随即|立即|连忙|赶紧|轻轻)*$/u.test(local);
+  });
+  return at>=0 ? {at,actor} : null;
+}
+
+function sceneCandidates(text, chapters) {
+  const candidates=[];
+  for (const [chapterIndex,chapter] of chapters.entries()) {
+    const units=[];
+    let paragraphIndex=0;
+    for(const paragraph of text.slice(chapter.bodyStart,chapter.end).matchAll(/[^\r\n]+/gu)) {
+      const paragraphStart=chapter.bodyStart+paragraph.index;
+      for(const sentence of paragraph[0].matchAll(/[^。！？!?；;]+[。！？!?；;]*[”」』]*/gu)) {
+        if(!sentence[0].trim())continue;
+        const start=paragraphStart+sentence.index;
+        units.push({line:sentence[0],start,end:start+sentence[0].length,paragraphIndex});
+      }
+      paragraphIndex++;
+    }
+    for(let i=0;i<units.length;i++) {
+      const first=units[i],request=requestCue(first.line);
+      if(!request)continue;
+      for(let j=i+1;j<Math.min(units.length,i+5);j++) {
+        const next=units[j];
+        if(next.paragraphIndex-first.paragraphIndex>3 || next.end-first.start>360
+          || sceneTransition.test(text.slice(first.start,next.end)))break;
+        const response=responseCue(next.line);
+        if(response) {
+          // A different explicitly addressed party or a repeated subject needs manual reading.
+          if((request.actor && request.actor===response.actor)
+            || (request.target && !/^[你您他她]/u.test(request.target) && request.target!==response.actor))break;
+          candidates.push({id:'scene-'+first.start+'-'+next.start,kind:'request-response',
+            title:'请求或提问后的反应待核',titleEn:'Check the response after a request or question',state:'needs-confirmation',
+            question:'后句是否在回应前句？请核对双方身份、谁采取了什么行动，以及对方的选择范围或行动责任是否改变；普通问答不等于有后果的交涉。',
+            questionEn:'Does the later passage respond to the earlier one? Verify both parties, who acts, and whether anyone’s options or responsibility change. An ordinary exchange alone does not establish a consequential interaction.',
+            evidence:[span(text,chapter,chapterIndex,first.start,first.end,first.start+request.at),span(text,chapter,chapterIndex,next.start,next.end,next.start+response.at)]});
+          break;
+        }
+        // Do not jump over another request and attribute its answer to this one.
+        if(requestCue(next.line))break;
+      }
+      if(candidates.length>=3)return candidates;
+    }
+  }
+  return candidates;
 }
 
 function prefixEnd(text, start, end, budget) {
@@ -252,7 +348,7 @@ export function buildIntakeRubric(text, chapters) {
       if (found.conflict && found.relation && found.visual) break;
     }
   }
-  return {version:intakeRubricVersion,sourceLength:text.length,samples:readingSamples(text,chapters),dimensions:Object.entries(dimensions).map(([id,[label,labelEn,observation,observationEn,gap,gapEn]])=>({
+  return {version:intakeRubricVersion,sourceLength:text.length,samples:readingSamples(text,chapters),sceneCandidates:sceneCandidates(text,chapters),dimensions:Object.entries(dimensions).map(([id,[label,labelEn,observation,observationEn,gap,gapEn]])=>({
     id,label,labelEn,state:found[id] ? 'cue' : 'needs-reading',
     observation:found[id] ? observation : id==='opening' ? '开篇窗口未定位到明确线索。' : '现有规则未找到足以引用的原句。',
     observationEn:found[id] ? observationEn : id==='opening' ? 'No explicit cue located in the opening window.' : 'The rules could not locate a sufficient source passage.',

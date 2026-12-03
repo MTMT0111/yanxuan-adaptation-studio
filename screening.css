@@ -46,6 +46,16 @@
 .rubric-vote select { width:auto; }
 .rubric-vote small { color:var(--subtle); }
 .rubric-feedback:empty { display:none; }
+.rubric-paired { border-top:1px solid var(--line); padding:10px 0; }
+.rubric-paired > summary { cursor:pointer; font-size:14px; font-weight:650; }
+.rubric-paired p,.rubric-pair-checks { font-size:13px; line-height:1.6; }
+.rubric-pair-checks { padding-inline-start:1.5em; display:grid; gap:5px; color:var(--subtle); }
+.rubric-pair { border-top:1px solid var(--line); padding-top:8px; margin-top:12px; }
+.rubric-pair h4 { font-size:14px; margin:4px 0; }
+.rubric-pair-passages { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.rubric-pair-passages figure { min-width:0; margin:4px 0; }
+.rubric-pair .rubric-actions { margin-top:8px; }
+@media(max-width:720px) { .rubric-pair-passages { grid-template-columns:1fr; } }
 .rubric-context { padding:12px; margin-top:10px; background:var(--surface-alt); }
 .rubric-context strong { font-size:12px; }
 .rubric-context mark { background:var(--primary); color:var(--on-primary); }

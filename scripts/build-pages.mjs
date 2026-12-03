@@ -21,7 +21,7 @@ const browserFiles = [
   'buyer-fit.mjs', 'buyer-desk.js', 'buyer-desk.css',
   'screening-intake.mjs', 'screening-panel.js', 'screening.css', 'screening-brief.mjs', 'screening-brief-view.js',
   'pilot-review.mjs', 'pilot-review.js', 'pilot-review.css', 'pilot-field.js', 'pilot-field.css',
-  'research/field-reads/2026-12-04.json',
+  'research/field-reads/2026-12-04.json', 'research/field-reads/2026-12-04-second.json',
   'scene-review.js','scene-review-panel.js','scene-review-store.mjs','scene-ballot.mjs','scene-review.css',
   'selection-batch.mjs', 'selection-panel.js', 'submission-history.mjs',
   'editorial-decision.mjs', 'international-review.mjs', 'overseas-desk.js', 'overseas-desk.css',

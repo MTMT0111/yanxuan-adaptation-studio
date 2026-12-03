@@ -133,3 +133,88 @@ test('a possible action, figurative route, object on its own or a static descrip
     '她站定，风折返回小路。','老人身旁有一扇打开的房门。','她可能会推开房门。','她接住老人递来的花。','她把老人留下的雕像扶了起来。'
   ]) assert.equal(byId(summarizeScreening(line+quiet).rubric,'visual').state,'needs-reading',line);
 });
+
+test('questions do not assert an event while an action before the quoted question stays locatable',()=>{
+  for(const line of ['可是父亲逼你入宫选秀？','父亲逼你入宫，是真的吗？','你拒绝母亲了吗？','她是否拒绝签字。','你推开房门了吗？']) {
+    const rubric=summarizeScreening(line+quiet).rubric;
+    for(const dimension of rubric.dimensions)assert.equal(dimension.state,'needs-reading',line+' '+dimension.id);
+  }
+  const rubric=summarizeScreening('她推开房门，问：你拒绝签字了吗？'+quiet).rubric;
+  assert.equal(byId(rubric,'visual').state,'cue');
+  assert.equal(byId(rubric,'conflict').state,'needs-reading');
+});
+
+test('a nearby addressed question and an affirmed response produce two exact spans but no confirmed conflict',()=>{
+  const first='你愿意陪我去吗？',second='我轻轻摇头：今天要照顾孩子。';
+  const text='第一章 约定\r\n🙂'+first+'\r\n'+second+'\r\n'+quiet;
+  const rubric=summarizeScreening(text).rubric;
+  const [candidate]=rubric.sceneCandidates;
+  assert.equal(rubric.sceneCandidates.length,1);
+  assert.equal(candidate.kind,'request-response');
+  assert.equal(candidate.state,'needs-confirmation');
+  assert.deepEqual(candidate.evidence.map(e=>e.excerpt),['🙂'+first,second]);
+  for(const evidence of candidate.evidence) {
+    assert.equal(evidence.excerpt,text.slice(evidence.start,evidence.end));
+    assert.ok(evidence.excerpt.isWellFormed());
+    assert.equal(evidence.chapterId,'chapter-1');
+  }
+  assert.ok(candidate.title && candidate.titleEn && candidate.questionEn);
+  assert.match(candidate.question,/普通问答.*不等于/u);
+  assert.match(candidate.question,/选择范围或行动责任/u);
+  assert.equal(byId(rubric,'conflict').state,'needs-reading');
+  assert.equal(byId(rubric,'relation').state,'needs-reading');
+  assert.match(planIntakeReview(rubric,'complete','现实').title[0],/通读/u);
+});
+
+test('the candidate window connects a short delayed response without crossing chapters, scenes, or long gaps',()=>{
+  const question='母亲请求女儿帮忙。',response='女儿摇头，收回手里的钥匙。';
+  const near=[question,'窗户还开着。','雨水敲着屋檐。',response,quiet].join('\n');
+  assert.equal(summarizeScreening(near).rubric.sceneCandidates.length,1);
+  const sources=[
+    ['第一章 门口',question,'第二章 车站',response,quiet].join('\n'),
+    [question,'第二天，院子里下起雨。',response,quiet].join('\n'),
+    [question,'03',response,quiet].join('\n'),
+    [question,'天亮了。','屋外有风。','门还开着。','雨落下来。',response,quiet].join('\n'),
+    [question,'风'.repeat(361)+'。',response,quiet].join('\n'),
+    question+'窗外下雨。屋里亮灯。夜还很长。钟响了。'+response+quiet
+  ];
+  for(const text of sources)assert.deepEqual(summarizeScreening(text).rubric.sceneCandidates,[],text.slice(0,80));
+});
+
+test('scene candidates reject rhetorical, hypothetical, denied, self-directed and wrong-party links',()=>{
+  const pairs=[
+    ['难道你真的愿意去吗？','我点头。'],
+    ['谁说我要你的钱？','我摇头。'],
+    ['她自问：你真的要走吗？','我点头。'],
+    ['如果母亲向女儿求助。','女儿点头。'],
+    ['母亲没有向女儿求助。','女儿点头。'],
+    ['母亲拒绝向女儿求助。','女儿点头。'],
+    ['母亲想向女儿求助。','女儿点头。'],
+    ['母亲请求女儿帮忙。','女儿没有点头。'],
+    ['母亲请求女儿帮忙。','女儿仿佛点头了。'],
+    ['母亲请求女儿帮忙。','女儿若是点头，事情就好办了。'],
+    ['母亲请求女儿帮忙。','父亲点头。'],
+    ['母亲请求女儿帮忙。','母亲点头。'],
+    ['母亲请求女儿帮忙。','女儿的照片笑了。'],
+    ['你愿意去吗？','她们的照片笑了。'],
+    ['母亲请求女儿帮忙。','女儿站定，风笑了起来。'],
+    ['母亲请求女儿帮忙。','女儿询问父亲：你愿意去吗？\n父亲点头。']
+  ];
+  for(const [first,second] of pairs) {
+    const text=[first,second,quiet].join('\n');
+    const candidates=summarizeScreening(text).rubric.sceneCandidates;
+    assert.ok(!candidates.some(candidate=>candidate.evidence[0].excerpt===first),first+' / '+second);
+  }
+});
+
+test('candidate hints retain unknown outcomes and a small source-ordered limit',()=>{
+  const text=Array.from({length:5},(_,i)=>`你愿意第${i+1}次再来吗？\n我摇头，放下钥匙。`).join('\n')+'\n'+quiet;
+  const rubric=summarizeScreening(text).rubric;
+  assert.equal(rubric.sceneCandidates.length,3);
+  for(const candidate of rubric.sceneCandidates) {
+    assert.equal(candidate.state,'needs-confirmation');
+    assert.ok(!Object.hasOwn(candidate,'score') && !Object.hasOwn(candidate,'confirmed') && !Object.hasOwn(candidate,'consequence'));
+  }
+  assert.ok(rubric.sceneCandidates[0].evidence[0].start<rubric.sceneCandidates[1].evidence[0].start);
+  assert.deepEqual(summarizeScreening('我问风愿不愿意回来。\n一片树叶落下。'+quiet).rubric.sceneCandidates,[]);
+});
