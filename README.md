@@ -6,6 +6,8 @@
 
 [进入作品选片厅](https://mtmt0111.github.io/yanxuan-adaptation-studio/) · [作者征稿入口](https://mtmt0111.github.io/yanxuan-adaptation-studio/#exchange-submit) · [流程、行业参照与转化指标](docs/platform-exchange.md)
 
+[产品蓝图：当前能力、协作闭环、页面架构与后续范围](docs/product-blueprint.md)
+
 ![分页选片工作台实拍，展示作品封面、类型、改编看点和选片夹入口](docs/demo/rights-catalogue.webp)
 
 第一次体验可以直接翻页，打开《锁金宫》看救人场，再把它和《执笔者》加入选片夹，比较首场动作和制作限制。书架支持按题材、形式或公开洽谈状态筛选，最多比较三部并导出。案例书目供研究；真实来稿仅在投稿人主动开放时出现联系入口。浏览和比较免登录，真实发布与回复由本人在 GitHub 确认。作者自述、编辑推荐和权利授权分别记录。样章、联系方式与授权文件由双方私下交接。
