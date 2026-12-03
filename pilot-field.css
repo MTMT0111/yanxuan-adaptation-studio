@@ -31,4 +31,7 @@
 .field-readers h4 {margin:0 0 3px;font-size:1rem}
 .field-readers strong {display:block;margin-top:12px}
 .field-body footer {display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:.82rem}
-@media(max-width:650px){.field-readers{grid-template-columns:1fr}}
+.field-method { overflow-x:auto; }
+.field-matrix { font-variant-numeric:tabular-nums; }
+.field-tools select { max-width:100%; }
+@media(max-width:650px){.field-readers{grid-template-columns:1fr}.field-matrix th,.field-matrix td{padding:7px 4px;font-size:11px}}

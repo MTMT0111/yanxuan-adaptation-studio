@@ -1,0 +1,512 @@
+{
+  "schema": 2,
+  "date": "2026-12-04",
+  "type": "two-independent-ai-reads",
+  "reference": "second-reader; no human or market outcome",
+  "baselineVersion": "intake-evidence-v4",
+  "replayVersion": "intake-evidence-v5",
+  "sampling": "targeted-new-works-family-obligation-speech-pressure-relationship-change; one public preview per work; not a random sample",
+  "textNormalization": "trim each non-empty displayed paragraph; join LF; UTF-8 SHA-256; no chapter order inferred",
+  "readerProtocol": "A: anonymous source plus frozen v4 cues; B: anonymous source only, reverse order; isolated agents, same model family; outputs sealed before comparison and v5 edits",
+  "sealedReviewHashes": {
+    "a": "6e8af512047f71b0aa5b55a2a715d46caa167c438c169e53f58933548f519c6d",
+    "b": "25b28ff1389cecc47b955acc182b720714688c09e3f83a12b08c789fd22f8d18"
+  },
+  "cases": [
+    {
+      "id": "R12",
+      "title": "那年立夏",
+      "author": "沉江渚月",
+      "url": "https://story.zhihu.com/mvip/polymeric/content/1705541199753191424",
+      "scope": "preview",
+      "chars": 200,
+      "paragraphs": 5,
+      "sha256": "3bfdf0d757e1926d4ae6fd08c8e4cb58814992fc69b9d463e3f6188f83b56aec",
+      "first": {
+        "id": "R12",
+        "decision": "hold",
+        "paragraphs": [
+          "P2",
+          "P3",
+          "P4",
+          "P5"
+        ],
+        "scene": "年幼妹妹因分离哭闹，父母要求姐姐每天午间赶回家；姐姐匆忙吃饭又返校。",
+        "reason": "父母的安排确实压缩了姐姐的午休与吃饭时间，妹妹的依恋由姐姐承担成本，能拍成带时间压力的家庭片段。但现有叙述把安排作为亲密回忆，未见姐姐表达愿望、拒绝或因迟归发生具体交锋；不能仅凭成本就认定姐妹关系已破裂。暂缓主动索章。",
+        "missing": "姐姐如何看待这项安排，以及某一次回家或未回家是否使两人的行为发生变化。缺的不是结局，而是能使这段关系继续产生戏剧行动的具体事件。",
+        "next": "若另有可见正文，先核查是否出现一次具体午间事件及姐姐的回应；有拒绝、隐瞒、选择或实际后果时再提升优先级。",
+        "missType": "relation-shift"
+      },
+      "second": {
+        "id": "R12",
+        "decision": "hold",
+        "paragraphs": [
+          "P2",
+          "P3",
+          "P4",
+          "P5"
+        ],
+        "scene": "年幼的妹妹因见不到姐姐哭到吃不下饭，父母要求姐姐每天中午从远处学校回家探望，姐姐的午饭和休息时间因此被挤占。",
+        "reason": "材料已经给出真实的家庭安排及代价，不能当作全无行动，暂缓优先索章。父母为回应妹妹的需要而改变姐姐的日程，姐姐承担往返和有时吃不完午饭的成本。可用饭桌、时钟和赶路呈现这一关系，但目前主要是重复性的童年回忆，尚未出现姐姐回应、安排受挑战或关系进一步变化的一个场内转折。反证是姐姐的沉默和付出可能有后续意义，不能依据选段替她认定怨恨或伤害。",
+        "missing": "姐姐如何看待并回应每日返家、父母能否调整要求、某一次返家是否导致具体事件，以及这段回忆在后续关系中的作用。",
+        "next": "补证优先寻找一次被完整写出的午间返家事件，检查姐姐是否提出需求、妹妹或父母是否回应，以及安排是否随之改变；若仍只是温情回顾和重复付出描述，继续暂缓。",
+        "missType": "relation-shift"
+      },
+      "recommendation": "hold",
+      "editorNote": [
+        "暂缓优先索章：已有姐姐付出时间的事实，但缺一次安排被挑战、有人回应的具体场面。保留这种“有成本、未必有持续戏剧行动”的对照。",
+        "Hold priority follow-up: the sister pays a clear time cost, but a specific challenge and response have not appeared. Retain this control rather than treating any cost as a dramatic engine."
+      ],
+      "diagnosis": [
+        "家庭安排与时间代价分散在 P3—P4，既有规则不覆盖日常责任分配。两评仍暂缓；补一个关键词不能证明它值得开发。",
+        "The family arrangement and its time cost sit across P3–P4, outside the literal rules. Both reads still hold: adding a keyword would not establish development value."
+      ],
+      "baselineCues": [],
+      "baselineEvidence": [],
+      "replayedCues": [],
+      "replayedEvidence": [],
+      "reviewPairs": []
+    },
+    {
+      "id": "R38",
+      "title": "柔妃",
+      "author": "芒果加辣",
+      "url": "https://story.zhihu.com/mvip/polymeric/content/1872601166325633024",
+      "scope": "preview",
+      "chars": 209,
+      "paragraphs": 8,
+      "sha256": "14880bdc0370b2659fe5c1cdb7d00c52370736e15e888242a0df3e9600010667",
+      "first": {
+        "id": "R38",
+        "decision": "advance",
+        "paragraphs": [
+          "P4",
+          "P5",
+          "P7",
+          "P8"
+        ],
+        "scene": "受罚重伤的宫女拿出一年积蓄，跪求嬷嬷救命；嬷嬷端详她的容貌，对她的未来作出意味不明的回应。",
+        "reason": "她从默默忍受转向主动求取援助，支付了全部积蓄，救命机会开始取决于掌握资源的嬷嬷。交钱、下跪、打量与回应可构成集中场面，生存目标和已支付的代价明确。嬷嬷的笑只显示关注，尚不能认定她已获救或已被安排某种身份。值得再索一章。",
+        "missing": "嬷嬷提出什么具体条件，援助是否兑现，以及宫女是否有拒绝或另寻出路的空间。",
+        "next": "索取接续章节，检查是否出现具体交换条件及宫女的接受、拒绝或改价行动；若只重复受苦而不推进这次交换，应降低优先级。",
+        "missType": "normal"
+      },
+      "second": {
+        "id": "R38",
+        "decision": "advance",
+        "paragraphs": [
+          "P2",
+          "P3",
+          "P4",
+          "P5",
+          "P6",
+          "P7",
+          "P8"
+        ],
+        "scene": "遭到嫁祸和惩罚、生命受威胁的宫女，把一年积蓄全部交给管事嬷嬷并跪求救命；嬷嬷观察其眉眼后回应。",
+        "reason": "值得再索一章。宫女从忍受转为主动支付全部积蓄求助，完成了有可见代价的行动；她的经济余地随之减少，而嬷嬷获得了决定是否及如何帮助她的实际位置。求生目标、钱的交接和对方打量都能在真人竖屏里具体呈现。反证是嬷嬷的答话并未承诺某条救助路径，也未明确附加条件，不能把外貌评语直接解释成已经发生的利用或晋升。",
+        "missing": "嬷嬷具体提供什么帮助、是否另有条件、宫女能否拒绝、交出的积蓄是否确实换来脱离当前危险。",
+        "next": "索取交钱之后的一章，验证帮助是否落实，以及宫女是否必须接受一种新的安排或承担额外代价；若仅跳过过程宣布得宠，则该交易场的因果价值需要重新评估。",
+        "missType": "normal"
+      },
+      "recommendation": "advance",
+      "editorNote": [
+        "建议索交钱求救后的完整一章。核对嬷嬷提供什么条件，以及宫女能否拒绝；已支付积蓄，不等于已获救。",
+        "Request the chapter after the paid plea. Check the matron’s terms and whether the maid can refuse. Paying savings does not establish rescue."
+      ],
+      "diagnosis": [
+        "P7 同时有钱、下跪与求助，但动作写作“塞给”、人物称谓为嬷嬷/奴婢，旧道具动作组合与人物词表都没有命中。P8 的回应需和 P7 连读才能核对交换。",
+        "P7 combines payment, kneeling and a plea, but its verb and court roles fall outside the old literal patterns. Read P8 with P7 to verify the exchange."
+      ],
+      "baselineCues": [],
+      "baselineEvidence": [],
+      "replayedCues": [],
+      "replayedEvidence": [],
+      "reviewPairs": [
+        {
+          "kind": "request-response",
+          "state": "needs-confirmation",
+          "paragraphs": [
+            "P7",
+            "P8"
+          ],
+          "spans": [
+            {
+              "start": 148,
+              "end": 187
+            },
+            {
+              "start": 188,
+              "end": 216
+            }
+          ],
+          "question": [
+            "后句是否在回应前句？请核对双方身份、谁采取了什么行动，以及对方的选择范围或行动责任是否改变；普通问答不等于有后果的交涉。",
+            "Does the later passage respond to the earlier one? Verify both parties, who acts, and whether anyone’s options or responsibility change. An ordinary exchange alone does not establish a consequential interaction."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R05",
+      "title": "黑料姐弟怼人爆红",
+      "author": "春日忆乐",
+      "url": "https://story.zhihu.com/mvip/polymeric/content/1664590621649108992",
+      "scope": "preview",
+      "chars": 194,
+      "paragraphs": 8,
+      "sha256": "cb008b6cea61bf7c920900df44ee90825544e9d6f60e122e7650e6e4e93746b0",
+      "first": {
+        "id": "R05",
+        "decision": "advance",
+        "paragraphs": [
+          "P2",
+          "P3",
+          "P4",
+          "P5",
+          "P7",
+          "P8"
+        ],
+        "scene": "节目中的两兄妹借介绍身份和解释缺席，逐步贬低另一位参与者及其家人；被针对的姐姐在镜头前听完。",
+        "reason": "这不是纯背景介绍：两人以公开发言争夺对谢家身份的解释权，给姐姐造成回应或沉默的压力。她若回答需要承担镜头前争执的代价，若沉默则暂时让贬损说法占据场面；这些是当下风险，尚非已证实的声誉损失。两三人对话和反应镜头具备集中拍摄基础，值得用一章验证压力能否转成行动。",
+        "missing": "姐姐的实际回应、兄妹是否因回应改变策略，以及弹幕认可具体针对什么；当前截断处不足以判断现场后果。",
+        "next": "索取接续章节，观察姐姐是否提出可核查的事实、要求或拒绝，以及对方是否必须改变说法或行为。若只有继续辱骂和旁白预告反击，应暂缓。",
+        "missType": "speech-pressure"
+      },
+      "second": {
+        "id": "R05",
+        "decision": "hold",
+        "paragraphs": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5",
+          "P7",
+          "P8"
+        ],
+        "scene": "节目场合的初次交谈中，陆家兄妹以介绍身份开场，随后贬低谢珩及其家人；姐姐保持面无表情，选段切到弹幕引子。",
+        "reason": "能够识别并拍摄公开贬低这一言语行动，暂缓优先索章。兄妹在争夺对谢珩家庭的解释权，也给姐姐制造回应压力，但可见材料没有显示谁因此失去资格、关系或其他具体机会。场中实际变化目前停留在挑衅被说出口，姐姐的选择与代价尚未展开。反证是如果后续表明这场谈话关系到节目去留或弟弟的职业选择，同样的言语就会构成更实质的施压。",
+        "missing": "姐姐要在节目里完成什么、她为何不能直接离场或无视、现场规则或关系如何使挑衅产生后果，以及具体弹幕内容。",
+        "next": "如补取一章，应限定为姐姐对 P5 的首次回应及其直接后果；只有出现具体目标受阻或关系改变时再提升，单靠新增嘲讽或身份揭晓不足以验证场景价值。",
+        "missType": "speech-pressure"
+      },
+      "recommendation": "insufficient",
+      "editorNote": [
+        "两评有分歧，先补现场首次回应及其直接后果。A 看重当众发言的压力；B 认为尚未见实际资格、关系或机会受到影响。统筹记为待补材料。",
+        "The reads disagree. Request the first response and its consequence. A values public pressure; B wants evidence of a concrete effect on status, relationships or opportunity. Coordination status: request evidence."
+      ],
+      "diagnosis": [
+        "发言里的贬低没有“拒绝/强迫”等显式动作，也缺被针对者的回应。漏掉施压线索与是否值得索章是两个问题，本轮不能把这篇记为已确认漏选。",
+        "The disparagement lacks literal coercion terms and the target’s response. Missing a pressure cue is separate from deciding to advance; this is not a confirmed missed selection."
+      ],
+      "baselineCues": [],
+      "baselineEvidence": [],
+      "replayedCues": [],
+      "replayedEvidence": [],
+      "reviewPairs": []
+    },
+    {
+      "id": "R47",
+      "title": "归宜",
+      "author": "抹茶千层",
+      "url": "https://story.zhihu.com/mvip/polymeric/content/2052345674704884134",
+      "scope": "preview",
+      "chars": 205,
+      "paragraphs": 14,
+      "sha256": "19bb2dc3c20e23c60935ea2cc690bc5681faaff109ef27ae96ec48a998cac71a",
+      "first": {
+        "id": "R47",
+        "decision": "advance",
+        "paragraphs": [
+          "P1",
+          "P2",
+          "P6",
+          "P7",
+          "P11",
+          "P12",
+          "P13",
+          "P14"
+        ],
+        "scene": "两名求婚者难以取舍时，兄长提议把小妹纳入抽签婚配；当前时点的小妹则表示入宫是自己选择。",
+        "reason": "兄长通过一句婚配提议，把小妹从有自己意愿的人改列为替长姐解决难题的候选配偶，试图压缩她的决定权。当前的自愿表态与前世不愿入宫形成可检验的选择变化。家庭谈判能够拍成明确场面，但提议不等于婚约已经成立，自愿表态也还不证明她掌握局势。值得追一章确认她怎样行动。",
+        "missing": "前世谁接受了抽签提议、小妹能否拒绝，以及今生选择入宫对应的具体目标和代价。",
+        "next": "索取下一章，核查她是否通过拒绝、承诺或实际安排改变婚配进程，以及其他人如何回应；若只有前世遭遇说明而没有当前行动，需下调判断。",
+        "missType": "speech-pressure"
+      },
+      "second": {
+        "id": "R47",
+        "decision": "advance",
+        "paragraphs": [
+          "P1",
+          "P2",
+          "P8",
+          "P9",
+          "P10",
+          "P11",
+          "P12",
+          "P13",
+          "P14"
+        ],
+        "scene": "前世的求亲场中，两人都要求娶长姐，兄长提出以抽签把姐妹分别配给二人；现在的叙述者则表示入宫是自愿选择。两段时间必须分别处理。",
+        "reason": "值得再索一章。兄长的发言把小妹作为解决长姐择偶难题的替代人选，试图将她的婚配意愿降为分配结果；求婚者也被要求接受抽签而非各自争取所爱。明确的关系分配和潜在婚姻代价，使一段对话本身具有可拍的行动。现时自愿入宫可能是主动改选路线，但选段尚未证明它就是对抽签的回应。反证是抽签仍只是提案，若众人当场否决且不留后果，则压迫力度会降低。",
+        "missing": "小妹是否在求亲现场、能否反对、长姐与求婚者如何回应、兄长能否把提议落实，以及入宫选择与此事的确切关联。",
+        "next": "索取涵盖抽签提议及各方回应的完整一章，验证小妹的一次接受、拒绝或退出是否遭遇具体阻力，且是否改变婚配安排；不得直接把提案试拍为已经订婚。",
+        "missType": "speech-pressure"
+      },
+      "recommendation": "advance",
+      "editorNote": [
+        "建议索婚配提议及各方回应。提议把小妹作为分配人选，但尚未订婚；当前入宫表态与前世抽签分别核对。",
+        "Request the marriage proposal and everyone’s response. The younger sister is offered as an alternative, not already betrothed. Check the current palace choice separately from the earlier lottery."
+      ],
+      "diagnosis": [
+        "v4 用 P1 的问句当作开篇变故，前提尚未成立。修订后排除该句，开篇线索移到 P11“为难”，连读提示只找到 P1—P2 的问答；两者仍没定位 P12—P14 的婚配分配，需要编辑手工圈出。",
+        "v4 treated the premise of P1’s question as an event. v5 removes it, cites indecision at P11, and pairs the question with P2. Neither locates the allocation proposal at P12–P14; an editor must mark it."
+      ],
+      "baselineCues": [
+        "opening"
+      ],
+      "baselineEvidence": [
+        {
+          "id": "opening",
+          "paragraph": "P1",
+          "start": 0,
+          "end": 11
+        }
+      ],
+      "replayedCues": [
+        "opening"
+      ],
+      "replayedEvidence": [
+        {
+          "id": "opening",
+          "paragraph": "P11",
+          "start": 143,
+          "end": 157
+        }
+      ],
+      "reviewPairs": [
+        {
+          "kind": "request-response",
+          "state": "needs-confirmation",
+          "paragraphs": [
+            "P1",
+            "P2"
+          ],
+          "spans": [
+            {
+              "start": 0,
+              "end": 11
+            },
+            {
+              "start": 12,
+              "end": 24
+            }
+          ],
+          "question": [
+            "后句是否在回应前句？请核对双方身份、谁采取了什么行动，以及对方的选择范围或行动责任是否改变；普通问答不等于有后果的交涉。",
+            "Does the later passage respond to the earlier one? Verify both parties, who acts, and whether anyone’s options or responsibility change. An ordinary exchange alone does not establish a consequential interaction."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R23",
+      "title": "被救赎后，反派成了姐姐奴",
+      "author": "吃番茄会中毒的",
+      "url": "https://story.zhihu.com/mvip/polymeric/content/1947978504814694526",
+      "scope": "preview",
+      "chars": 190,
+      "paragraphs": 13,
+      "sha256": "edf9815c00cb9a13179c837c290d72bbd7d5adc761f52a77860fb35ce81c920c",
+      "first": {
+        "id": "R23",
+        "decision": "advance",
+        "paragraphs": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5",
+          "P6",
+          "P7"
+        ],
+        "scene": "放学后，一人堵住男孩去路；男孩以为又要被索钱，对方却拉起他的手，提出把他纳入自己的照顾关系。",
+        "reason": "堵路先延续男孩熟悉的索钱情境，拉手与保护承诺随即改变双方的关系提议，让他第一次有机会回应帮助而不只是说明无钱可给。可用走廊双人场呈现。男孩已经承担财物被夺的成本，但承诺者将付出什么尚未出现；这句话也不能直接当作已完成的法律收养。值得再索一章检验承诺。",
+        "missing": "男孩是否愿意接受，双方年龄和现实关系，以及承诺者能采取什么实际措施。",
+        "next": "索取接续章节，检查男孩的接受、拒绝或试探，以及承诺者兑现了哪项可见帮助、承担了什么成本；若长期停留在系统说明和口头保护，应暂缓。",
+        "missType": "relation-shift"
+      },
+      "second": {
+        "id": "R23",
+        "decision": "advance",
+        "paragraphs": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5",
+          "P6",
+          "P7"
+        ],
+        "scene": "教室门外，叙述者堵住男孩去路；男孩按遭遇抢钱的旧经验应对，她拉起他的手，提出领养。",
+        "reason": "值得再索一章。提出领养是一项明确的言语行动，使男孩面对的关系从预期受索取转为可能接受照护；这只是提议，尚未完成关系转移。男孩是否信任、拒绝或要求证明，形成一个可由表演承接的即时选择。其缺钱及被欺负的处境有证据，叙述者承担的实际代价则尚未出现。反证是领养可能只是调侃或攻略口号，后文若没有回应和履行，就不能当作救助已经发生。",
+        "missing": "双方年龄及现实身份、男孩的反应、叙述者是否有履行照护承诺的能力、这项承诺会遇到谁的阻拦。",
+        "next": "索取该提议之后的连续一章，检查男孩是否作出独立回应，以及叙述者是否为承诺采取首个具体行动；真人试拍优先测试堵路误认到提议出口之间的表情和距离变化。",
+        "missType": "relation-shift"
+      },
+      "recommendation": "advance",
+      "editorNote": [
+        "建议索关系提议后的连续一章。核对男孩如何回应，以及提出照顾者采取的第一个实际行动；领养表态不能视为关系已完成。",
+        "Request the chapter after the relationship offer. Check the boy’s response and the first concrete act of care. The offer does not establish a completed relationship."
+      ],
+      "diagnosis": [
+        "堵路、误认抢钱、摇头拉手和照顾提议分散在 P2—P7。旧规则只看单句词组，漏掉关系提议的方向变化。新提示定位 P3—P6，仍须继续读 P7 并索后续回应。",
+        "Blocking, suspected robbery, a headshake, hand contact and an offer of care span P2–P7. Single-sentence cues miss the changed proposal. The new P3–P6 prompt still requires reading P7 and requesting the reply."
+      ],
+      "baselineCues": [],
+      "baselineEvidence": [],
+      "replayedCues": [],
+      "replayedEvidence": [],
+      "reviewPairs": [
+        {
+          "kind": "request-response",
+          "state": "needs-confirmation",
+          "paragraphs": [
+            "P3",
+            "P6"
+          ],
+          "spans": [
+            {
+              "start": 24,
+              "end": 42
+            },
+            {
+              "start": 78,
+              "end": 89
+            }
+          ],
+          "question": [
+            "后句是否在回应前句？请核对双方身份、谁采取了什么行动，以及对方的选择范围或行动责任是否改变；普通问答不等于有后果的交涉。",
+            "Does the later passage respond to the earlier one? Verify both parties, who acts, and whether anyone’s options or responsibility change. An ordinary exchange alone does not establish a consequential interaction."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R61",
+      "title": "和闺蜜一起穿进救赎文",
+      "author": "爱吃肉肉的小埋",
+      "url": "https://story.zhihu.com/mvip/polymeric/content/1872602017844826112",
+      "scope": "preview",
+      "chars": 192,
+      "paragraphs": 9,
+      "sha256": "8312931df4b87fbdcdcb7d2ace94e83a5c93c1bc1edfc8751733fe8547772a71",
+      "first": {
+        "id": "R61",
+        "decision": "advance",
+        "paragraphs": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5",
+          "P6",
+          "P7"
+        ],
+        "scene": "两名女性面对她们曾帮助过的男性：一人被捆住双手，另一人受到靠近的命令；同时出现系统被永久关闭的信息。",
+        "reason": "捆绑和命令直接改变两人的行动自由，曾经提供帮助者如今面对被帮助者的控制，存在可拍的关系逆转。三年投入和进度归零提供损失背景，值得索一章看她们如何应对。系统关闭的作用、与归零事件的先后关系均不清楚，不能认定它已封死离开世界的通道，也不能把女主出现直接解释成恶意清零。",
+        "missing": "控制场面与进度归零的时间关系，两名女性当下想获得什么，以及系统关闭具体取消了哪种能力。",
+        "next": "索取接续章节，确认两人是否提出明确要求或采取摆脱控制的行动，对方如何阻止，以及系统规则是否改变这次交锋的实际选择。若仅累加设定和占有宣言而无行动，应暂缓。",
+        "missType": "relation-shift"
+      },
+      "second": {
+        "id": "R61",
+        "decision": "advance",
+        "paragraphs": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5",
+          "P6",
+          "P7"
+        ],
+        "scene": "两名男性分别以捆绑和关闭系统限制两名女性，并用命令要求留下或靠近；可见选段尚不能确定两组行动是否发生在同一空间。",
+        "reason": "值得索取相邻完整一章。捆绑直接压缩闺蜜的离开能力，关闭系统则可能撤去另一名女性的退路；其具体机制仍待核实。三年投入及进度清零给出了投入损失，但不能据此认定绑缚、关闭系统与清零之间的因果。真人竖屏已有可以拍摄的身体阻挡、发令及回应位置，系统变化需要额外明确的视听表达。反证是这可能只是拼接的强制关系预告，而非持续发展的对抗场。",
+        "missing": "两名女性的即时回应、系统关闭究竟取消了什么能力、男性为何能关闭系统，以及这些行动与进度清零的时间关系。",
+        "next": "索取包含 P1-P2 的完整连续场及紧邻后续，验证至少一名女性是否作出逃离、拒绝、谈判或接受的选择，且对方行动是否随之改变；若只有重复命令与设定解释，降低开发优先级。",
+        "missType": "normal"
+      },
+      "recommendation": "advance",
+      "editorNote": [
+        "建议索捆绑与关闭系统所在的连续场面。核对人物即时回应、系统失去的实际能力及事件先后；三年投入与控制场面不可自行拼接因果。",
+        "Request the continuous scenes containing the restraint and system shutdown. Verify immediate responses, the capability removed and chronology. Do not infer causality from the time invested."
+      ],
+      "diagnosis": [
+        "P1 有身体限制，P2 有命令，旧词表却没覆盖“捆住/别想跑”；后文的长期帮助与此刻控制也跨段、可能跨时空。新请求—反应候选仍为空，不能把这个漏点宣布已修复。",
+        "P1 has restraint and P2 a command outside the old literal patterns. Earlier care and present control also span paragraphs and possibly time. The new request–response detector still finds no pair; this omission remains open."
+      ],
+      "baselineCues": [],
+      "baselineEvidence": [],
+      "replayedCues": [],
+      "replayedEvidence": [],
+      "reviewPairs": []
+    }
+  ],
+  "previousRoundReplay": [
+    {
+      "id": "Q42",
+      "replayedCues": [
+        "visual"
+      ],
+      "replayedEvidence": [
+        {
+          "id": "visual",
+          "paragraph": "P3",
+          "start": 35,
+          "end": 57
+        }
+      ],
+      "reviewPairs": []
+    },
+    {
+      "id": "Q28",
+      "replayedCues": [],
+      "replayedEvidence": [],
+      "reviewPairs": [],
+      "diagnosis": [
+        "公开试读止于医生被当众点名及往事提示，没有此次回答。v5 仍不配成一对，不补造回应；编辑应索医生答话与第一项家庭行动。",
+        "The preview ends with the doctor being addressed and a reference to the past. v5 still finds no pair. Request the answer and the first family action; do not invent a response."
+      ]
+    },
+    {
+      "id": "Q76",
+      "replayedCues": [],
+      "replayedEvidence": [],
+      "reviewPairs": [],
+      "diagnosis": [
+        "葬礼归责与公交上养母唤醒分属前世和当前。v5 没有把它们配成回应；需人工标时空，再索她在认亲前作出的第一次选择。",
+        "Blame at the funeral and the adoptive mother waking her on the bus belong to different timelines. v5 does not pair them. Mark the times manually and request the first choice before the reunion."
+      ]
+    },
+    {
+      "id": "Q53",
+      "replayedCues": [],
+      "replayedEvidence": [],
+      "reviewPairs": []
+    },
+    {
+      "id": "Q17",
+      "replayedCues": [],
+      "replayedEvidence": [],
+      "reviewPairs": []
+    },
+    {
+      "id": "Q64",
+      "replayedCues": [],
+      "replayedEvidence": [],
+      "reviewPairs": []
+    }
+  ]
+}

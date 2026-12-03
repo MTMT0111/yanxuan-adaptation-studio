@@ -36,6 +36,7 @@ const staticFiles = new Map([
   ['/pilot-field.js',['pilot-field.js','text/javascript; charset=utf-8']],
   ['/pilot-field.css',['pilot-field.css','text/css; charset=utf-8']],
   ['/research/field-reads/2026-12-04.json',['research/field-reads/2026-12-04.json','application/json; charset=utf-8']],
+  ['/research/field-reads/2026-12-04-second.json',['research/field-reads/2026-12-04-second.json','application/json; charset=utf-8']],
   ['/research/shelf-sources.json',['research/shelf-sources.json','application/json; charset=utf-8']],
   ...['story-shelf.js','story-shelf-data.mjs','shelf-picks.js'].map(name=>['/'+name,[name,'text/javascript; charset=utf-8']]),
   ['/shelf-picks.css',['shelf-picks.css','text/css; charset=utf-8']],
