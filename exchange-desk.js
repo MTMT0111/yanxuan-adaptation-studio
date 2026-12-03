@@ -140,8 +140,11 @@ export function setupExchange() {
     credit.className = 'ex-chips';
     const sources = node('div');
     sources.className = 'ex-links';
-    if (review) sources.append(link(t('编辑初评记录 ↗','Editorial record ↗'),review.url,true));
-    sources.append(link(t('公开投稿 ↗','Public submission ↗'),entry.url,true));
+    const provenance=node('details'),recordsLinks=node('div');
+    recordsLinks.className='ex-links';
+    provenance.append(node('summary',t('作品来源与编辑记录','Sources and editorial record')),credit,recordsLinks);
+    if (review) recordsLinks.append(link(t('编辑初评记录 ↗','Editorial record ↗'),review.url,true));
+    recordsLinks.append(link(t('公开投稿 ↗','Public submission ↗'),entry.url,true));
     const globalLink=link(t('查看出海路径','Explore international routes'),'#global-desk');
     globalLink.onclick=()=>document.dispatchEvent(new CustomEvent('global:work',{detail:{kind:'listing',id:String(entry.number),title:entry.title}}));
     sources.append(globalLink);
@@ -164,8 +167,8 @@ export function setupExchange() {
       };
       sources.prepend(contact,status);
     }
-    if (entry.sourceUrl) sources.append(link(t('公开作品页 ↗','Source page ↗'),entry.sourceUrl,true));
-    detail.append(header,byline,node('p',entry.synopsis),assessment,credit,sources);
+    if (entry.sourceUrl) recordsLinks.append(link(t('公开作品页 ↗','Source page ↗'),entry.sourceUrl,true));
+    detail.append(header,byline,node('p',entry.synopsis),assessment,sources,provenance);
     const interests = node('details');
     interests.append(node('summary',t('已复核意向','Reviewed expressions of interest') + ' · ' + entry.requests.length));
     const records = node('ul');
@@ -248,13 +251,9 @@ export function setupExchange() {
       const next = match ? Number(match[1]) : 0;
       if (selectedNumber !== next) { request.reset(); intent.open=false; }
       selectedNumber=next;
+      root.classList.toggle('market-reading',Boolean(next));
       focusDetails=Boolean(next);
 
-      const fold = hash==='#exchange-submit' ? get('exchange-submit') : ['#exchange-edit','#exchange-editor-tools'].includes(hash) ? get('exchange-editor-tools') : null;
-      if (fold) {
-        fold.open=true;
-        requestAnimationFrame(()=>{ if (!root.hidden) { fold.scrollIntoView({block:'start'}); fold.querySelector('summary').focus({preventScroll:true}); }});
-      }
       render();
     }
     refresh();
@@ -266,7 +265,8 @@ export function setupExchange() {
   document.addEventListener('shelf:open-zhihu',e=>{
     zhihu.setTitle(e.detail?.title || '');
     const fold=get('exchange-zhihu').closest('details');
-    fold.open=true; fold.scrollIntoView({block:'start'}); fold.querySelector('input').focus({preventScroll:true});
+    fold.open=true; location.hash='exchange-source-tools';
+    requestAnimationFrame(()=>fold.querySelector('input')?.focus({preventScroll:true}));
   });
   get('ex-refresh').onclick=()=>refresh(true);
   window.addEventListener('hashchange',enter);

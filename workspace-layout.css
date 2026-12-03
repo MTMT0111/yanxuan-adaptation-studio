@@ -1,0 +1,47 @@
+.manuscript-heading {display:flex;align-items:baseline;justify-content:space-between;gap:1rem;padding-top:clamp(24px,4vw,46px);max-width:1240px}
+.manuscript-heading h1 {margin:0;font-size:clamp(25px,3vw,36px);letter-spacing:-.035em}
+.manuscript-heading a {color:var(--link);font-size:13px;text-underline-offset:4px}
+#workbench {max-width:1240px}
+#workbench:has(#report-empty:not([hidden])):has(#task-guide[hidden]) {display:block}
+#workbench:has(#report-empty:not([hidden])):has(#task-guide[hidden]) .report:has(#review-files[hidden]):has(#screening-handoff[hidden]) {display:none}
+#workbench:has(#report-empty:not([hidden])):has(#task-guide[hidden]) #manuscript-editor {position:static;max-width:880px;width:100%;padding:clamp(18px,3vw,32px)}
+#workbench:has(#report-empty:not([hidden])) .intake-upload {padding:15px 0 18px;border-bottom:1px solid var(--line)}
+#workbench:has(#report-empty:not([hidden])):has(#task-guide[hidden]),
+.manuscript-heading:has(+ #workbench #report-empty:not([hidden])) {max-width:880px}
+.manual-entry-action {display:none}
+#manuscript-editor.has-entry-choice[data-intake=empty]:not(.manual-entry) .manual-entry-action {display:inline-block;padding:10px 0;border:0;background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:4px;font-size:14px}
+#manuscript-editor.has-entry-choice[data-intake=empty]:not(.manual-entry) :is(.manuscript-fields,#story,.editor-bottom,.project-save-actions),
+#workbench:has(#report-empty:not([hidden])) .project-save-actions:not(:has(button:enabled:not([hidden]))) {display:none}
+#manuscript-editor.has-entry-choice[data-intake=empty]:not(.manual-entry) .intake-upload {
+  display:grid;place-content:center;justify-items:center;gap:8px;padding:25px 16px;
+  border:1px dashed var(--field-line);border-radius:5px;background:var(--surface-alt)
+}
+#manuscript-editor.has-entry-choice[data-intake=empty]:not(.manual-entry) #import-action {
+  justify-content:center;min-height:43px;padding:9px 24px;background:var(--ink);color:var(--surface);border-color:var(--ink);
+}
+.workspace-fold {margin:0;border-bottom:1px solid var(--line)}
+.workspace-fold > summary {cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:48px;padding:10px 0;color:var(--ink);font-size:14px;font-weight:650;list-style:none}
+.workspace-fold > summary::-webkit-details-marker {display:none}
+.workspace-fold > summary::after {content:"";width:7px;height:7px;flex:none;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);margin-right:4px}
+.workspace-fold[open] > summary::after {transform:rotate(-135deg)}
+.workspace-fold > summary:hover {color:var(--link)}
+.workspace-fold.compact-tools {border:0;min-width:64px}
+.compact-tools > summary {font-weight:500;min-height:36px}
+.compact-tools[open] {flex-basis:100%}
+.compact-tools > div,.review-secondary-links {display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:8px 0 16px}
+.review-secondary-links a {padding:6px 0;font-size:14px}
+#screening-more {margin-top:22px;border-top:1px solid var(--line)}
+#screening-more #selection-desk {margin:0 0 16px}
+#resources .resource-reel {margin:20px 0 clamp(28px,4vw,50px);padding:0;border:0}
+#resources .resource-reel .adaptation-reel-track {grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row}
+#resources .adaptation-reel-entry {display:flex;flex-direction:column;align-items:stretch;border:0;border-radius:0;background:transparent}
+#resources .adaptation-reel-entry img {width:100%;height:auto;max-height:none;aspect-ratio:16/9;object-fit:cover;border-radius:5px}
+#resources .adaptation-reel-copy {gap:5px;padding:12px 0}
+#resources .adaptation-reel-copy strong {font-size:clamp(14px,1.3vw,19px)}
+#resources .library-drawer {border-top:1px solid var(--line);border-bottom:0}
+.library-drawer .resource-collections,.library-drawer .resource-groups {margin:5px 0 16px}
+@media(max-width:700px) {
+  #resources .resource-reel .adaptation-reel-track {display:grid;grid-template-columns:1fr;grid-auto-columns:auto;overflow:visible}
+  #resources .adaptation-reel-entry {display:grid;grid-template-columns:minmax(90px,34%) 1fr;align-items:center;min-height:0;gap:14px}
+  #resources .adaptation-reel-copy {padding:5px 0}
+}

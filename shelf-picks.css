@@ -1,5 +1,5 @@
 .shelf-pick-button {display:inline-grid;place-items:center;width:32px;height:32px;padding:0;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:3px;cursor:pointer}
-.shelf-pick-button svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5}
+.shelf-pick-button i {font:400 20px/1 Arial,sans-serif}
 .shelf-pick-button[aria-pressed=true] {background:var(--ink);color:var(--surface)}
 .shelf-picks {margin-block:20px 34px;scroll-margin-top:78px}
 .shelf-picks header {display:flex;align-items:center;justify-content:space-between;gap:14px}
@@ -11,3 +11,76 @@
 .shelf-compare-grid dd {margin:4px 0 10px;font-size:14px;line-height:1.65}
 .shelf-picks button {padding:6px 12px;font:inherit;color:var(--ink);border:1px solid var(--line);background:var(--surface);cursor:pointer}
 .ex:has(#exchange-picks:not([hidden])) #story-shelf {display:none}
+
+.story-shelf .shelf-heading {min-height:46px;border-bottom:1px solid var(--line);align-items:stretch}
+.shelf-heading .shelf-tabs {align-items:stretch;gap:clamp(12px,2.2vw,32px)}
+.shelf-heading .shelf-tab {border-radius:0;font-size:14px;font-weight:530;padding:10px 0}
+.shelf-heading .shelf-tab[aria-pressed=true] {font-weight:690}
+.shelf-heading .shelf-picks-link {align-self:center;white-space:nowrap;min-height:36px;font-weight:600}
+.story-shelf .shelf-tools {display:flex;align-items:center;gap:8px;margin:16px 0 20px;position:relative}
+.story-shelf .shelf-tools > input {max-width:26rem;min-width:0;flex:1 1 auto;border-radius:5px;padding-inline:13px;min-height:38px}
+.story-shelf .shelf-count {margin-left:auto;white-space:nowrap;padding:0;color:var(--subtle)}
+.shelf-filter {position:relative;color:var(--ink);z-index:2;flex:none}
+.shelf-filter > summary {min-height:38px;display:flex;align-items:center;gap:12px;padding:6px 12px;border:1px solid var(--line);border-radius:5px;list-style:none;background:var(--surface);font-size:13px;font-weight:590;cursor:pointer;white-space:nowrap}
+.shelf-filter > summary::-webkit-details-marker {display:none}
+.shelf-filter > summary::after {content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.shelf-filter[open] > summary::after {transform:translateY(2px) rotate(225deg)}
+.shelf-filter-body {position:absolute;width:245px;inset:calc(100% + 6px) auto auto 0;display:grid;grid-template-columns:1fr auto;gap:12px;padding:16px;background:var(--surface);border:1px solid var(--line);box-shadow:0 12px 36px #0002;border-radius:6px}
+.shelf-filter-body label {grid-column:1/-1;display:grid;gap:4px;color:var(--subtle);font-size:12px}
+.shelf-filter-body label > span {position:static;clip-path:none;width:auto;height:auto;overflow:visible}
+.shelf-filter-body button {min-height:36px;font-size:13px}
+.story-shelf .shelf-grid {gap:28px clamp(12px,1.8vw,26px)}
+.story-shelf .shelf-card {border-bottom:0;padding:0}
+.shelf-card .shelf-art {aspect-ratio:2.05;border-radius:6px}
+.shelf-card .shelf-art.has-still:not(.portrait-still) img {height:109%;object-position:center top}
+.shelf-card .shelf-copy {padding:10px 0 0}
+.shelf-card .shelf-copy h3 {margin:0;font-size:clamp(18px,1.5vw,24px);line-height:1.35;letter-spacing:-.02em}
+.shelf-card .shelf-meta {margin-top:4px;font-size:12px;line-height:1.55;color:var(--subtle)}
+.shelf-card .shelf-copy .shelf-hook {margin-top:5px;font-size:13px;line-height:1.5}
+.shelf-availability {position:absolute;top:9px;left:9px;padding:3px 8px;background:#14161be3;color:#fff;border-radius:3px;font-size:11px;line-height:1.5;font-weight:560}
+.shelf-card > .shelf-pick-button {inset:8px 8px auto auto;background:#13151baa;color:#fff;border:1px solid #ffffff70;border-radius:4px;height:33px;width:33px}
+.shelf-card > .shelf-pick-button[aria-pressed=true] {background:#fff;color:#17181d;border-color:#fff}
+.shelf-card .shelf-jacket {padding-left:clamp(16px,2.7vw,40px);border-left:0;justify-content:center;isolation:isolate;--jacket-paper:#e0cfae;--jacket-ink:#47341b}
+.shelf-card .shelf-jacket.tone-1 {--jacket-paper:#a9bfd0;--jacket-ink:#213345}
+.shelf-card .shelf-jacket.tone-2 {--jacket-paper:#dca890;--jacket-ink:#4f281f}
+.shelf-card .shelf-jacket.tone-3 {--jacket-paper:#c3b2c0;--jacket-ink:#412b3e}
+.shelf-card .shelf-jacket::after {inset:12px 13px;border:1px solid currentColor;background:none;height:auto;opacity:.18;pointer-events:none;z-index:-1}
+.shelf-card .shelf-cover-author {display:none}
+.shelf-card .shelf-cover-title {font-size:clamp(22px,2.4vw,34px);margin:15px 10px 0 0;letter-spacing:.04em}
+.story-shelf .shelf-dialog {padding:clamp(18px,3vw,30px);width:min(650px,94vw);border-radius:10px}
+.shelf-dialog .shelf-art {margin:0;aspect-ratio:2.65;border-radius:5px}
+.shelf-dialog .shelf-dialog-head h2 {font-size:clamp(24px,4vw,32px);line-height:1.3}
+.shelf-dialog .shelf-detail-hook {font-size:17px;line-height:1.6;font-weight:600;margin:12px 0 8px}
+.shelf-dialog-actions {display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;margin:16px 0}
+.shelf-dialog-actions :is(a,button) {font-size:13px}
+.shelf-dialog-actions .shelf-pick-button {height:auto;min-height:36px;width:auto;padding:6px 9px;display:inline-flex;gap:5px}
+.shelf-research {border-top:1px solid var(--line);padding-top:10px}
+.shelf-research summary {width:fit-content;cursor:pointer;min-height:36px;font-size:14px;font-weight:600;line-height:36px}
+.shelf-research .shelf-sources {border:0}
+.shelf-compare-grid article {padding:16px 18px;border:1px solid var(--line);border-top:2px solid var(--ink);border-radius:3px;background:var(--surface)}
+.shelf-picks header {justify-content:start;flex-wrap:wrap}
+.shelf-picks header > button {margin-left:auto}
+.shelf-feedback {position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;max-width:90vw;width:max-content;background:var(--ink);color:var(--surface);border-radius:6px;padding:12px 16px;font-size:13px;box-shadow:0 4px 18px #0003}
+.shelf-feedback a {color:inherit;white-space:nowrap;text-decoration:underline}
+@media(max-width:650px) {
+  .story-shelf .shelf-tools {gap:6px;margin:10px 0 14px}
+  .story-shelf .shelf-count {font-size:11px}
+  .shelf-filter-body {left:auto;right:0;width:min(240px,calc(100vw - 82px))}
+  .shelf-heading .shelf-tabs {gap:clamp(8px,2.6vw,16px);flex-wrap:nowrap}
+  .shelf-heading .shelf-tab,.shelf-heading .shelf-picks-link {font-size:12px}
+  .shelf-heading .shelf-picks-link {gap:4px}
+  .story-shelf .shelf-grid {gap:21px 12px}
+  .shelf-card .shelf-art {aspect-ratio:1.4}
+  .shelf-card .shelf-copy {padding-top:7px}
+  .shelf-card .shelf-copy h3 {font-size:18px}
+  .shelf-card .shelf-meta {font-size:11px}
+  .shelf-card .shelf-copy .shelf-hook {font-size:12px}
+  .shelf-card .shelf-availability {top:6px;left:6px;padding:2px 5px;font-size:10px}
+  .shelf-card > .shelf-pick-button {top:5px;right:5px}
+  .shelf-dialog-actions {gap:10px}
+}
+@media(max-width:400px) {
+  .shelf-heading {column-gap:7px}
+  .shelf-heading .shelf-tabs {gap:7px}
+  .shelf-heading .shelf-tab {white-space:normal}
+}

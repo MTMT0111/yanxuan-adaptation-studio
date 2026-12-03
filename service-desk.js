@@ -22,15 +22,21 @@ function route() {
   let anchor = location.hash.slice(1);
   try { anchor = decodeURIComponent(anchor); } catch { anchor = ''; }
   const isCase = /^(?:case-|study-|screen-studies$|audience-|works-index$)/u.test(anchor);
-  const isExchange = !anchor || anchor === 'exchange' || anchor.startsWith('exchange-');
-  if (isExchange) void startExchange();
+  const authorIntake = ['author-intake','exchange-submit'].includes(anchor);
+  const publishing = ['publishing-desk','exchange-edit','exchange-editor-tools','exchange-source-tools'].includes(anchor);
+  const isExchange = !authorIntake && !publishing && (!anchor || anchor === 'exchange' || anchor.startsWith('exchange-'));
+  if (isExchange || authorIntake || publishing) void startExchange();
   const globalDesk = anchor === 'global-desk' || anchor.startsWith('global-desk/ref/');
-  const name = globalDesk ? 'global-desk' : isExchange ? 'exchange' : isCase ? 'case-library' : anchor.startsWith('materials-') ? 'materials' : destinations.has(anchor) ? anchor : 'workbench';
+  const name = authorIntake ? 'author-intake' : publishing ? 'publishing-desk' : globalDesk ? 'global-desk' : isExchange ? 'exchange' : isCase ? 'case-library' : anchor.startsWith('materials-') ? 'materials' : destinations.has(anchor) ? anchor : 'workbench';
   for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== name;
-  const primary = isExchange ? 'exchange' : ['workbench','screening','scene-review','cooperation','projects','buyer-desk','decisions','global-desk'].includes(name) ? 'screening' : 'resources';
-  document.querySelector('#back-resources').hidden = primary !== 'resources' || ['resources','example-template'].includes(name);
+  const primary = isExchange ? 'exchange' : authorIntake ? 'exchange-submit' : 'screening';
+  const resourceView = ['resources','materials','prompt-studio','craft-skills','case-library','daily-research','reference-shelf','example-template','international-example'].includes(name);
+  document.querySelector('#back-resources').hidden = !resourceView || ['resources','example-template'].includes(name);
   document.querySelector('#editor-subnav').hidden = primary !== 'screening';
-  document.querySelector('#resources-subnav').hidden = primary !== 'resources';
+  document.querySelector('.studio-menu').open = false;
+  if (publishing && anchor.startsWith('exchange-')) {
+    document.getElementById(anchor==='exchange-source-tools' ? anchor : 'exchange-editor-tools').open=true;
+  }
   const secondary = isCase ? 'screen-studies' : name==='scene-review' ? 'screening' : name === 'international-example' ? 'example-template' : name;
   for (const link of document.querySelectorAll('.studio-subnav a')) {
     if (link.hash === '#' + secondary) link.setAttribute('aria-current','page');
@@ -62,6 +68,13 @@ function route() {
 }
 route();
 window.addEventListener('hashchange', route);
+const menu=document.querySelector('.studio-menu');
+document.addEventListener('click',event=>{
+  if (menu.open && (!menu.contains(event.target) || event.target.closest('a'))) menu.open=false;
+});
+document.addEventListener('keydown',event=>{
+  if (event.key==='Escape' && menu.open) {menu.open=false;menu.querySelector('summary').focus();}
+});
 
 function element(tag, text) {
   const item = document.createElement(tag);

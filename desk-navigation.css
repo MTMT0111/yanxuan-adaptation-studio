@@ -2,6 +2,42 @@
   border-bottom: 1px solid var(--line, #a7a7a7);
   background: var(--surface);
 }
+.studio-subnav:has(.studio-menu) {position:relative;z-index:5}
+.studio-subnav:has(.studio-menu) .shell {position:relative;align-items:center;overflow:visible}
+.studio-menu {margin-left:auto}
+.studio-menu > summary {padding:10px 2px;color:var(--ink);font-size:13px;cursor:pointer}
+.studio-menu-body {position:absolute;right:0;top:100%;width:min(590px,100%);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:20px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 24px #0002;border-radius:6px}
+.studio-menu-body h2 {margin:0 0 7px;color:var(--muted);font-size:12px;font-weight:550}
+.studio-menu-body section a {display:block;width:fit-content;padding:6px 0;border:0;color:var(--ink);line-height:1.4}
+.studio-menu-body section a:hover {text-decoration:underline}
+.market-form-page {max-width:800px;padding-block:clamp(24px,4vw,48px) 70px}
+.market-form-page > header {display:flex;align-items:baseline;justify-content:space-between;gap:1em;margin-bottom:20px}
+.market-form-page header h1 {font-size:clamp(26px,3vw,36px);letter-spacing:-.035em}
+.market-form-page header a {font-size:13px}
+.market-form-page .ex-form {padding:clamp(16px,3vw,30px);border:1px solid var(--line);background:var(--surface);border-radius:6px}
+.market-form-page .ex-public {margin-bottom:12px}
+.market-case-notes > details {margin-top:0;border-block:1px solid var(--line);padding:12px 0}
+.market-case-notes > details > summary {font-size:15px;font-weight:600;cursor:pointer}
+#exchange .ex-mast {width:min(1232px,calc(100% - 48px));margin:22px auto 0;border-radius:6px;background:#16171a}
+#exchange .ex-cover {object-position:70% 46%}
+#exchange .ex-mast::before {background:linear-gradient(90deg,#121317 2%,#121317f0 20%,#12131780 48%,#12131708 80%)}
+#exchange .ex-mast-inner {min-height:clamp(108px,9vw,124px);padding:16px clamp(20px,3vw,42px);width:100%}
+#exchange .ex-mast h1 {font-size:clamp(27px,3vw,43px);letter-spacing:-.035em}
+#exchange .ex-mast p {font-size:14px;margin-top:7px;color:#ece7df}
+#exchange.market-reading :is(.ex-mast,#story-shelf) {display:none}
+#exchange.market-reading .ex-body {max-width:850px}
+#exchange .ex-detail {border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:clamp(18px,3vw,34px)}
+#exchange .ex-detail details {border-top:1px solid var(--line);margin-top:15px;padding-top:12px}
+#exchange .ex-detail .ex-links {margin-top:12px}
+@media(max-width:650px) {
+  #exchange .ex-mast {width:calc(100% - 24px);margin-top:10px}
+  #exchange .ex-mast-inner {min-height:78px;padding:12px 14px}
+  #exchange .ex-mast h1 {font-size:24px}
+  #exchange .ex-mast p {font-size:12px;margin-top:2px}
+  #exchange .ex-cover {object-position:67% 48%}
+  #exchange .ex-mast::before {background:linear-gradient(90deg,#17181ce8 12%,#17181cb0 56%,#17181c19)}
+  .studio-menu-body {gap:12px;padding:15px}
+}
 .studio-subnav[hidden] { display: none; }
 .studio-subnav .shell {
   display: flex;

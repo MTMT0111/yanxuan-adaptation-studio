@@ -1,4 +1,7 @@
 export const interfaceCopy = {
+  '作品市场':'Marketplace','工作台':'Workspace','工作菜单':'Workspace menu','选稿与审阅':'Editorial review',
+  '项目对接':'Acquisitions','参考资料':'Reference library','投稿管理':'Submission management','返回作品市场':'Back to marketplace',
+  '选原作，比较试拍场景与合作条件。':'Find a story and compare its pilot scene and collaboration terms.',
   '出海对接':'International desk','初筛试读':'Screen a manuscript','出海路径':'International routes',
   '查看本作出海路径':'Open international routes for this title',
   '返回作品书架':'Back to catalogue','对接工作单':'Buyer worksheet','本次待验证问题与编辑记录':'Test question and editorial note',
