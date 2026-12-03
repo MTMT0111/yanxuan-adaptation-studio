@@ -1,4 +1,4 @@
-const destinations = new Set(['editorial-library','prompt-studio', 'craft-skills', 'cooperation', 'decisions', 'daily-research', 'workbench', 'screening', 'scene-review', 'buyer-desk', 'case-library', 'resources', 'reference-shelf', 'projects', 'materials', 'example-template', 'international-example']);
+const destinations = new Set(['editorial-library','prompt-studio', 'craft-skills', 'cooperation', 'decisions', 'daily-research', 'workbench', 'screening', 'scene-review', 'pilot-review', 'buyer-desk', 'case-library', 'resources', 'reference-shelf', 'projects', 'materials', 'example-template', 'international-example']);
 let methodsRequested = false;
 let exchangeStarted = false;
 async function startExchange() {

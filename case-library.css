@@ -2,6 +2,9 @@
 .study-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-block:18px 8px; }
 .study-controls input, .study-controls select { border:1px solid var(--line); border-radius:4px; background:var(--surface); color:var(--ink); font:inherit; font-size:13px; padding:7px 10px; max-width:100%; }
 .study-counter { color:var(--subtle); font-size:12px; }
+#scout-focus-control {display:inline-flex;align-items:center;gap:.45rem;color:var(--muted);font-size:.8rem}
+#scout-focus-control[hidden] {display:none}
+#editorial-records .scout-method-label {display:block;color:var(--ink);margin:.55rem 0 .25rem;font-weight:600}
 .study[hidden], #editorial-library [hidden] { display:none; }
 #editorial-records { margin-block-end:4rem; }
 .editorial-card { display:flex; align-items:center; gap:1rem; border-bottom:1px solid var(--line); padding:1.1rem 0; color:var(--ink); text-decoration:none; }

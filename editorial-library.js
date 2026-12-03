@@ -7,6 +7,8 @@ registerCopy({
   '编辑初筛':'Editorial screening','市场案例评析':'Market case studies','原作与短剧':'Page to screen','播出平台':'Release platform',
   '选片与评审入口':'Discovery and screening','选片参考':'Market research','红果短剧':'Hongguo','抖音创作':'Douyin','爱奇艺':'iQIYI','腾讯视频':'Tencent Video','评一篇来稿 →':'Screen a manuscript →','剧照与观众反馈':'Stills and audience notes',
   '下载 SQLite 数据库':'Download SQLite database', '资料类型':'Resource type', '短剧拆解':'Series notes',
+  '审稿关注点':'Review focus','全部关注点':'All review questions','人物选择与代价':'Character choices and costs',
+  '可拍动作与场面':'Filmable actions and scenes','章节取舍与追读':'Chapter selection and payoffs','AIGC 试拍设计':'AI pilot design',
   '小说改剧本':'Adaptation methods', '提示词':'Prompts', '全部资料':'All resources',
   '检索改编资料':'Search research', '搜索片名、改编手法或制作任务':'Search titles, techniques or tasks',
 });
@@ -97,12 +99,14 @@ function detail(item) {
   }
   return body;
 }
-function tile(item) {
+function tile(item, showReviewTask) {
   const a=link('',route(item.id));
   a.className=item.scout?'editorial-card scout-card':'editorial-card';
   if(item.scout){
     const data=node('div');
-    data.append(content('small',item.scout.platform+' · '+item.scout.format),content('h2',item.title),content('p',item.scout.hypothesis));
+    data.append(content('small',item.scout.platform+' · '+item.scout.format),content('h2',item.title));
+    if(showReviewTask) data.append(node('small',t('审稿时可以这样查','What to check in your manuscript'),'scout-method-label'));
+    data.append(content('p',showReviewTask ? item.scout.transfer : item.scout.hypothesis));
     const foot=content('span',item.scout.reach.unit,'scout-unit');
     if(item.scout.media?.image){
       const image=node('img');image.src=item.scout.media.image;image.alt='';image.loading='lazy';
@@ -123,26 +127,35 @@ function tile(item) {
 }
 const platformBar=document.getElementById('scout-platforms');
 const markets=[['','','全部平台','All platforms'],['hongguo','红果','红果','Hongguo'],['douyin','抖音','抖音','Douyin'],['iqiyi','爱奇艺','爱奇艺','iQIYI'],['tencent','腾讯','腾讯视频','Tencent Video']];
+const focusSelect=document.getElementById('scout-focus');
+const focusControl=document.getElementById('scout-focus-control');
+function scoutListPath(platform, focus) {
+  if (focus) return `scout/${platform || 'all'}/${focus}`;
+  return platform ? 'scout/'+platform : 'scout';
+}
 let lastScoutList='scout';
 function render(focusTitle=false) {
   if (root.hidden || !records) return;
   const path=location.hash.startsWith(sectionHash)?location.hash.slice(sectionHash.length):'scout';
-  const [key,marketKey]=path.split(/\//u);
-  const market=markets.find(([slug])=>slug===marketKey)?.[1]||'';
-  if(key==='scout')lastScoutList=path;
+  const [key,marketKey,focusKey]=path.split(/\//u);
+  const [platform,market]=markets.find(([slug])=>slug===marketKey) || markets[0];
+  const focus=Array.from(focusSelect.options).some(option=>option.value===focusKey) ? focusKey : '';
+  if(key==='scout')lastScoutList=scoutListPath(platform,focus);
   const item=records.find(row=>row.id===key);
   const controls=filter.closest('.study-controls');
   controls.hidden=Boolean(item);
   const isScout=!item && (key==='scout'||!key);
   platformBar.hidden=!isScout;
+  focusControl.hidden=!isScout;
+  focusSelect.value=focus;
   list.classList.toggle('scout-grid',isScout);
   const highlight=document.getElementById('scout-comparison');
-  const compared=isScout && !query.value.trim() && (!market||market==='红果') && records.find(row=>row.id==='ji-tian-zhao' && row.scout?.comparison);
+  const compared=isScout && !focus && !query.value.trim() && (!market||market==='红果') && records.find(row=>row.id==='ji-tian-zhao' && row.scout?.comparison);
   highlight.hidden=!compared;
   if(compared)highlight.replaceChildren(comparisonFigure(compared.scout,records));
   if(isScout){
     platformBar.replaceChildren(...markets.map(([slug,name,zh,en])=>{
-      const a=link(t(zh,en),route(slug ? `scout/${slug}` : 'scout'));
+      const a=link(t(zh,en),route(scoutListPath(slug,focus)));
       if(name===market)a.setAttribute('aria-current','page');
       return a;
     }));
@@ -163,14 +176,15 @@ function render(focusTitle=false) {
   const matches=records.filter(row=>{
     if (filter.value!=='all' && filter.value!==row.category) return false;
     if(isScout && market && !row.scout?.platform.includes(market))return false;
+    if(isScout && focus && !row.scout?.reviewFocus?.includes(focus))return false;
     const haystack=[row.title,row.summary,row.method,row.example,row.evidence,row.limit,...row.tags,...row.sources.map(s=>s.title)].join(' ').toLocaleLowerCase();
     return terms.every(term=>haystack.includes(term));
   });
   status.textContent=t(matches.length+' 条资料', matches.length+' resources');
-  list.replaceChildren(...matches.map(tile));
+  list.replaceChildren(...matches.map(item=>tile(item,isScout && Boolean(focus))));
   if (!matches.length) {
-    const reset=node('button',t('显示全部资料','Show all resources'),'import-action');
-    reset.type='button'; reset.onclick=()=>{query.value=''; location.hash=route('all'); render();};
+    const reset=node('button',isScout ? t('清除条件，查看全部案例','Clear filters and see all cases') : t('显示全部资料','Show all resources'),'import-action');
+    reset.type='button'; reset.onclick=()=>{query.value=''; location.hash=route(isScout ? 'scout' : 'all'); render();};
     list.append(node('p',t('没有匹配资料。','No matching resources.')),reset);
   }
 }
@@ -202,6 +216,11 @@ async function open() {
   } finally {pending=false;}
 }
 filter.onchange=()=>{location.hash=route(filter.value);};
+focusSelect.onchange=()=>{
+  const marketKey=lastScoutList.split(/\//u)[1];
+  const platform=markets.find(([slug])=>slug===marketKey)?.[0] || '';
+  location.hash=route(scoutListPath(platform,focusSelect.value));
+};
 query.oninput=()=>render();
 document.addEventListener('desk:language',()=>render());
 document.addEventListener('desk:view',open);

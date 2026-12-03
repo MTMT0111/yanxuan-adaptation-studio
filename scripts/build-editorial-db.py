@@ -119,7 +119,8 @@ def scout_entry(study):
         raise ValueError("missing study sources")
     return dict(id=study["id"], title=study["title"], category="scout", summary=study["hypothesis"],
                 method=study["transfer"], limit=study["countercheck"], evidence=study["scene"],
-                tags=[study["platform"], study["format"]], study_data=study,
+                tags=[study["platform"], study["format"], *("review:" + focus for focus in study.get("reviewFocus", []))],
+                study_data=study,
                 sources=[dict(title=required_string(s,"label"), url=required_string(s,"url"),
                               supports=required_string(s,"supports")) for s in study["sources"]])
 

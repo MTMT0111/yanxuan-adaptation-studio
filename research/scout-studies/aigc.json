@@ -1,6 +1,7 @@
 [
   {
     "id": "hongguo-song-expedition",
+    "reviewFocus": ["choice"],
     "title": "持械入宋",
     "platform": "红果短剧 / 番茄小说",
     "format": "网文改编 · AIGC 历史群像剧",
@@ -50,6 +51,7 @@
   },
   {
     "id": "douyin-paper-phone",
+    "reviewFocus": ["trial", "scene"],
     "title": "纸手机",
     "platform": "抖音",
     "format": "AIGC 亲情短片",
@@ -94,6 +96,7 @@
   },
   {
     "id": "douyin-paper-spirit",
+    "reviewFocus": ["trial", "choice"],
     "title": "百匠：纸契灵",
     "platform": "抖音",
     "format": "AIGC 国风奇幻短片",
@@ -133,6 +136,7 @@
   },
   {
     "id": "douyin-sign-film",
+    "reviewFocus": ["trial", "scene"],
     "title": "牌子",
     "platform": "抖音 / 哔哩哔哩",
     "format": "AIGC 科幻短片",
@@ -177,6 +181,7 @@
   },
   {
     "id": "douyin-cocoon-episode",
+    "reviewFocus": ["serial"],
     "title": "茧物语 · 第一集",
     "platform": "抖音",
     "format": "AIGC 连载悬疑短剧",

@@ -1,0 +1,71 @@
+#pilot-review-app {
+  --pilot-paper: var(--surface, #fff);
+  --pilot-ink: var(--ink, #181b22);
+  --pilot-muted: var(--muted, #5f6775);
+  --pilot-line: var(--line, #d8dbe2);
+  --pilot-fill: var(--surface-alt, var(--pilot-paper));
+  color: var(--pilot-ink);
+  min-width: 0;
+}
+#pilot-review-app [hidden] { display: none !important; }
+#pilot-review-app *, #pilot-review-app *::before, #pilot-review-app *::after { box-sizing: border-box; }
+#pilot-review-app :is(input,select,textarea,button) { font: inherit; }
+#pilot-review-app :is(button,select,summary) { cursor: pointer; }
+#pilot-review-app :is(button,input,select,textarea,summary):focus-visible { outline: 2px solid var(--accent,var(--pilot-ink)); outline-offset: 3px; }
+#pilot-review-app :is(button,input,select,textarea) { border: 1px solid var(--field-line,var(--pilot-line)); border-radius: 6px; color: var(--pilot-ink); background: var(--pilot-paper); }
+#pilot-review-app :is(input,select,textarea) { width: 100%; min-width: 0; display: block; margin-top: 5px; padding: 9px 11px; line-height: 1.4; }
+#pilot-review-app textarea { min-height: 64px; resize: vertical; }
+#pilot-review-app button { min-height: 38px; padding: 7px 13px; font-size: 13px; line-height: 1.45; font-weight: 650; }
+#pilot-review-app button:not(:disabled):hover { border-color: var(--pilot-ink); }
+#pilot-review-app :disabled { opacity: .52; cursor: default; }
+#pilot-review-app .pilot-tabs { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--pilot-line); border-radius: 9px; background: var(--pilot-fill); margin-bottom: 14px; max-width: 100%; }
+#pilot-review-app .pilot-tabs button { border: 0; background: transparent; font-weight: 550; }
+#pilot-review-app :is(.pilot-tabs button[aria-pressed="true"],button.pilot-primary) { color: var(--pilot-paper); background: var(--pilot-ink); border-color: var(--pilot-ink); }
+#pilot-review-app .pilot-pane { padding: clamp(14px,3vw,28px); border: 1px solid var(--pilot-line); border-radius: 12px; background: var(--pilot-paper); }
+#pilot-review-app h2 { margin: 0 0 6px; font-size: clamp(19px,2.5vw,25px); font-weight: 650; }
+#pilot-review-app h3, #pilot-review-app caption { margin: 0; text-align: left; font-size: 15px; font-weight: 650; }
+#pilot-review-app p { color: var(--pilot-muted); font-size: 13px; line-height: 1.6; margin: 3px 0 15px; }
+#pilot-review-app label, #pilot-review-app .pilot-metric dt { min-width: 0; font-size: 13px; font-weight: 600; }
+#pilot-review-app .pilot-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 18px; }
+#pilot-review-app .pilot-form > button { justify-self: start; }
+#pilot-review-app .pilot-wide { grid-column: 1 / -1; }
+#pilot-review-app .pilot-pick { display: block; max-width: 420px; margin: 12px 0; }
+#pilot-review-app .pilot-tools { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+#pilot-review-app .pilot-tools label { flex: 1 1 160px; }
+#pilot-review-app .pilot-tools button { justify-self: start; }
+#pilot-review-app .pilot-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin: 22px 0; border-block: 1px solid var(--pilot-line); }
+#pilot-review-app .pilot-metric { min-width: 0; padding: 12px 10px 12px 0; overflow-wrap: anywhere; }
+#pilot-review-app .pilot-metric dd { margin: 5px 0 3px; font: 620 clamp(19px,3vw,30px)/1.25 ui-monospace,Consolas,monospace; }
+#pilot-review-app small { font-size: 11px; line-height: 1.5; color: var(--pilot-muted); }
+#pilot-review-app .pilot-detail { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); align-items: start; gap: 24px; }
+#pilot-review-app .pilot-matrix { border-collapse: collapse; width: 100%; font-size: 13px; }
+#pilot-review-app caption { caption-side: top; padding-bottom: 8px; color: var(--pilot-ink); }
+#pilot-review-app .pilot-matrix :is(th,td) { padding: 7px 4px; border-bottom: 1px solid var(--pilot-line); text-align: start; }
+#pilot-review-app .pilot-matrix th { font-size: 12px; font-weight: 600; }
+#pilot-review-app .pilot-matrix td { font-variant-numeric: tabular-nums; }
+#pilot-review-app .pilot-time p { margin: 5px 0; }
+#pilot-review-app .pilot-time-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--pilot-line); }
+#pilot-review-app .pilot-time-row strong { margin-inline-start: auto; color: var(--pilot-ink); }
+#pilot-review-app .pilot-records { margin-top: 20px; }
+#pilot-review-app .pilot-records summary { font-size: 14px; font-weight: 650; padding: 8px 0; }
+#pilot-review-app .pilot-record { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 0; border-top: 1px solid var(--pilot-line); font-size: 13px; overflow-wrap: anywhere; }
+#pilot-review-app .pilot-record > span:first-child { min-width: 0; flex: 1; }
+#pilot-review-app .pilot-record small { display: block; }
+#pilot-review-app .pilot-empty { margin: 18px 0 0; }
+#pilot-review-app [role="status"]:empty { display: none; }
+#pilot-review-app [role="status"] { margin: 12px 0 0; color: var(--pilot-ink); font-weight: 550; }
+#pilot-correction { color: var(--pilot-ink); background: var(--pilot-paper); border: 1px solid var(--pilot-line); padding: clamp(16px,3vw,30px); border-radius: 12px; width: min(520px,calc(100% - 26px)); max-height: 90dvh; }
+#pilot-correction::backdrop { background: #17203370; }
+#pilot-review-app #pilot-correction :is(h2,p) { margin: 0; }
+@media (max-width: 700px) {
+  #pilot-review-app .pilot-detail { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  #pilot-review-app .pilot-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 510px) {
+  #pilot-review-app .pilot-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #pilot-review-app .pilot-tabs button { min-width: 0; min-height: 42px; padding: 6px 4px; }
+  #pilot-review-app .pilot-form { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  #pilot-review-app :is(input,select,textarea) { font-size: 16px; }
+  #pilot-review-app .pilot-tools label { flex-basis: 100%; }
+  #pilot-review-app .pilot-metric { padding-right: 5px; }
+}

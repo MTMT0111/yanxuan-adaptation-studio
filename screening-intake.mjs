@@ -81,6 +81,14 @@ export async function listScreeningCandidates() {
   return rows.sort((a,b) => b.createdAt.localeCompare(a.createdAt) || a.title.localeCompare(b.title));
 }
 
+export async function verifiedScreeningSource(candidate) {
+  const [rows,project]=await Promise.all([readScreenings(),getProject(candidate.projectId)]);
+  const saved=rows.find(row=>row.projectId===candidate.projectId);
+  if(!saved || saved.revision!==candidate.revision || saved.fingerprint!==candidate.fingerprint)throw new Error('revision-changed');
+  if(!project?.text || await fingerprintOf(project.text)!==saved.fingerprint)throw new Error('source-unavailable');
+  return project.text;
+}
+
 export function setScreeningDecision(projectId, revision, decision, reason, adaptationStatus, profile) {
   if (!decisions.has(decision) || !adaptationStatuses.has(adaptationStatus)
       || typeof reason !== 'string' || reason.length > 500) throw new Error('请核对初筛意见及改编状态，理由最多 500 字。');

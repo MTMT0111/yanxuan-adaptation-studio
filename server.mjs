@@ -31,6 +31,8 @@ const staticFiles = new Map([
   ['/workspace-layout.js',['workspace-layout.js','text/javascript; charset=utf-8']],
   ...['scene-review.js','scene-review-panel.js','scene-review-store.mjs','scene-ballot.mjs'].map(name=>['/'+name,[name,'text/javascript; charset=utf-8']]),
   ['/scene-review.css',['scene-review.css','text/css; charset=utf-8']],
+  ...['pilot-review.mjs','pilot-review.js','screening-brief.mjs','screening-brief-view.js'].map(name=>['/'+name,[name,'text/javascript; charset=utf-8']]),
+  ['/pilot-review.css',['pilot-review.css','text/css; charset=utf-8']],
   ['/research/shelf-sources.json',['research/shelf-sources.json','application/json; charset=utf-8']],
   ...['story-shelf.js','story-shelf-data.mjs','shelf-picks.js'].map(name=>['/'+name,[name,'text/javascript; charset=utf-8']]),
   ['/shelf-picks.css',['shelf-picks.css','text/css; charset=utf-8']],

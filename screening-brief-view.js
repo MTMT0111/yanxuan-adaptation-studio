@@ -1,0 +1,130 @@
+import { t } from './language.js';
+import { buildScreeningBrief, screeningBriefText } from './screening-brief.mjs';
+
+function element(tag,className,text) {
+  const node=document.createElement(tag);
+  if(className)node.className=className;
+  if(text)node.textContent=text;
+  return node;
+}
+
+export function mountScreeningBrief(header,load) {
+  const controls=element('div','screening-brief-controls');
+  controls.translate=false;
+  const trigger=element('button','import-action'),hint=element('small');
+  hint.id='screening-brief-hint';
+  trigger.id='screening-brief-preview';trigger.type='button';
+  trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-describedby',hint.id);
+  controls.append(trigger,hint);header.append(controls);
+
+  const dialog=element('dialog','screening-brief-dialog');
+  dialog.id='screening-brief-dialog';dialog.translate=false;
+  dialog.setAttribute('aria-labelledby','screening-brief-heading');
+  const top=element('header','screening-brief-bar'),heading=element('strong'),close=element('button','import-action');
+  heading.id='screening-brief-heading';close.type='button';close.autofocus=true;
+  top.append(heading,close);
+  const page=element('article','screening-brief-page');
+  const footer=element('footer','screening-brief-bar'),status=element('small'),download=element('button','primary');
+  status.setAttribute('role','status');download.id='screening-brief-download';download.type='button';
+  footer.append(status,download);dialog.append(top,page,footer);
+  document.body.append(dialog);
+  close.onclick=()=>dialog.close();
+  window.addEventListener('hashchange',()=>{if(dialog.open)dialog.close();});
+  let state={}, generation=0, currentBrief, reading=false;
+  const locale=()=>t('zh','en');
+  const stamp=record=>record ? record.projectId+'@'+record.revision : '';
+  function set(record,dirty,busy) {
+    const revision=stamp(record);
+    if(revision!==state.revision || dirty!==state.dirty || busy!==state.busy || locale()!==state.language) {
+      generation++;
+      reading=false;
+      if(dialog.open)dialog.close();
+    }
+    state={record,revision,dirty,busy,language:locale()};
+    const pending=!record || record.decision==='pending' || !record.reason?.trim();
+    trigger.textContent=t('预览单稿简报','Preview screening brief');
+    trigger.disabled=!record || dirty || busy || pending || reading;
+    hint.textContent=dirty ? t('先保存本次修改，再预览简报。','Save these changes to preview the brief.') : pending
+      ? t('保存入选或暂缓的判断后可用。','Available after saving a shortlist or hold decision.') : '';
+    hint.hidden=!hint.textContent;
+  }
+  function showBrief(brief) {
+    page.replaceChildren();
+    const {labels,passage}=brief;
+    function section(title) {
+      const group=element('section');group.append(element('h3','',title));page.append(group);return group;
+    }
+    const line=element('div','screening-brief-byline');
+    line.append(element('strong',brief.hold?'brief-outcome is-held':'brief-outcome',brief.decision),element('small','',brief.edition));
+    page.append(line,element('h2','',brief.title));
+    const facts=element('dl','screening-brief-facts');
+    for(const [label,value] of brief.facts){
+      const pair=element('div');pair.append(element('dt','',label),element('dd','',value));facts.append(pair);
+    }
+    page.append(facts);
+    section(labels.rationale).append(element('p','brief-rationale',brief.rationale));
+    const evidence=section(labels.evidence);
+    if(passage) {
+      evidence.append(element('blockquote','',passage.excerpt),element('small','',passage.label+' · '+brief.locator));
+    } else evidence.append(element('p','',labels.missing));
+    for(const locator of brief.otherLocators)evidence.append(element('small','',locator));
+    if(brief.citationNotice)evidence.append(element('p','',brief.citationNotice));
+    if(brief.cases.length) {
+      const cases=section(labels.cases);
+      for(const item of brief.cases) {
+        const anchor=element('a','',item.title+' ↗');
+        anchor.href=item.path;anchor.target='_blank';anchor.rel='noopener';
+        cases.append(anchor,element('p','',item.criterion));
+      }
+    }
+    const follow=section(labels.next+' · '+brief.action);
+    for(const item of brief.next)follow.append(element('p','',item));
+    const open=section(labels.open);
+    for(const item of brief.openItems)open.append(element('p','',item));
+  }
+  function failure(error) {
+    if(error.message==='revision-changed')return t('已存判断发生变化。请关闭简报，重新核对最新版本。','The saved decision changed. Close the brief and review the latest version.');
+    if(error.message==='rationale-contains-manuscript')return t('判断依据包含整篇原稿。请改写为简短判断后保存。','The rationale contains the full manuscript. Save a concise editorial judgment first.');
+    return t('无法核对本稿及其已存判断，请重新打开来稿复核。','The saved manuscript and decision could not be verified. Reopen the manuscript to review them.');
+  }
+  async function readBrief() {
+    const {record,language}=state;
+    const source=await load(record);
+    return buildScreeningBrief(record,source,language,location.href);
+  }
+  trigger.onclick=async()=>{
+    if(trigger.disabled)return;
+    const token=++generation;
+    reading=true;trigger.disabled=true;
+    currentBrief=null;
+    heading.textContent=t('单稿初筛简报','Manuscript screening brief');
+    close.textContent=t('关闭','Close');
+    status.textContent=t('正在核对本机已存版本…','Checking the saved local version…');
+    download.textContent=t('下载简报 TXT','Download TXT');download.disabled=true;
+    page.replaceChildren();dialog.showModal();
+    try {
+      const brief=await readBrief();
+      if(token!==generation || !dialog.open)return;
+      currentBrief=brief;showBrief(brief);
+      status.textContent=brief.labels.internal;download.disabled=false;
+    } catch(error){if(token===generation)status.textContent=failure(error);}
+    finally {if(token===generation){reading=false;trigger.disabled=false;}}
+  };
+  download.onclick=async()=>{
+    if(!currentBrief || download.disabled)return;
+    const token=generation;
+    download.disabled=true;
+    try {
+      const refreshed=await readBrief();
+      if(token!==generation || !dialog.open)return;
+      const content=screeningBriefText(refreshed);
+      if(content!==screeningBriefText(currentBrief))throw new Error('revision-changed');
+      const url=URL.createObjectURL(new Blob(['\uFEFF',content],{type:'text/plain;charset=utf-8'}));
+      const link=element('a');
+      link.href=url;link.download=refreshed.title.replace(/[<>:"/\\|?*\u0000-\u001f]/gu,'_').slice(0,80)+'-'+refreshed.labels.heading+'-v'+state.record.revision+'.txt';
+      link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      status.textContent=t('已下载当前版本','Current version downloaded');download.disabled=false;
+    } catch(error){if(token===generation){status.textContent=failure(error);currentBrief=null;}}
+  };
+  return {set};
+}
