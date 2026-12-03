@@ -1,0 +1,424 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "type": "two-independent-ai-reads",
+  "reference": "second-reader; no human or market outcome",
+  "baselineVersion": "intake-evidence-v3",
+  "cases": [
+    {
+      "id": "Q42",
+      "title": "是女配但自带弹幕",
+      "author": "蘑菇伞人",
+      "url": "https://story.zhihu.com/mvip/polymeric/content/1876950442015064064",
+      "scope": "preview",
+      "chars": 234,
+      "paragraphs": 10,
+      "sha256": "67dc2c9cc1493610522ba30c82b582980a6a9d9620d91ce68c756ace73b472e3",
+      "first": {
+        "decision": "advance",
+        "paragraphs": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5",
+          "P7",
+          "P8"
+        ],
+        "scene": "一肩扁担在路口停住，人物听见婴儿的哭声，折回大路；让哭声随她的脚步退远，送饭这件小事当场变了性质。",
+        "reason": "主角已经改变走向，婴儿仍留在她看不见的位置。观众既能担心孩子由谁照料，也能理解她有理由回避一段可能吞掉返城机会的人生。",
+        "missing": "人物细看弹幕在改道之后。她转身时已经读到了什么、改道后谁接手照看孩子，都未坐实。",
+        "next": "索岔路前后连续章，核对转身前的知情范围，再找改道后的第一个现实后果。若只剩弹幕复述旧命运，后续开发价值会下降。"
+      },
+      "second": {
+        "decision": "advance",
+        "paragraphs": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5",
+          "P6",
+          "P7"
+        ],
+        "scene": "送饭人看见弹幕，听见前方婴儿哭声，挑着扁担折回路口、改走大路。哭声随距离变小，她才仔细辨认弹幕里关于捡孩子的预告。",
+        "reason": "返身、换路和渐远的哭声给出了能直接复核的空间变化，随后的预告让观众知道这一次绕行可能改变什么。读下一章可以验证选择有没有后果。",
+        "missing": "她改道时已看到弹幕，但正文在改道后才写她认真读懂，不能据此演成她事前已知道全部命运。婴儿此刻是否被别人发现也未知。",
+        "next": "索改道后的完整一章，找谁实际接触了孩子、或谁因她走另一条路而改变行动。若后文只继续展示预告，延后开发。"
+      },
+      "recommendation": "advance",
+      "editorNote": [
+        "一条岔路就能拍出人物违背原有命运的决定，渐远的哭声交代空间变化。索改道后的连续一章，看谁接触到婴儿、谁改变了打算。",
+        "A change of route makes the choice visible. Request the next chapter to see who reaches the baby and whose plans change."
+      ],
+      "baselineCues": [],
+      "replayedCues": [
+        "visual"
+      ],
+      "replayedEvidence": [
+        {
+          "id": "visual",
+          "paragraph": "P3",
+          "start": 35,
+          "end": 57
+        }
+      ]
+    },
+    {
+      "id": "Q28",
+      "title": "胎里素宝宝",
+      "author": "嘻嘻嘻嘻",
+      "url": "https://story.zhihu.com/mvip/polymeric/content/1728734807834783744",
+      "scope": "preview",
+      "chars": 201,
+      "paragraphs": 11,
+      "sha256": "32cf1bd7b286ddd07ff029bfe5094aa8a343181d554d52bfde446573e647b3e1",
+      "first": {
+        "decision": "advance",
+        "paragraphs": [
+          "P3",
+          "P5",
+          "P7",
+          "P8",
+          "P9",
+          "P10",
+          "P11"
+        ],
+        "scene": "亲戚出声劝阻之后，准妈妈把目光从众人移到身为医生的岚岚，把一场争论变成了必须有人当众接住的问话。",
+        "reason": "点名让医生的身份卷入家庭决定。她若附和，这话可能被当作喂养计划的依据；她若反对，亲戚之间就要承担当面冲突。上一次也被这样问过，给了两次回答可供对照的切口。",
+        "missing": "目前只有计划和提问，没有医生的两次答复，也没有实际喂养或孩子后果的证据。",
+        "next": "索本次问答及往事对应的连续段，逐句核对哪一次回答真的改变了家人的行动。若一直停在争辩，复审优先级下调。"
+      },
+      "second": {
+        "decision": "advance",
+        "paragraphs": [
+          "P3",
+          "P4",
+          "P5",
+          "P7",
+          "P8",
+          "P9",
+          "P10",
+          "P11"
+        ],
+        "scene": "准妈妈宣布孩子出生后的喂养打算，亲戚接连劝阻。她转眼点名家里的医生，要医生当众支持她。",
+        "reason": "这次点名改变了争执的对象。刚才只是听众的医生现在要公开回应，而且她记得自己上一次也被问过。即使只拍说话人的视线和医生停顿，抉择落到谁身上也清楚。",
+        "missing": "未见医生答话、准妈妈改主意或任何喂养结果。重来一次的利害暂时只在医生的记忆中。",
+        "next": "索医生被点名之后的一章，同时核对她这次的实际回答，以及亲属听后做出的第一件不同的事；若只有争论轮番重复，降为暂缓。"
+      },
+      "recommendation": "advance",
+      "editorNote": [
+        "家人把医生当众点名，争执从一桌人的看法变成一个人必须作答。索回答及随后的家庭行动，核对她的话有没有改变决定。",
+        "A public question puts the doctor on the spot. Request the answer and its first consequence for the family."
+      ],
+      "baselineCues": [],
+      "replayedCues": [],
+      "replayedEvidence": []
+    },
+    {
+      "id": "Q76",
+      "title": "重回认亲前",
+      "author": "曼芜",
+      "url": "https://story.zhihu.com/mvip/polymeric/content/1728735425035005952",
+      "scope": "preview",
+      "chars": 200,
+      "paragraphs": 9,
+      "sha256": "47b990ee069f57b1e2151df8aa14e382944d79664d50222a82acbb3ad0ffbce8",
+      "first": {
+        "decision": "advance",
+        "paragraphs": [
+          "P3",
+          "P4",
+          "P5",
+          "P7",
+          "P8",
+          "P9"
+        ],
+        "scene": "前一次认亲后的葬礼上，父母把悲痛转向刚寻回的女儿；回到认亲当天，先唤醒她的却是陪她坐公交的养母。相册和摇醒她的那只手都有具体人物可演。",
+        "reason": "父母看相册落泪、在葬礼上指责女儿，是可见的家庭反应。回到公交车时，身边这个陪她来认亲的人使她的第一次回应有了承受对象，值得追一小段。",
+        "missing": "此前的伤亡都由叙述压缩交代。相册内容、父母如何归责、重来后的女儿是否作出不同选择，仍待相邻文字核对。",
+        "next": "索公交到认亲见面的连续段，重点看她对养母说的第一句话或做的第一件事如何改变两人的去向。若下车后仍只是追述身世，降低优先级。"
+      },
+      "second": {
+        "decision": "advance",
+        "paragraphs": [
+          "P3",
+          "P4",
+          "P5",
+          "P7",
+          "P8",
+          "P9"
+        ],
+        "scene": "父母翻看养女留下的相册，随后在葬礼上当面责怪刚相认的女儿。回到认亲当天，先摇醒她的人是养母。",
+        "reason": "同一个女孩在两家人面前受到的待遇可以靠演员和一本相册拍清。葬礼上父母把责任推到她身上，交代了她再去认亲要承担什么，足以追读一次选择。",
+        "missing": "段落把看相册和葬礼分别交代，不能断定相册在葬礼上出现。重来以后只看到养母叫醒她，尚无她主动应对的动作。",
+        "next": "索要紧接公交到站的完整一章。定位她遇到第一个可以改变的节点时说了或做了什么，以及在场的人是否因此换了一种做法。"
+      },
+      "recommendation": "advance",
+      "editorNote": [
+        "相册和公交车上的唤醒给了演员两种可演的亲情。索到站至认亲的一章，看女主重来后第一次主动改变了什么。",
+        "The family album and the moment on the bus give the cast two distinct relationships to play. Request the reunion to see what the lead changes."
+      ],
+      "baselineCues": [],
+      "replayedCues": [],
+      "replayedEvidence": []
+    },
+    {
+      "id": "Q53",
+      "title": "继后",
+      "author": "做个梦给你",
+      "url": "https://story.zhihu.com/mvip/polymeric/content/1946528577282615281",
+      "scope": "preview",
+      "chars": 207,
+      "paragraphs": 7,
+      "sha256": "04bce00beeb501a516362bbf3c2f4e31d25bcc662697477e80cd0875da8660c1",
+      "first": {
+        "decision": "hold",
+        "paragraphs": [
+          "P4",
+          "P5",
+          "P6",
+          "P7"
+        ],
+        "scene": "轿子落地，轿外催请，镜头从盖头底下看到角门；人物要从这道门进去，次日还要按身份迎接正妃。",
+        "reason": "入门的路线和迎驾职责能让人看见等级。此刻当事人的反应止于失落，谁在借礼数逼她做什么、她的回应会让谁为难，都尚无着落。",
+        "missing": "前文指代不完整。明日的迎驾是预告，选段没有给出迎驾现场的阻力或结果。",
+        "next": "暂列候补。若补到角门前后连续页，核对催请者提出什么具体要求，以及她服从或拖延会改变哪位在场者的处境。"
+      },
+      "second": {
+        "decision": "hold",
+        "paragraphs": [
+          "P4",
+          "P5",
+          "P6",
+          "P7"
+        ],
+        "scene": "迎正妃的大婚在次日，眼下轿子落地，有人请妾室下轿。盖头底下，她看见眼前是角门。",
+        "reason": "盖头缝隙中的角门能把身份落差拍出来。当前变化仅到她看到入口后黯然，门前尚未出现要另一人回应或改变安排的行动。",
+        "missing": "不清楚谁指定这道门、当事人有无异议，开头缺失的指代也不能填作她遭遇了具体抢夺。",
+        "next": "若有门前或次日迎驾的相邻正文，定位一次可改变礼序的要求、拒绝或服从及其后果，再评这一次入门是否值得单独开发。"
+      },
+      "recommendation": "hold",
+      "editorNote": [
+        "角门与盖头能交代位次，现有片段止于人物察觉处境。先放在候补，若相邻场有一次会改变婚礼安排的回应，再排复审。",
+        "The side gate conveys rank. Keep this scene in reserve until an adjacent passage shows a response that changes the ceremony."
+      ],
+      "baselineCues": [],
+      "replayedCues": [],
+      "replayedEvidence": []
+    },
+    {
+      "id": "Q17",
+      "title": "替罪羊",
+      "author": "核融炉",
+      "url": "https://story.zhihu.com/mvip/polymeric/content/1628715490779504640",
+      "scope": "preview",
+      "chars": 206,
+      "paragraphs": 4,
+      "sha256": "c1687d32deb4b20d9812a7ebde188bbd607140300196d152f17f3179e01defbc",
+      "first": {
+        "decision": "insufficient",
+        "paragraphs": [
+          "P1",
+          "P3",
+          "P4"
+        ],
+        "scene": "赶稿的一方留在桌前，另一方在生态缸前照料动物。可用这样的同场调度呈现末段概述的婚后分工。",
+        "reason": "最初有意见的伴侣后来承担了较多照料工作，关系确有变化。材料把转变跨年讲完，读者看不到哪件事使她改了主意，也看不到两人有谁为这个转变付出明确代价。",
+        "missing": "缺一次能指到具体时刻的分歧、请求或拒绝。不能从饲养特殊宠物推断夫妻间另有隐情。",
+        "next": "暂缓排入索章队列。有补充材料时，先定位妻子第一次主动接过照料的那一次；若只有生活习惯的交代，仍缺选场依据。"
+      },
+      "second": {
+        "decision": "insufficient",
+        "paragraphs": [
+          "P1",
+          "P3",
+          "P4"
+        ],
+        "scene": "家中有专门的生态缸，夫妻由对爬宠态度不同到一起照看。写作者忙于赶稿的时候，妻子承担了更多照料。",
+        "reason": "环境和日常分工已经建立，但妻子对爬宠改观写成一段时间的概述，照顾更多也是反复发生的习惯，无法从这几段圈定是哪次举动改变了两人的关系。",
+        "missing": "缺一次具体照料事件及其即时后果。生态缸能入镜，本身不能证明接下来会发生危险或夫妻冲突。",
+        "next": "若后续能提供一次发生在生态缸边的具体事件，查清谁先采取什么行动、另一人因此改做什么，再考虑索取整章。"
+      },
+      "recommendation": "insufficient",
+      "editorNote": [
+        "生态缸足以建立场景，几段文字却概述了多年的日常分工。先补一次妻子主动接手照料或改变主意的具体事件。",
+        "The enclosure establishes a setting. Request one specific incident showing the wife taking over or changing her mind."
+      ],
+      "baselineCues": [],
+      "replayedCues": [],
+      "replayedEvidence": []
+    },
+    {
+      "id": "Q64",
+      "title": "花非花雾非雾",
+      "author": "一颗大苹果",
+      "url": "https://story.zhihu.com/mvip/polymeric/content/1871151547167141888",
+      "scope": "preview",
+      "chars": 193,
+      "paragraphs": 8,
+      "sha256": "bc7a88ead48f8d0b4dfafe6d916e0969cd204da59072969e5c83fbc2a1d03af5",
+      "first": {
+        "decision": "hold",
+        "paragraphs": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5",
+          "P7",
+          "P8"
+        ],
+        "scene": "镜前的女子脸色发白，正等一个众人称许的求亲者到门；她知道对方另有所爱。选段实际拍得到的是镜前失态，登门仍在预期中。",
+        "reason": "女方的敌意、家人的欣赏和即将公开的提亲形成三方压力。缺少她借助已知信息作出的第一步，眼下不足以判断哪两人能在场上真正交手。",
+        "missing": "提亲者的公开行动、丫鬟自身立场与女方第一次应对都未在本段发生。",
+        "next": "暂列候补。若有提亲当场文字，先查女方做了什么令求亲者、父兄或丫鬟中的一人必须调整原来的打算。"
+      },
+      "second": {
+        "decision": "insufficient",
+        "paragraphs": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5",
+          "P6",
+          "P7",
+          "P8"
+        ],
+        "scene": "女子在镜前发抖，心里盘算如何对付即将上门提亲的人。其余段落交代她对他喜欢谁的判断和家人过去对他的评价。",
+        "reason": "镜前反应可以拍，提亲与真正意中人的错位也清楚，但尚未看到来客进门、丫鬟表态或女子实行一项会改变求亲现场的选择。",
+        "missing": "可拍的反应和她掌握的秘密之间，还缺一次能被在场人感知的行动。",
+        "next": "若另有上门提亲当场的材料，只核对她是否动用了所知的秘密、以及哪一方因此改变答复，再决定是否索章。"
+      },
+      "recommendation": "insufficient",
+      "editorNote": [
+        "试读交代了提亲对象的错位，恰好停在双方交手之前。两评有分歧，保留在待补队列，先要提亲现场以及第一个被改变的答复。",
+        "The proposal is set up but the encounter is missing. Keep it open and request the proposal itself and the first changed reply."
+      ],
+      "baselineCues": [],
+      "replayedCues": [],
+      "replayedEvidence": []
+    },
+    {
+      "id": "Q31",
+      "title": "一件小事",
+      "author": "鲁迅",
+      "url": "https://zh.wikisource.org/w/index.php?oldid=10675925",
+      "scope": "full",
+      "chars": 1029,
+      "paragraphs": 18,
+      "sha256": "1d3ea594c49872a3b191d2859d935f8254f95fc62e29fbca5d032c070c11678c",
+      "first": {
+        "decision": "advance",
+        "paragraphs": [
+          "P4",
+          "P6",
+          "P7",
+          "P11",
+          "P13",
+          "P14",
+          "P15",
+          "P16"
+        ],
+        "scene": "乘客催走，车夫却撂下车把扶起跌倒的老人，一步步送往警所。车上只留下催促的人，直到巡警出来，他才下车掏钱。",
+        "reason": "车夫选择中断生意，把老人送到人前；乘客原想赶路、避免纠缠，却成了被留下的人。钱最后从乘客手中交给巡警，能让观众重新理解开头那一声催促。",
+        "missing": "乘客自己也说不清这把钱代表什么；老人的伤情和车夫停工的最终损失都没有交代。",
+        "next": "用车把、警所门口和乘客停坐的位置排一场走位，删去内心独白试读。检查观众是否看得出催促落空以及递钱时的迟疑，同时保留这把钱意义未定的余地。"
+      },
+      "second": {
+        "decision": "advance",
+        "paragraphs": [
+          "P4",
+          "P6",
+          "P7",
+          "P9",
+          "P11",
+          "P13",
+          "P14",
+          "P15",
+          "P16"
+        ],
+        "scene": "乘客催车夫继续赶路，车夫放下车，扶起跌倒的妇人，听她说受了伤便搀她走向巡警分驻所。乘客最后下车，抓了一把铜元托巡警转交。",
+        "reason": "车夫放下车把，已经改变了两个人的处境。妇人有人搀扶，乘客的行程中断。同一个催车人后来主动掏钱，两个可见动作足以支撑一场戏。",
+        "missing": "无法确认车夫听见了催促，不能演成他刻意教训乘客。乘客自己也说不清掏钱的用意。",
+        "next": "围绕停车至交钱排一版竖屏走位，保留乘客留在车上看着二人走远的时间。让看片人指出他何时开始迟疑，再核对交钱是否被演成普通付车费。"
+      },
+      "recommendation": "advance",
+      "editorNote": [
+        "车夫停车搀人，让想赶路的乘客留下；后来才有递钱的一幕。可围绕这段试排走位，看看观众能否看出乘客前后态度的变化。",
+        "The driver stops to help and leaves his passenger waiting. Block the scene and test whether viewers can read the passenger’s change of heart."
+      ],
+      "baselineCues": [],
+      "replayedCues": [
+        "visual"
+      ],
+      "replayedEvidence": [
+        {
+          "id": "visual",
+          "paragraph": "P11",
+          "start": 633,
+          "end": 653
+        }
+      ]
+    },
+    {
+      "id": "Q09",
+      "title": "孔乙己",
+      "author": "鲁迅",
+      "url": "https://zh.wikisource.org/w/index.php?oldid=2605389",
+      "scope": "full",
+      "chars": 2611,
+      "paragraphs": 14,
+      "sha256": "9c4604651fadb8a46fa1a6f6f9e73c9eb7531630ace27a8986ef56d8a2067b46",
+      "first": {
+        "decision": "advance",
+        "paragraphs": [
+          "P4",
+          "P5",
+          "P10",
+          "P11",
+          "P12"
+        ],
+        "scene": "复审门槛卖酒一场。伙计先听见熟客点酒，得站起来才找到声音的主人；隔着门槛递酒收钱，才看清客人的手已经被当成了脚。",
+        "reason": "掌柜有机会让熟客安静地完成一笔买卖，却当众追问欠账和伤腿。客人付得起这碗酒，仍躲不开围观；经伙计的手交接零钱，把他所见的变化拍到了。",
+        "missing": "伤腿经过来自别人的转述，死亡也是叙述者推测。用掌柜与酒客的笑声调动气氛，很容易把受辱者拍成笑料。",
+        "next": "围绕门槛试一页分镜，现场走一遍柜台内伙计的视线，检验观众能否顺序发现客人坐得低、手上有泥、离开时靠手移动。"
+      },
+      "second": {
+        "decision": "advance",
+        "paragraphs": [
+          "P4",
+          "P10",
+          "P11",
+          "P12",
+          "P13"
+        ],
+        "scene": "伙计听见熟悉的点酒声，却看不到人，站起来才发现客人坐在门槛下。掌柜提旧账又追问他的腿，客人恳求他住口，交出四文钱，最后用沾泥的手撑着身子离开。",
+        "reason": "柜台上下的高度差把身体处境和两人的关系放在同一个画面里。掌柜的追问招来笑声，客人从解释转为央求；先闻声后见人的揭示能在一处场景内完成。",
+        "missing": "关于断腿的来历有酒客的转述和当事人的另一种说法。后文也没有目击他的死亡。",
+        "next": "只排最后一次买酒，从伙计视点试拍第一次看见门槛下的人以及接钱时看见手上泥的两次揭示。检查观众能否在他用手离开之前自行明白泥从哪里来。"
+      },
+      "recommendation": "advance",
+      "editorNote": [
+        "先听声，再看见门槛下的人。选最后一次买酒，用柜台高低、手上的泥和众人的笑声检验观众能否自行理解处境。",
+        "On the last visit, test whether the counter height, the mud on the customer’s hands and the laughter tell the story without explanation."
+      ],
+      "baselineCues": [
+        "visual"
+      ],
+      "replayedCues": [
+        "visual"
+      ],
+      "replayedEvidence": [
+        {
+          "id": "visual",
+          "paragraph": "P11",
+          "start": 2436,
+          "end": 2473
+        }
+      ]
+    }
+  ],
+  "replayVersion": "intake-evidence-v4"
+}

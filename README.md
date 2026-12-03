@@ -6,6 +6,8 @@
 
 [进入作品选片厅](https://mtmt0111.github.io/yanxuan-adaptation-studio/) · [作者征稿入口](https://mtmt0111.github.io/yanxuan-adaptation-studio/#exchange-submit) · [流程、行业参照与转化指标](docs/platform-exchange.md)
 
+**看一轮真实选稿怎么做。** 两次独立 AI 读稿审了 6 篇盐言官方试读和 2 篇公版全文。《是女配但自带弹幕》岔路前的一次改道获得两票索章，《花非花雾非雾》则让两位审稿者在“暂缓”和“待补提亲现场”之间产生分歧。每篇都可查段号、双方判断和原始出处。[打开逐篇结果](https://mtmt0111.github.io/yanxuan-adaptation-studio/#pilot-field) · [样本范围与复盘](docs/field-read-2026-12-04.md)
+
 平台编辑可以从 [跨平台案例评析](https://mtmt0111.github.io/yanxuan-adaptation-studio/#editorial-library/scout) 选择一条观察，带进具体稿件复核。每条案例注明主创、原作、场面、传播指标和观众样本，另列其他可能解释。初筛可记录知乎盐言、起点、番茄或其他稿源，区别整篇、开篇、单卷与连载。需要看 AIGC 制作可行性时，可导入同一场的两份样片，保存实际使用的提示词和人工看片结论。[提示词试片对照](https://mtmt0111.github.io/yanxuan-adaptation-studio/#prompt-studio/compare) · [平台试点判定与校准手册](docs/scout-calibration.md)
 
 ![跨平台选片研究，包含同档期热度对照、剧照和带出处的案例入口](docs/demo/market-evidence.webp)

@@ -69,6 +69,7 @@ export function assessBuyerFit(brief,candidate) {
   function record(code,state,zh,en) { reasons.push({code,state,zh,en}); }
   if (candidate.decision === 'hold') record('editor','mismatch','编辑已暂缓此稿。','The intake editor placed the manuscript on hold.');
   else if (candidate.decision === 'shortlist') record('editor','met','已入选编辑复审。','Shortlisted for editorial review.');
+  else if (candidate.decision === 'insufficient') record('editor','missing','初筛已完成，编辑正在等候补充材料。','The first read is complete. The editor is awaiting additional material.');
   else record('editor','missing','待编辑完成初筛。','An intake decision is pending.');
 
   if (sourceTypes.has(supply.sourceType) && supply.sourceType !== 'unknown' && supply.sourceRef?.trim()) {

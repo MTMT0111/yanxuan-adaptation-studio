@@ -42,10 +42,10 @@ export function mountScreeningBrief(header,load) {
     }
     state={record,revision,dirty,busy,language:locale()};
     const pending=!record || record.decision==='pending' || !record.reason?.trim();
-    trigger.textContent=t('预览单稿简报','Preview screening brief');
+    trigger.textContent=record?.decision==='insufficient' ? t('预览索章简报','Preview material request') : t('预览单稿简报','Preview screening brief');
     trigger.disabled=!record || dirty || busy || pending || reading;
     hint.textContent=dirty ? t('先保存本次修改，再预览简报。','Save these changes to preview the brief.') : pending
-      ? t('保存入选或暂缓的判断后可用。','Available after saving a shortlist or hold decision.') : '';
+      ? t('保存初筛结论和判断依据后可预览。','Save a screening decision and its rationale to preview a brief.') : '';
     hint.hidden=!hint.textContent;
   }
   function showBrief(brief) {
@@ -62,7 +62,9 @@ export function mountScreeningBrief(header,load) {
       const pair=element('div');pair.append(element('dt','',label),element('dd','',value));facts.append(pair);
     }
     page.append(facts);
+    section(labels.observation).append(element('p','',brief.observation));
     section(labels.rationale).append(element('p','brief-rationale',brief.rationale));
+    for(const [label,value] of brief.request || [])section(label).append(element('p','',value));
     const evidence=section(labels.evidence);
     if(passage) {
       evidence.append(element('blockquote','',passage.excerpt),element('small','',passage.label+' · '+brief.locator));
@@ -79,12 +81,15 @@ export function mountScreeningBrief(header,load) {
     }
     const follow=section(labels.next+' · '+brief.action);
     for(const item of brief.next)follow.append(element('p','',item));
-    const open=section(labels.open);
-    for(const item of brief.openItems)open.append(element('p','',item));
+    if(brief.openItems.length) {
+      const open=section(labels.open);
+      for(const item of brief.openItems)open.append(element('p','',item));
+    }
   }
   function failure(error) {
     if(error.message==='revision-changed')return t('已存判断发生变化。请关闭简报，重新核对最新版本。','The saved decision changed. Close the brief and review the latest version.');
-    if(error.message==='rationale-contains-manuscript')return t('判断依据包含整篇原稿。请改写为简短判断后保存。','The rationale contains the full manuscript. Save a concise editorial judgment first.');
+    if(error.message==='rationale-contains-manuscript')return t('简报字段包含整篇原稿。请简写为判断或问题后保存。','A brief field contains the full manuscript. Save a concise judgment or question first.');
+    if(error.message==='request-required')return t('请补齐所需章段和待核因果，再保存判断。','Save the requested passage and causal question before previewing.');
     return t('无法核对本稿及其已存判断，请重新打开来稿复核。','The saved manuscript and decision could not be verified. Reopen the manuscript to review them.');
   }
   async function readBrief() {
@@ -97,7 +102,7 @@ export function mountScreeningBrief(header,load) {
     const token=++generation;
     reading=true;trigger.disabled=true;
     currentBrief=null;
-    heading.textContent=t('单稿初筛简报','Manuscript screening brief');
+    heading.textContent=state.record.decision==='insufficient' ? t('索章简报','Material request brief') : t('单稿初筛简报','Manuscript screening brief');
     close.textContent=t('关闭','Close');
     status.textContent=t('正在核对本机已存版本…','Checking the saved local version…');
     download.textContent=t('下载简报 TXT','Download TXT');download.disabled=true;

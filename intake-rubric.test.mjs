@@ -109,3 +109,27 @@ test('relationship evidence requires two local character references near the exc
     assert.equal((line+quiet).slice(q.start,q.end),line);
   }
 });
+
+test('a physical change of route and aid to a person retain the exact source sentence',()=>{
+  for(const line of [
+    '司机在路口改走小巷。','她停下脚步，提着行李折返回岔路口。',
+    '车夫扶住老人。','她把伤员扶了起来。','她搀扶着他的胳膊向前走。','路人接住了孩子。'
+  ]) {
+    const source=quiet+'\n'+line;
+    const rubric=summarizeScreening(source).rubric;
+    const cue=byId(rubric,'visual').evidence[0];
+    assert.equal(cue?.excerpt,line,line);
+    assert.equal(source.slice(cue.start,cue.end),line);
+    assert.equal(byId(rubric,'conflict').state,'needs-reading');
+    assert.match(planIntakeReview(rubric,'complete','现实').title[0],/通读/u);
+  }
+});
+
+test('a possible action, figurative route, object on its own or a static description cannot supply a visual cue',()=>{
+  for(const line of [
+    '她没有扶起老人。','她打算明早改走小路。','假设桥头有人，她便搀扶伤员。','她若要改道去小巷，还得等天亮。',
+    '她仿佛扶住了老人。','她折返回人生的岔路口。','她改走小路的计划刚提出来。','她扶住我的梦想。',
+    '路口的箭头折返回巷口。','一张扶起老人的照片挂在墙上。','她的影子折返回小路。',
+    '她站定，风折返回小路。','老人身旁有一扇打开的房门。','她可能会推开房门。','她接住老人递来的花。','她把老人留下的雕像扶了起来。'
+  ]) assert.equal(byId(summarizeScreening(line+quiet).rubric,'visual').state,'needs-reading',line);
+});

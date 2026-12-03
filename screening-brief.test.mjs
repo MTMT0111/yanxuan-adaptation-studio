@@ -40,6 +40,30 @@ test('draft-only, missing-source and full-manuscript rationales cannot generate 
   assert.throws(()=>buildScreeningBrief({...saved,reason:'全文如下\n'+source},source),/rationale-contains-manuscript/u);
 });
 
+test('material requests retain the editor’s precise question and chapter in both languages',()=>{
+  const record={...saved,decision:'insufficient',requestPassage:'索站长接过照片之后的连续一章。',verifyQuestion:'女孩是否因被退票而换乘？'};
+  for(const locale of ['zh','en']) {
+    const brief=buildScreeningBrief(record,source,locale),text=screeningBriefText(brief);
+    assert.equal(brief.hold,false);
+    assert.equal(brief.request[0][1],record.requestPassage);
+    assert.equal(brief.request[1][1],record.verifyQuestion);
+    assert.equal(brief.rationale,'退回照片改变了站长的选择。');
+    assert.ok(text.includes(brief.labels.heading));
+    assert.ok(text.includes(record.verifyQuestion));
+    assert.doesNotMatch(text,/授权费|production budget|暂缓推进/u);
+  }
+  for(const key of ['requestPassage','verifyQuestion']) {
+    assert.throws(()=>buildScreeningBrief({...record,[key]:'   '},source),/request-required/);
+    assert.throws(()=>buildScreeningBrief({...record,[key]:source},source),/contains-manuscript/);
+  }
+  for(const [scope,goal] of [['complete','从全稿选一场'],['opening','索取后续章节'],['excerpt','选段中具体发生的动作']]) {
+    assert.ok(buildScreeningBrief({...record,scope},source).observation.includes(goal));
+  }
+  const held=buildScreeningBrief({...record,decision:'hold'},source);
+  assert.equal(held.request,null);
+  assert.ok(!screeningBriefText(held).includes(record.verifyQuestion));
+});
+
 test('unmatched citations are flagged and excluded; additional confirmed citations travel as locators',()=>{
   const invalid='第二章 [0, 3) «虚构句»';
   const extra='第一章 [0, 3) «第一章»';
@@ -48,4 +72,18 @@ test('unmatched citations are flagged and excluded; additional confirmed citatio
   assert.equal(brief.passage.excerpt,quote);
   assert.deepEqual(brief.otherLocators,['第一章 [0, 3)']);
   assert.ok(!screeningBriefText(brief).includes('虚构句'));
+});
+
+test('a v3 or missing rubric gets the same assignment and follow-up as a new screening without revising the saved decision',()=>{
+  const original='她拒绝让步。她扶起孩子。'+'雪还在下。'.repeat(30);
+  const summary=summarizeScreening(original);
+  const record={...saved,scope:'complete',task:'vertical-live',summary,reason:'请责编复核这两处是否相关。'};
+  const fresh=buildScreeningBrief(record,original);
+  assert.match(fresh.action,/试拍场/u);
+  for(const old of [undefined,{version:'intake-evidence-v3',sourceLength:original.length,dimensions:[],tasks:{}}]) {
+    const previous={...record,summary:{...summary,rubric:old}};
+    const migrated=buildScreeningBrief(previous,original);
+    assert.deepEqual(migrated,fresh);
+    assert.equal(previous.summary.rubric,old);
+  }
 });

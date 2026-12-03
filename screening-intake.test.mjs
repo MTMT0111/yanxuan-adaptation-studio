@@ -31,10 +31,19 @@ test('intake respects workbench length checks and editorial decision validation'
   assert.throws(() => summarizeScreening('短文'));
   assert.throws(() => summarizeScreening('字'.repeat(300001)));
   for (const [decision,reason,status] of [
-    ['shortlist','   ','unknown'],['hold','','unknown'],['picked','原因','unknown'],
+    ['shortlist','   ','unknown'],['hold','','unknown'],['insufficient','  ','unknown'],['picked','原因','unknown'],
     ['pending','a'.repeat(501),'unadapted'],['pending','','invented'],
   ]) assert.throws(() => setScreeningDecision('example',1,decision,reason,status));
   for(const profile of [{origin:'invented',scope:'complete'},{origin:'qidian',scope:'invented'}]){
     assert.throws(()=>setScreeningDecision('example',1,'pending','','unknown',profile),/origin or scope/);
+  }
+});
+
+test('a request needs editor-entered material and a causal question',()=>{
+  const profile={scope:'excerpt',origin:'other',requestPassage:'前一章',verifyQuestion:'母亲为何决定还钱？'};
+  for(const key of ['requestPassage','verifyQuestion']) {
+    for(const invalid of [undefined,'  ','字'.repeat(241)]) {
+      assert.throws(()=>setScreeningDecision('example',1,'insufficient','可定位还钱动作','unknown',{...profile,[key]:invalid}),/章段/);
+    }
   }
 });
