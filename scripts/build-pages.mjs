@@ -12,7 +12,9 @@ const output = resolve(values.output ?? resolve(root, 'dist/pages'));
 const browserFiles = [
   'workspace-layout.css','workspace-layout.js','platform-catalogue.css','market-front.css','market-front.js',
   'intake-rubric.mjs','screening-rubric-view.js','global-routes.mjs','global-desk.js','global-desk.css','market-cases.mjs',
-  'research/shelf-sources.json', 'editorial-library.js',
+  'research/shelf-sources.json', 'editorial-library.js','scout-library.js','scout-review.css','prompt-trial.js',
+  'research/scout-studies/drama.json','research/scout-studies/aigc.json','research/scout-studies/longform.json',
+  'research/scout-studies/drama-media.json','research/scout-studies/aigc-media.json','research/scout-studies/longform-media.json','scout-media.css',
   'research/editorial-library/cases.json', 'research/editorial-library/craft.json', 'research/editorial-library/workshop.json',
   'story-shelf.js', 'story-shelf-data.mjs', 'shelf-picks.js', 'shelf-picks.css',
   'exchange-api.mjs', 'exchange-desk.js', 'exchange-editor.js', 'exchange-outcomes.mjs', 'exchange-outcomes.js', 'exchange.css', 'exchange-zhihu.js', 'exchange-zhihu.css', 'desk-navigation.css',
@@ -77,7 +79,7 @@ async function main() {
     const text = (await source(filename)).toString('utf8');
     media.push(...Array.from(text.matchAll(/\/study-media\/[a-z0-9-]+\.webp/gu), found => found[0].slice(1)));
   }
-  for (const filename of ['audience-library.json', 'material-library.json', 'screen-studies.json']) {
+  for (const filename of ['audience-library.json', 'material-library.json', 'screen-studies.json','research/scout-studies/drama-media.json','research/scout-studies/aigc-media.json','research/scout-studies/longform-media.json']) {
     media.push(...references(await json(filename), mediaPattern));
   }
   for (const filename of Object.keys(await json('study-media/look-credits.json'))) {

@@ -1,0 +1,28 @@
+[
+  {
+    "id": "scout-zhui-xu",
+    "image": "/study-media/scout-zhui-xu.webp",
+    "kind": "主创访谈配图",
+    "caption": "布行的木制转盘上插着剪刀。桌面分区和布行原有工具都留在画面里，观众能看懂这套促销游戏怎么运作。",
+    "credit": "《赘婿》剧照，见澎湃号·湃客主创访谈，2021 年。",
+    "sourceUrl": "https://m.thepaper.cn/newsDetail_forward_11447456",
+    "watchUrl": "https://www.iqiyi.com/v_260uudpmizo.html",
+    "watchLabel": "爱奇艺 · 从第 1 集看",
+    "voices": [
+      {
+        "theme": "理解",
+        "kind": "播前想看留言",
+        "text": "首播前五天，一位用户因为喜欢主演而表示想看。它能解释一种入场动机，尚不涉及看完后的评价。",
+        "locator": "豆瓣 · 2021-02-09 · 想看",
+        "sourceUrl": "https://movie.douban.com/comment/2730961750/?_spm_id=MTkxODY2Njcy"
+      },
+      {
+        "theme": "分歧",
+        "kind": "采访报道归纳",
+        "text": "报道记录了对喜剧节奏的赞同，也记下了认为对手写得太弱的质疑。没有披露各类意见在观众中的占比。",
+        "locator": "主创采访 · 开播阶段的反馈",
+        "sourceUrl": "https://m.thepaper.cn/newsDetail_forward_11447456"
+      }
+    ]
+  }
+]

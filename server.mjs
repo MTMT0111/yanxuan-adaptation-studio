@@ -14,6 +14,13 @@ const staticFiles = new Map([
   ['/market-front.js',['market-front.js','text/javascript; charset=utf-8']],
   ...['platform-catalogue.css','market-front.css'].map(name=>['/'+name,[name,'text/css; charset=utf-8']]),
   ['/editorial-library.js', ['editorial-library.js', 'text/javascript; charset=utf-8']],
+  ...['scout-library.js','prompt-trial.js'].map(name=>['/'+name,[name,'text/javascript; charset=utf-8']]),
+  ['/scout-review.css',['scout-review.css','text/css; charset=utf-8']],
+  ['/scout-media.css',['scout-media.css','text/css; charset=utf-8']],
+  ...['drama','aigc','longform','drama-media','aigc-media','longform-media'].map(name=>{
+    const path='research/scout-studies/'+name+'.json';
+    return ['/'+path,[path,'application/json; charset=utf-8']];
+  }),
   ...['cases','craft','workshop'].map(name => {
     const path = 'research/editorial-library/' + name + '.json';
     return ['/' + path, [path, 'application/json; charset=utf-8']];
@@ -187,7 +194,7 @@ const reviewSettings = reviewProviderSettings(process.env);
 
 const server = createServer(async (request, response) => {
   response.setHeader('X-Content-Type-Options', 'nosniff');
-  response.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+  response.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
   if (request.headers.host !== host && request.headers.host !== `localhost:${port}`) {
     sendJson(response, 403, { error: { code: 'HOST_FORBIDDEN', message: '请通过本机地址访问。' } });
     return;

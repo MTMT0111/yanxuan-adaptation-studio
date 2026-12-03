@@ -1,6 +1,38 @@
 import {analyzeStory} from './analysis.mjs';
 
-export const intakeRubricVersion = 'intake-evidence-v2';
+export const intakeRubricVersion = 'intake-evidence-v3';
+
+export const manuscriptOrigins = {
+  unknown:['来源待核','Source unverified'],zhihu:['知乎盐言故事','Zhihu Salt Stories'],
+  qidian:['起点中文网','Qidian'],fanqie:['番茄小说','Fanqie Novel'],other:['其他来源','Other source']
+};
+export const manuscriptScopes = {
+  unknown:['范围待确认','Scope unconfirmed'],complete:['完整已完结作品','Complete finished work'],
+  opening:['开篇试读','Opening preview'],installment:['连载至当前章','Ongoing serial'],
+  excerpt:['节选或单卷','Excerpt or single volume']
+};
+export const intakeTasks={'vertical-live':['真人竖屏初审','Vertical live-action review'],'aigc-pilot':['AIGC 镜头试做','AI shot pilot'],'english-pilot':['英语试改初审','English-language pilot review']};
+
+export function planIntakeReview(rubric, scope, genre) {
+  const limits = {
+    unknown:['确认材料范围','Confirm the material supplied','先向供稿方确认这份文件是全稿、连载还是选段，再决定是否需要补读结局。','Ask the submitter whether this is the complete work, a serial or an extract before assessing its resolution.'],
+    opening:['补读中段与兑现章','Request the middle and payoff','请作者补一章让主人公付出代价的中段，以及兑现开篇承诺的一章。当前可核对开场和场景动作。','Request one middle chapter in which the protagonist pays a price and one that resolves the opening promise. Review the opening and staging in the meantime.'],
+    installment:['核对已完结情节单元','Review a completed serial arc','请标出最近一个已闭合的情节单元和对应章节；末段只代表本次来稿进度，整部结局仍待补读。','Identify the most recent resolved arc and its chapters. The last supplied passage marks the serial’s current progress. Its final resolution remains open.'],
+    excerpt:['索取前因和后果','Request the preceding choice and consequence','请补充选段前人物作选择的一章，以及选段后体现其后果的一章，再评估跨章推进。','Request the chapter where the preceding choice is made and the chapter where its consequence appears, then review the causal chain.']
+  };
+  const has = id => rubric?.dimensions?.some(d=>d.id===id && d.evidence.length);
+  const route = scope==='complete' ? has('conflict') && has('visual')
+    ? ['交编辑核对试拍场','Review a pilot scene','可定位的冲突和动作已出现。请连读，确认两者是否属于同一条因果链，再选定试拍场。','Conflict and action are locatable. Read them in context to verify the causal link before selecting a pilot scene.']
+    : ['安排人工通读','Assign a close reading','请编辑手工标出一次有后果的选择及其可拍动作，并复核规则可能漏掉的含蓄表达。','Locate a consequential choice and its visible action by hand. Check for understated storytelling the cue rules may miss.']
+    : limits[Object.hasOwn(limits,scope)?scope:'unknown'];
+  const genreQuestion = ({
+    '悬疑':['哪条已出现的线索能被观众提前看见？揭晓时能回指哪个镜头？','Which clue could viewers see in advance, and which shot could the reveal call back to?'],
+    '逆袭':['谁让主角付出代价？找出反击后立场或资源确实改变的一段。','Who imposes a cost? Find a passage where the response materially changes status or resources.'],
+    '甜宠':['找一次双方主动靠近或退让的动作，核对关系在下一场如何变化。','Locate a voluntary advance or concession, then check how the relationship changes in the following scene.'],
+    '现实':['哪个日常决定产生了具体后果？人物的处境能用什么动作或物件交代？','Which everyday choice has a concrete consequence? What action or prop conveys the situation?']
+  })[genre] || ['让第二位编辑复述主角的选择与代价，再核对双方引用的原句。','Ask a second editor to restate the protagonist’s choice and cost, then compare the cited text.'];
+  return {title:route.slice(0,2),reason:route.slice(2),genreQuestion};
+}
 
 const dimensions = {
   opening: ['开篇异常与时限','Opening disruption or deadline','开篇正文中找到需要解释的变故或时限。','An early cue signals a disruption or deadline.','连读开场，核对观众何时知道谁会失去什么。','Read the opening to establish who could lose what, and when the audience learns it.'],
@@ -63,6 +95,7 @@ function span(text, chapter, chapterIndex, start, end, at) {
   end -= full.length - full.trimEnd().length;
   const bounded = end - start > 180;
   if (bounded) {
+    at = Math.min(end - 1,Math.max(start,at));
     start = Math.max(start,at-60);
     end = Math.min(end,start+160);
     if (/[\uDC00-\uDFFF]/u.test(text[start])) start++;
@@ -83,6 +116,10 @@ function prefixEnd(text, start, end, budget) {
 
 function purchaseQuestions(evidence) {
   return {
+    'aigc-pilot': [
+      {id:'continuity',text:'从同一个可拍动作列出角色、道具和动作先后。用同一模型与参考图对照两版提示词，只改变一个描述。',en:'Take one visible action and specify the character, prop and action order. Compare two prompts with the same model and reference image, varying one description.'},
+      {id:'playback',text:'回看两版输出，记录人物或道具有无跳变、动作是否读得懂，并保留模型版本、提示词和失败镜头。',en:'Review both outputs for character and prop continuity and legible action. Record the model version, prompts and failed shots.'}
+    ],
     'vertical-live': [
       {id:'pilot',text:evidence.visual ? '用动作原句圈出画内必见的道具，把演员、场地和估价交制片核实。':'请编辑先补一段镜头能拍到的动作，再列演员、场地和估价。',
         en:evidence.visual ? 'List what must be visible in the cited action. Have production confirm cast, locations and cost.' : 'Find an observable action first, then confirm cast, locations and cost.'},
@@ -94,6 +131,35 @@ function purchaseQuestions(evidence) {
       {id:'rights',text:'向采购方确认目标地区、受众与交付形态，并向权利方核对英语试译和试改授权范围。',en:'Confirm target territory, audience and deliverables with the buyer, and English translation and pilot rights with the rights holder.'}
     ]
   };
+}
+
+function readingSamples(text,chapters) {
+  const bodies = chapters.map((ch,index)=>({ch,index,length:ch.end-ch.bodyStart})).filter(b=>b.length>0 && text.slice(b.ch.bodyStart,b.ch.end).trim());
+  const size=bodies.reduce((sum,b)=>sum+b.length,0);
+  if(!size)return [];
+  const samples=[];
+  for(const [position,ratio] of [['first',0],['middle',.5],['last',1]]) {
+    let offset=Math.floor((size-1)*ratio),body=bodies[0];
+    for(const candidate of bodies){
+      body=candidate;
+      if(offset<body.length)break;
+      offset-=body.length;
+    }
+    const {ch,index}=body;
+    const from=ch.bodyStart;
+    let passage;
+    for(const sentence of text.slice(from,ch.end).matchAll(/[^。！？!?；;\r\n]+[。！？!?；;]*/gu)) {
+      if(!sentence[0].trim())continue;
+      const start=from+sentence.index,end=start+sentence[0].length;
+      const at=Math.max(start,Math.min(end-1,from+offset));
+      passage=span(text,ch,index,start,end,at);
+      if(end>from+offset)break;
+    }
+    if(passage && !samples.some(point=>point.start===passage.start && point.end===passage.end)){
+      samples.push({...passage,position});
+    }
+  }
+  return samples;
 }
 
 // Chapters come from the same analysis already used to produce the queue summary.
@@ -135,7 +201,7 @@ export function buildIntakeRubric(text, chapters) {
       if (found.conflict && found.relation && found.visual) break;
     }
   }
-  return {version:intakeRubricVersion,sourceLength:text.length,dimensions:Object.entries(dimensions).map(([id,[label,labelEn,observation,observationEn,gap,gapEn]])=>({
+  return {version:intakeRubricVersion,sourceLength:text.length,samples:readingSamples(text,chapters),dimensions:Object.entries(dimensions).map(([id,[label,labelEn,observation,observationEn,gap,gapEn]])=>({
     id,label,labelEn,state:found[id] ? 'cue' : 'needs-reading',
     observation:found[id] ? observation : id==='opening' ? '开篇窗口未定位到明确线索。' : '现有规则未找到足以引用的原句。',
     observationEn:found[id] ? observationEn : id==='opening' ? 'No explicit cue located in the opening window.' : 'The rules could not locate a sufficient source passage.',

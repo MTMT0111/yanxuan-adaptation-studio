@@ -1,6 +1,6 @@
 import { readManuscriptFile } from './import-manuscript.js';
 import { analyzeManuscript } from './manuscript.mjs';
-import { buildIntakeRubric, intakeRubricVersion } from './intake-rubric.mjs';
+import { buildIntakeRubric, intakeRubricVersion, intakeTasks, manuscriptOrigins, manuscriptScopes } from './intake-rubric.mjs';
 import { addScreenedProject, findScreenedProject, getProject, readScreenings, updateScreening } from './project-store.js';
 
 const decisions = new Set(['pending','shortlist','hold']);
@@ -81,9 +81,19 @@ export async function listScreeningCandidates() {
   return rows.sort((a,b) => b.createdAt.localeCompare(a.createdAt) || a.title.localeCompare(b.title));
 }
 
-export function setScreeningDecision(projectId, revision, decision, reason, adaptationStatus) {
+export function setScreeningDecision(projectId, revision, decision, reason, adaptationStatus, profile) {
   if (!decisions.has(decision) || !adaptationStatuses.has(adaptationStatus)
       || typeof reason !== 'string' || reason.length > 500) throw new Error('请核对初筛意见及改编状态，理由最多 500 字。');
   if (decision !== 'pending' && !reason.trim()) throw new Error('请填写入选或暂缓的理由。');
-  return updateScreening(projectId,revision,{decision,reason:reason.trim(),adaptationStatus});
+  const changes={decision,reason:reason.trim(),adaptationStatus};
+  if(profile) {
+    if(!Object.hasOwn(manuscriptOrigins,profile.origin) || !Object.hasOwn(manuscriptScopes,profile.scope))throw new Error('Unknown manuscript origin or scope.');
+    changes.origin=profile.origin;
+    changes.scope=profile.scope;
+    if(profile.task!==undefined){
+      if(!Object.hasOwn(intakeTasks,profile.task))throw new Error('Unknown screening task.');
+      changes.task=profile.task;
+    }
+  }
+  return updateScreening(projectId,revision,changes);
 }

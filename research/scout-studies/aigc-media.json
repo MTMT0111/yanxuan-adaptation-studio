@@ -1,0 +1,145 @@
+[
+  {
+    "id": "hongguo-song-expedition",
+    "watchUrl": "https://hongguoduanju.com/player/7671966197985856536",
+    "watchLabel": "红果 · 从第一季看",
+    "voices": [
+      {
+        "theme": "喜欢",
+        "kind": "番茄原著书评",
+        "text": "读者肯定了故事的经营线。核对这一类好评，需要回到小说的资源和交易约束。",
+        "locator": "番茄小说同一则读者书评的肯定意见",
+        "sourceUrl": "https://fanqienovel.com/comment/7616151491132279832-7670614769153639192"
+      },
+      {
+        "theme": "分歧",
+        "kind": "番茄原著书评",
+        "text": "同一位读者认为感情推进有跳跃。这和对经营线的认可出自同一条书评。",
+        "locator": "同一原著书评的保留意见，非第二位观众",
+        "sourceUrl": "https://fanqienovel.com/comment/7616151491132279832-7670614769153639192"
+      }
+    ]
+  },
+  {
+    "id": "douyin-paper-phone",
+    "image": "/study-media/scout-phone-counter.webp",
+    "kind": "正片截图",
+    "caption": "镜头从玻璃柜台内拍过去。孩子的手指点向陈列的纸手机，眼睛还看着柜里的东西，这时他还没有说手机要寄给谁。",
+    "credit": "《纸手机》WAI 工作室 · 新榜主创专访所刊抖音画面",
+    "sourceUrl": "https://newrank.cn/article/detail/34171",
+    "watchUrl": "https://www.douyin.com/video/7621130606809812264",
+    "watchLabel": "抖音看正片 · WAI-你听",
+    "frames": [
+      {
+        "image": "/study-media/scout-phone-cardboard.webp",
+        "kind": "正片截图",
+        "caption": "老板将画好时间的纸板递出，手里还握着记号笔。纸板边缘和笔迹都留在近景里，和孩子先前隔着玻璃看到的商品形成对照。",
+        "credit": "《纸手机》WAI 工作室 · 新榜主创专访所刊抖音画面",
+        "sourceUrl": "https://newrank.cn/article/detail/34171"
+      }
+    ],
+    "voices": [
+      {
+        "theme": "理解",
+        "text": "一位观众想到自己去世的父亲，说要等到周年才能去看他。",
+        "sourceUrl": "https://www.douyin.com/video/7623309366468332850",
+        "locator": "抖音 · 3 月 31 日署名来源为 WAI-你听的转发帖，内蒙古观众留言。"
+      },
+      {
+        "theme": "分歧",
+        "text": "另一位观众说当地卖纸手机只要五至十元，对片中标价有疑问。这个价格是留言者的当地经验。",
+        "sourceUrl": "https://www.douyin.com/video/7623309366468332850",
+        "locator": "抖音 · 同一转发帖，江苏观众谈价格的留言。"
+      }
+    ]
+  },
+  {
+    "id": "douyin-paper-spirit",
+    "image": "/study-media/scout-spirit-charm.webp",
+    "kind": "访谈剧照",
+    "caption": "地道里的母亲举起黄色三角护身符。她抓着符的手离镜头最近，观众同时看得见她的表情和落在她手里的东西。",
+    "credit": "《百匠：纸契灵》万梦生团队 · AI 新榜主创专访所刊画面",
+    "sourceUrl": "https://www.newrank.cn/article/detail/34630",
+    "watchUrl": "https://www.douyin.com/video/7658949858853784858",
+    "watchLabel": "抖音看正片 · 阿生的ai",
+    "frames": [
+      {
+        "image": "/study-media/scout-spirit-cutpaper.webp",
+        "kind": "访谈剧照",
+        "caption": "身穿红衣、戴斗笠的人物背向镜头。上方镂空的红色纸阵横跨几乎整个画面，人物依然留在街道中央，能一眼找到。",
+        "credit": "《百匠：纸契灵》万梦生团队 · AI 新榜主创专访所刊画面",
+        "sourceUrl": "https://www.newrank.cn/article/detail/34630"
+      }
+    ],
+    "voices": [
+      {
+        "theme": "喜欢",
+        "text": "有观众喜欢把画面单独截下来，认为片里的许多帧都可以当壁纸。",
+        "sourceUrl": "https://www.newrank.cn/article/detail/34630",
+        "locator": "AI 新榜 · 7 月 17 日采访，片头纸阵段落后收录的成片评论。"
+      },
+      {
+        "theme": "理解",
+        "text": "部分观众追问守护者的身份，以及流落在外的孩子有无现实寓意。导演说，这些细节给观众留下了自己的解释空间。",
+        "sourceUrl": "https://www.newrank.cn/article/detail/34630",
+        "locator": "AI 新榜 · 同一采访，母亲在地道哭泣的段落之后，记者归纳留言、导演回应。"
+      }
+    ]
+  },
+  {
+    "id": "douyin-sign-film",
+    "image": "/study-media/scout-sign-rule.webp",
+    "kind": "访谈剧照",
+    "caption": "一名戴帽子的人背向镜头，站在禁止戴帽的黄色路牌正下方。标志和人物在同一画面里，观众可以先猜接下来会发生什么。",
+    "credit": "《牌子》DiDi_OK · FoST 未来叙事专访所刊画面",
+    "sourceUrl": "https://m.thepaper.cn/newsDetail_forward_32866137",
+    "watchUrl": "https://www.bilibili.com/video/BV11mFLziEyP/",
+    "watchLabel": "B站看正片 · DiDi_OK 本人",
+    "alternateWatchUrl": "https://www.douyin.com/video/7606352408616242451",
+    "alternateWatchLabel": "抖音 · 第三方转载及评论",
+    "voices": [
+      {
+        "theme": "喜欢",
+        "text": "一位观众喜欢片中现实与梦境难以区分的奇观。",
+        "sourceUrl": "https://www.bilibili.com/video/BV11mFLziEyP/#reply289799472273",
+        "locator": "B站 · DiDi_OK 正片下的直接留言，评论编号 289799472273。"
+      },
+      {
+        "theme": "劝退",
+        "text": "一位看转载的观众觉得整体节奏太乱。",
+        "sourceUrl": "https://www.douyin.com/video/7606352408616242451",
+        "locator": "抖音 · 2 月 13 日明确标注搬运自 DiDi_OK 的转载帖，河南观众留言。"
+      },
+      {
+        "theme": "分歧",
+        "text": "还有人直接询问画面在表达什么。",
+        "sourceUrl": "https://www.douyin.com/video/7606352408616242451",
+        "locator": "抖音 · 同一转载帖，山东观众带图提问，平台公开索引样本。"
+      }
+    ]
+  },
+  {
+    "id": "douyin-cocoon-episode",
+    "image": "/study-media/scout-cocoon-rooftop.webp",
+    "kind": "正片截图",
+    "caption": "天台上，穿白色上衣的女孩背向镜头，面前的天空炸开火团。女孩和天台护栏都在画面下方，危险的位置一目了然。",
+    "credit": "《茧物语》不2真人 · AI 新榜首集报道所刊画面",
+    "sourceUrl": "https://www.newrank.cn/article/detail/34714",
+    "watchUrl": "https://www.bilibili.com/video/BV1h7hg68Ey3/",
+    "watchLabel": "B站同系列 · 作者 8 月 25 日发布",
+    "voices": [
+      {
+        "theme": "理解",
+        "text": "有人把时间停滞理解为程序的干预，猜女主处在游戏世界里。",
+        "sourceUrl": "https://www.newrank.cn/article/detail/34714",
+        "locator": "AI 新榜 · 8 月 29 日首集报道，「暂停世界」一节中记者转述观众推理。"
+      },
+      {
+        "theme": "分歧",
+        "text": "也有观众抱怨总刷到刚开头的第一集，面对章末悬念还得等后续。",
+        "sourceUrl": "https://www.newrank.cn/article/detail/34714",
+        "locator": "AI 新榜 · 同一节末尾收录首集留言，此处为短述。"
+      }
+    ]
+  }
+]

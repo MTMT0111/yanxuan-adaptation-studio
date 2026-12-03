@@ -27,6 +27,8 @@ function route() {
   const isExchange = !authorIntake && !publishing && (!anchor || anchor === 'exchange' || anchor.startsWith('exchange-'));
   if (isExchange || authorIntake || publishing) void startExchange();
   const globalDesk = anchor === 'global-desk' || anchor.startsWith('global-desk/ref/');
+  if(/^screening\/with\/[a-z0-9-]+$/.test(anchor))anchor='screening';
+  if(anchor==='prompt-studio/compare')anchor='prompt-studio';
   const name = authorIntake ? 'author-intake' : publishing ? 'publishing-desk' : globalDesk ? 'global-desk' : isExchange ? 'exchange' : isCase ? 'case-library' : anchor.startsWith('editorial-library/') ? 'editorial-library' : anchor.startsWith('materials-') ? 'materials' : destinations.has(anchor) ? anchor : 'workbench';
   for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== name;
   const primary = isExchange ? 'exchange' : authorIntake ? 'exchange-submit' : ['editorial-library','case-library','resources'].includes(name) ? 'editorial-library' : 'screening';

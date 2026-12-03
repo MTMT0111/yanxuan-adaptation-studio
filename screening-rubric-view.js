@@ -1,6 +1,6 @@
 import {t} from './language.js';
+import {intakeTasks as taskLabels,planIntakeReview} from './intake-rubric.mjs';
 
-const taskLabels={'vertical-live':['真人竖屏初审','Vertical live-action review'],'english-pilot':['英语试改初审','English-language pilot review']};
 const votePrefix='story-diagnosis.rubric-votes.';
 const choices={accepted:['接受线索','Accept cue'],falsePositive:['误报','False positive'],missed:['确认漏检','Missed cue'],unresolved:['待补证','Evidence pending']};
 const dimensions=['opening','conflict','relation','visual'];
@@ -45,8 +45,8 @@ function positionMarker(first,total) {
   marker.append(track,value);
   return marker;
 }
-export function mountRubric(root,{openEvidence,citeEvidence,preview=false}) {
-  let rubric,task='vertical-live',openIds=new Set(),feedback='',loading='idle',record,fingerprint;
+export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,isLocked,preview=false}) {
+  let rubric,task='vertical-live',scope='unknown',genre='',openIds=new Set(),feedback='',loading='idle',record,fingerprint,readingOpen=false;
   function render() {
     root.replaceChildren();
     if(!rubric) {
@@ -58,26 +58,50 @@ export function mountRubric(root,{openEvidence,citeEvidence,preview=false}) {
     const head=node('header','','rubric-head');
     head.append(node('h3',t('改编证据初评','Adaptation evidence review')));
     const select=node('select');
+    select.disabled=Boolean(isLocked?.());
     select.setAttribute('aria-label',t('初审任务','Screening task'));
     for(const [id,labels] of Object.entries(taskLabels))select.add(new Option(t(...labels),id));
     select.value=task;
-    select.onchange=()=>{task=select.value;render();root.querySelector('select').focus({preventScroll:true});};
+    select.onchange=()=>{task=select.value;onTaskChange?.(task);render();root.querySelector('select').focus({preventScroll:true});};
     head.append(select);
     const checks=node('ul','','rubric-checks');
     checks.setAttribute('aria-label',t('本次待复核','Checks for this task'));
     for(const item of rubric.tasks[task]||[])checks.append(node('li',t(item.text,item.en)));
     root.append(head,checks);
+    const plan=planIntakeReview(rubric,scope,genre);
+    const handoff=node('section','','rubric-handoff');
+    handoff.append(node('small',t('建议的下一步','Suggested next read')),node('h4',t(...plan.title)),node('p',t(...plan.reason)));
+    const samples=node('details','','rubric-samples');
+    samples.open=readingOpen;
+    samples.ontoggle=()=>{if(samples.isConnected)readingOpen=samples.open;};
+    samples.append(node('summary',t('取样位置与题材复核','Sample locations and genre check')),node('p',t(...plan.genreQuestion)));
+    const positions={first:['稿首','Start'],middle:['稿中','Middle'],last:['稿末','End']};
+    const points=node('ul');
+    for(const evidence of rubric.samples || []){
+      const row=node('li');
+      const jump=action(t(...positions[evidence.position])+' · '+evidence.chapterTitle,()=>openEvidence(evidence));
+      row.append(jump,node('span',evidence.excerpt));
+      if(citeEvidence)row.append(action(t('引用该段到判断依据','Cite passage in rationale'),()=>{
+        feedback=citeEvidence(evidence);root.querySelector('.rubric-feedback').textContent=feedback;
+      }));
+      points.append(row);
+    }
+    samples.append(points,node('small',t('取样覆盖本次导入的正文。请回读开篇让观众期待的结果，再找一次回应这份期待的行为，核对两处原句。','Sample positions refer to the supplied text. Locate what the opening promises viewers, then find a later action that answers that promise. Cite both passages.')));
+    handoff.append(samples);root.append(handoff);
     for(const dim of rubric.dimensions) {
       const group=node('details','','rubric-dimension');
       group.dataset.dimension=dim.id;
       group.open=openIds.has(dim.id);
       group.ontoggle=()=>{if(group.isConnected){if(group.open)openIds.add(dim.id);else openIds.delete(dim.id);}};
       const title=node('summary');
-      title.append(node('strong',t(dim.label,dim.labelEn)));
+      const partialStart=dim.id==='opening' && ['excerpt','unknown','installment'].includes(scope);
+      title.append(node('strong',partialStart?t('来稿起始段的异常与时限','Disruption at the start of this file'):t(dim.label,dim.labelEn)));
       const position=positionMarker(dim.evidence?.[0],rubric.sourceLength);
       if(position)title.append(position);
       else title.append(node('small',t('待连读','Needs close reading')));
-      group.append(title,node('p',t(dim.observation,dim.observationEn)));
+      group.append(title,node('p',partialStart
+        ?t('本项检查文件开头 300 个非空白正文字符。请核实它在原作中的位置。','This checks the first 300 non-space body characters of the uploaded file. Verify where it sits in the original.')
+        :t(dim.observation,dim.observationEn)));
       for(const evidence of dim.evidence || []) {
         const figure=node('figure','','rubric-citation');
         const caption=node('figcaption',evidence.chapterTitle+' · ['+evidence.start+', '+evidence.end+')'+(evidence.truncated?t(' · 节选',' · excerpt'):''));
@@ -118,10 +142,15 @@ export function mountRubric(root,{openEvidence,citeEvidence,preview=false}) {
   document.addEventListener('desk:language',()=>{feedback='';render();});
   if(!preview)window.addEventListener('storage',e=>{if(e.key===null||e.key.startsWith(votePrefix))render();});
   return {
+    setProfile(nextScope,nextGenre,nextTask=task) {
+      if(nextScope===scope && nextGenre===genre && nextTask===task)return;
+      scope=nextScope;genre=nextGenre;task=nextTask;
+      if(rubric)render();
+    },
     set(data,id,sourceFingerprint) {
       if(record!==id || !rubric) {
         const first=data?.dimensions?.find(d=>d.evidence.length) || data?.dimensions?.[0];
-        openIds=new Set(first?[first.id]:[]);feedback='';
+        openIds=new Set(first?[first.id]:[]);feedback='';readingOpen=false;
       }
       record=id;fingerprint=sourceFingerprint;loading='idle';rubric=data;render();
     },

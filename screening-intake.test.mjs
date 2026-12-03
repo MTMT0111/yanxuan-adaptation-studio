@@ -34,4 +34,7 @@ test('intake respects workbench length checks and editorial decision validation'
     ['shortlist','   ','unknown'],['hold','','unknown'],['picked','原因','unknown'],
     ['pending','a'.repeat(501),'unadapted'],['pending','','invented'],
   ]) assert.throws(() => setScreeningDecision('example',1,decision,reason,status));
+  for(const profile of [{origin:'invented',scope:'complete'},{origin:'qidian',scope:'invented'}]){
+    assert.throws(()=>setScreeningDecision('example',1,'pending','','unknown',profile),/origin or scope/);
+  }
 });

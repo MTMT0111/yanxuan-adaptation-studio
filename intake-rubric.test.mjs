@@ -1,10 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {summarizeScreening,getScreeningRubric} from './screening-intake.mjs';
-import {intakeRubricVersion} from './intake-rubric.mjs';
+import {intakeRubricVersion,planIntakeReview} from './intake-rubric.mjs';
 
 const byId=(rubric,id)=>rubric.dimensions.find(item=>item.id===id);
 const quiet='雨一直下。'.repeat(40);
+
+test('reading checkpoints locate submitted prose at the start, middle and end across chapters',()=>{
+  const text=['第一章 只剩一天','屋门始终关着。'.repeat(30),'第二章 隔壁','她向女儿追问钥匙的去处。'.repeat(30),'第三章 回来','她放下信封。'.repeat(30)].join('\r\n');
+  const rubric=summarizeScreening(text).rubric;
+  assert.deepEqual(rubric.samples.map(p=>[p.position,p.chapterIndex]),[['first',0],['middle',1],['last',2]]);
+  for(const q of rubric.samples)assert.equal(text.slice(q.start,q.end),q.excerpt);
+  const long='🙂'.repeat(700)+' '.repeat(900);
+  for(const q of summarizeScreening(long).rubric.samples) {
+    assert.ok(q.start<q.end && q.excerpt.trim()===q.excerpt && q.excerpt.isWellFormed());
+  }
+});
+
+test('editor-declared scope and locatable evidence change the next reading step independently of source and popularity',()=>{
+  const rubric=summarizeScreening('她拒绝签字。她推开房门。'+quiet).rubric;
+  assert.match(planIntakeReview(rubric,'complete','悬疑').title[0],/试拍场/u);
+  assert.match(planIntakeReview(rubric,'opening','悬疑').title[0],/补读/u);
+  assert.match(planIntakeReview(rubric,'installment','悬疑').reason[0],/进度/u);
+  assert.match(planIntakeReview(rubric,'excerpt','现实').reason[0],/前/u);
+  assert.match(planIntakeReview(rubric,undefined,'待判定').title[0],/范围/u);
+  assert.match(planIntakeReview(summarizeScreening(quiet).rubric,'complete','现实').title[0],/通读/u);
+  assert.notDeepEqual(planIntakeReview(rubric,'complete','悬疑').genreQuestion,planIntakeReview(rubric,'complete','现实').genreQuestion);
+});
 
 test('the queue carries bilingual observations, exact original spans and separate buyer follow-ups', async()=>{
   const text='第一章　开门\r\n🙂只剩十分钟。母亲把钥匙交给女儿。她拒绝交出账本。'+quiet+'\r\n第二章　车站\r\n她撕开信封。';

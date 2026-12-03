@@ -2,6 +2,7 @@ import { registerCopy, t } from './language.js';
 import { getScreeningRubric, importScreeningFile, listScreeningCandidates, setScreeningDecision, summarizeScreening } from './screening-intake.mjs';
 import { setupSelectionDesk } from './selection-panel.js';
 import { calibrationReport, mountRubric } from './screening-rubric-view.js';
+import { intakeTasks, manuscriptOrigins, manuscriptScopes, planIntakeReview } from './intake-rubric.mjs';
 
 registerCopy({
   '选片会 · 批次比较与试点复盘':'Selection meeting · compare manuscripts and review the pilot',
@@ -58,6 +59,52 @@ export function setupScreening(openReview) {
   const list = field('list');
   const files = field('files');
   const selection = setupSelectionDesk(openReview);
+  function profileSelect(id) {
+    const label=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
+    select.id='screening-'+id;label.htmlFor=select.id;label.translate=false;
+    label.append(caption,select);
+    return {label,caption,select};
+  }
+  const source=profileSelect('origin'),scope=profileSelect('scope'),sourceFilter=profileSelect('origin-filter');
+  const profile=document.createElement('div');
+  profile.className='screening-profile-fields';
+  source.select.setAttribute('form','screening-form');scope.select.setAttribute('form','screening-form');
+  profile.append(source.label,scope.label);field('rubric').before(profile);
+  field('adaptation-filter').closest('label').after(sourceFilter.label);
+  const casePanel=document.getElementById('scout-criterion');
+  const citeCase=document.createElement('button');
+  citeCase.type='button';citeCase.id='screening-cite-case';citeCase.className='rubric-action';citeCase.hidden=true;
+  field('reason').closest('label').after(citeCase);
+  function currentCase() {
+    const id=casePanel?.dataset.studyId;
+    if(!id || casePanel.hidden || location.hash!=='#screening/with/'+id)return;
+    const title=casePanel.dataset.studyTitle;
+    const criterion=casePanel.querySelector('p')?.textContent.trim();
+    if(title && criterion)return {title,criterion,path:'#editorial-library/'+id};
+  }
+  function refreshCaseAction() {
+    const study=currentCase();
+    citeCase.hidden=!study || !selectedId;
+    if(!study)return;
+    const already=field('reason').value.includes(study.path);
+    citeCase.disabled=busy || already;
+    citeCase.textContent=already?t('本稿已引用此案例','Case cited in this manuscript')
+      :t('引用《'+study.title+'》的复核标准','Cite the criterion from '+study.title);
+  }
+  citeCase.onclick=()=>{
+    const study=currentCase(),reason=field('reason');
+    if(!study || busy || !selectedId || reason.value.includes(study.path))return;
+    const link=new URL(study.path,location.href);
+    link.search='';
+    const citation=t('案例参照','Case criterion')+' · '+study.title+' · '+study.criterion+' '+link.href;
+    const next=[reason.value,citation].filter(Boolean).join('\n');
+    if(next.length>reason.maxLength){
+      field('note').textContent=t('加入案例会超过 500 字符，请缩短判断依据后重试。','The citation would exceed 500 characters. Shorten the rationale and try again.');
+      return;
+    }
+    reason.value=next;edit();reason.focus({preventScroll:true});
+  };
+  if(casePanel)new MutationObserver(refreshCaseAction).observe(casePanel,{attributes:true,childList:true,subtree:true});
   const drafts = new Map();
   const draftKey='story-diagnosis.screening-drafts.v1:'+new URL('.',location.href).pathname;
   let preferredId='', storageFailed=false;
@@ -67,7 +114,10 @@ export function setupScreening(openReview) {
     for(const draft of saved?.drafts || []) {
       if(typeof draft?.projectId==='string' && Number.isSafeInteger(draft.revision)
           && Object.hasOwn(decisions,draft.decision) && Object.hasOwn(adaptation,draft.adaptationStatus)
-          && typeof draft.reason==='string' && draft.reason.length<=500)drafts.set(draft.projectId,draft);
+          && typeof draft.reason==='string' && draft.reason.length<=500
+          && (draft.origin===undefined || Object.hasOwn(manuscriptOrigins,draft.origin))
+          && (draft.scope===undefined || Object.hasOwn(manuscriptScopes,draft.scope))
+          && (draft.task===undefined || Object.hasOwn(intakeTasks,draft.task)))drafts.set(draft.projectId,draft);
     }
   } catch {storageFailed=true;}
   let records = [], selectedId, busy = false, sequence = 0, receipt = [];
@@ -90,7 +140,7 @@ export function setupScreening(openReview) {
     if(storageFailed && drafts.size){event.preventDefault();event.returnValue='';}
   });
   let activeRubricKey, rubricOrder=0, sampleText='', sampleBusy=false;
-  const rubric = mountRubric(field('rubric'),{async openEvidence(evidence) {
+  const rubric = mountRubric(field('rubric'),{isLocked:()=>busy,onTaskChange(task){edit(task);},async openEvidence(evidence) {
     const candidate=records.find(row=>row.projectId===selectedId);
     if(!candidate||busy)return;
     busy=true; updateButtons();
@@ -124,8 +174,9 @@ export function setupScreening(openReview) {
       const response=await fetch(new URL('./reference-texts/kong-yiji.txt',import.meta.url));
       if(!response.ok)throw new Error('Sample unavailable');
       const text=await response.text();
-      const result=summarizeScreening(text).rubric;
-      demo.set(result,'demo');
+      const summary=summarizeScreening(text);
+      demo.setProfile('complete',summary.genre);
+      demo.set(summary.rubric,'demo');
       sampleText=text;
     } catch {demo.failed();}
     finally {sampleBusy=false;}
@@ -158,21 +209,29 @@ export function setupScreening(openReview) {
     field('open').disabled = busy;
     field('open').textContent = changed ? t('保存并打开原文','Save & review source') : t('打开原文复审','Review source passage');
     field('form').querySelector('fieldset').disabled = busy;
+    source.select.disabled=busy;scope.select.disabled=busy;
+    const taskSelect=field('rubric').querySelector('.rubric-head select');
+    if(taskSelect)taskSelect.disabled=busy;
     field('import').disabled = busy;
+    refreshCaseAction();
   }
 
-  function edit() {
+  function edit(chosenTask) {
     const record = records.find(r => r.projectId === selectedId);
     if (!record) return;
     const decision = field('decision').value, adaptationStatus = field('adaptation').value, reason = field('reason').value;
-    if (decision === record.decision && adaptationStatus === record.adaptationStatus && reason === record.reason) {
+    const origin=source.select.value,sampleScope=scope.select.value;
+    const task=typeof chosenTask==='string' ? chosenTask : drafts.get(selectedId)?.task || record.task || 'vertical-live';
+    if (decision === record.decision && adaptationStatus === record.adaptationStatus && reason === record.reason
+        && origin===(record.origin || 'unknown') && sampleScope===(record.scope || 'unknown') && task===(record.task || 'vertical-live')) {
       drafts.delete(selectedId);
     } else {
       const revision = drafts.get(selectedId)?.revision ?? record.revision;
-      drafts.set(selectedId,{revision,decision,adaptationStatus,reason});
+      drafts.set(selectedId,{revision,decision,adaptationStatus,reason,origin,scope:sampleScope,task});
     }
     preferredId=selectedId;
     persistDrafts();
+    rubric.setProfile(sampleScope,record.summary.genre,task);
     field('reason').required = decision !== 'pending';
     field('reason').setCustomValidity('');
     field('note').textContent = '';
@@ -184,6 +243,7 @@ export function setupScreening(openReview) {
     const query = field('search').value.trim().toLowerCase();
     return records.filter(r => (reviewFilter === 'all' || r.decision === reviewFilter)
       && (historyFilter === 'all' || r.adaptationStatus === historyFilter)
+      && (sourceFilter.select.value==='all' || sourceFilter.select.value===(r.origin || 'unknown'))
       && [r.title, r.summary.genre, genres[r.summary.genre] || ''].some(text => text.toLowerCase().includes(query)));
   }
   function render() {
@@ -241,6 +301,9 @@ export function setupScreening(openReview) {
       field('excerpt').textContent = s.excerpt;
       field('location').textContent = s.chapterTitle + ' · ' + t('原文位置','Source offsets') + ' [' + s.start + ', ' + s.end + ')';
       const values = drafts.get(selectedId) || active;
+      source.select.value=values.origin || active.origin || 'unknown';
+      scope.select.value=values.scope || active.scope || 'unknown';
+      rubric.setProfile(scope.select.value,s.genre,values.task || active.task || 'vertical-live');
       field('decision').value = values.decision;
       field('adaptation').value = values.adaptationStatus;
       if (field('reason').value !== values.reason) field('reason').value = values.reason;
@@ -261,7 +324,9 @@ export function setupScreening(openReview) {
       for(const [id,draft] of drafts) {
         const row=byId.get(id);
         if(!row || (row.revision!==draft.revision && row.decision===draft.decision &&
-          row.adaptationStatus===draft.adaptationStatus && row.reason===draft.reason.trim())) {
+          row.adaptationStatus===draft.adaptationStatus && row.reason===draft.reason.trim()
+          && (row.origin || 'unknown')===(draft.origin || 'unknown') && (row.scope || 'unknown')===(draft.scope || 'unknown')
+          && (row.task || 'vertical-live')===(draft.task || 'vertical-live'))) {
           drafts.delete(id);removedDraft=true;
         }
       }
@@ -332,13 +397,16 @@ export function setupScreening(openReview) {
     }
     if (draft && draft.revision !== record.revision
         && !window.confirm(t('该项目已更新。库内当前判断为「','This project changed. The saved decision is “')
-          + t(...decisions[record.decision]) + ' · ' + t(...adaptation[record.adaptationStatus]) + ' · ' + record.reason
+          + [t(...decisions[record.decision]),t(...adaptation[record.adaptationStatus]),t(...manuscriptOrigins[record.origin || 'unknown']),
+            t(...manuscriptScopes[record.scope || 'unknown']),t(...intakeTasks[record.task || 'vertical-live']),record.reason].filter(Boolean).join(' · ')
           + t('」。用当前编辑内容替换这项判断？','”. Replace it with your edits?'))) return;
     busy = true;
     render();
     try {
       if (draft) {
-        await setScreeningDecision(id,record.revision,draft.decision,draft.reason,draft.adaptationStatus);
+        await setScreeningDecision(id,record.revision,draft.decision,draft.reason,draft.adaptationStatus,{
+          origin:draft.origin || record.origin || 'unknown',scope:draft.scope || record.scope || 'unknown',task:draft.task || record.task || 'vertical-live'
+        });
         drafts.delete(id);
         persistDrafts();
         document.dispatchEvent(new Event('screening:projects-changed'));
@@ -365,6 +433,8 @@ export function setupScreening(openReview) {
   field('reason').oninput = edit;
   field('decision').onchange = edit;
   field('adaptation').onchange = edit;
+  source.select.onchange=scope.select.onchange=edit;
+  sourceFilter.select.onchange=render;
   field('search').oninput = render;
   field('calibration-export').onclick=()=>{
     try {
@@ -376,19 +446,35 @@ export function setupScreening(openReview) {
       setTimeout(()=>URL.revokeObjectURL(url),1000);
     } catch {field('status').textContent=t('无法读取本机校准记录，请检查浏览器存储后重试。','Could not read the local judgments. Check browser storage and retry.');}
   };
-  field('export').onclick = () => {
+  field('export').onclick = async () => {
     const items = filteredRecords();
     if (!items.length) return;
-    const sections = items.map((record,index) => {
+    const sections=[];
+    for (const [index,record] of items.entries()) {
       const s = record.summary;
-      return [
+      let evidence;
+      try {evidence=await getScreeningRubric(record);} catch {}
+      const plan=planIntakeReview(evidence,record.scope,s.genre);
+      sections.push([
         (index + 1) + '. ' + record.title,
+        t('作品来源与材料范围','Source and material supplied')+' · '+t(...manuscriptOrigins[record.origin || 'unknown'])+' · '+t(...manuscriptScopes[record.scope || 'unknown']),
         t('初筛结论','Editorial decision') + ' · ' + t(...decisions[record.decision]),
         t('编辑记录的改编情况','Adaptation history recorded by editor') + ' · ' + t(...adaptation[record.adaptationStatus]),
         t('判断依据','Editorial rationale') + ' · ' + (record.reason || t('待填写','Pending')),
         t('复核位置','Source locator') + ' · ' + s.chapterTitle + ' · [' + s.start + ', ' + s.end + ')',
-      ].join('\n');
-    });
+        ...(evidence?[
+          t('建议复读','Suggested next read')+' · '+t(...plan.title)+' · '+t(...plan.reason),
+          t('初审任务','Screening task')+' · '+t(...intakeTasks[record.task || 'vertical-live']),
+          ...evidence.tasks[record.task || 'vertical-live'].map(item=>t(item.text,item.en)),
+          t('题材核对','Genre check')+' · '+t(...plan.genreQuestion),
+          ...evidence.dimensions.map(d=>{
+            const passage=d.evidence[0];
+            return t(d.label,d.labelEn)+' · '+(passage?passage.chapterTitle+' ['+passage.start+', '+passage.end+')':t('待人工定位','Manual locator needed'));
+          }),
+          ...evidence.samples.map(point=>t('正文取样','Reading sample')+' · '+point.chapterTitle+' ['+point.start+', '+point.end+')')
+        ]:[t('本次导出未能读取逐项依据，请回原稿复核。','Dimension-level evidence is unavailable for this export. Review the manuscript.')])
+      ].join('\n'));
+    }
     const title = t('内部选稿会清单','Internal manuscript review list');
     const text = [title,t('当前筛选结果 · 已保存的编辑记录','Current selection · saved editorial records'),...sections].join('\n\n');
     const url = URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'}));
@@ -401,6 +487,11 @@ export function setupScreening(openReview) {
   for (const filter of ['review-filter','adaptation-filter']) field(filter).onchange = render;
 
   function labels() {
+    source.caption.textContent=t('作品来源','Manuscript source');
+    scope.caption.textContent=t('本次来稿范围','Material supplied');
+    sourceFilter.caption.textContent=t('来源平台','Source platform');
+    options(source.select,manuscriptOrigins,false);options(scope.select,manuscriptScopes,false);
+    options(sourceFilter.select,manuscriptOrigins,true);
     options(field('review-filter'),decisions,true);
     options(field('adaptation-filter'),adaptation,true);
     options(field('decision'),decisions,false);

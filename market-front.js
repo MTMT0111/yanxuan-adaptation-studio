@@ -1,5 +1,6 @@
 import {registerCopy,t} from './language.js';
 import {storyShelf} from './story-shelf-data.mjs';
+import {readScoutStudies} from './scout-library.js';
 
 registerCopy({
   '搜索作品目录':'Search catalogue','搜索作品、作者或改编看点':'Search titles, writers or story hooks',
@@ -77,6 +78,39 @@ stage.addEventListener('pointerup',e=>{
 });
 select(0,false);
 document.addEventListener('desk:language',()=>select(selected,false));
+
+const evidenceStrip=document.querySelector('.market-evidence');
+const evidenceCards=document.getElementById('market-evidence-cards');
+let featuredStudies;
+let loadingStudies=false;
+function paintEvidence(){
+  if(!featuredStudies)return;
+  const tiles=featuredStudies.map(study=>{
+    const a=document.createElement('a');a.href='#editorial-library/'+study.id;
+    const image=document.createElement('img');image.src=study.media.image;image.alt='';image.loading='lazy';
+    const copy=document.createElement('span');
+    const origin=document.createElement('small');origin.textContent=study.platform+' · '+study.media.kind;origin.lang='zh-CN';
+    const title=document.createElement('strong');title.textContent=study.title;title.lang='zh-CN';
+    const action=document.createElement('em');action.textContent=t('剧照与观众反馈 ↗','Stills and audience notes ↗');
+    copy.append(origin,title,action);a.append(image,copy);return a;
+  });
+  evidenceCards.replaceChildren(...tiles);
+  evidenceStrip.hidden=!tiles.length;
+}
+async function openEvidence(){
+  if(featuredStudies||loadingStudies||document.getElementById('exchange').hidden)return;
+  loadingStudies=true;
+  try{
+    const studies=await readScoutStudies();
+    const ids=['good-girl','douyin-paper-spirit','douyin-paper-phone','douyin-sign-film','provoke'];
+    featuredStudies=ids.map(id=>studies.find(study=>study.id===id)).filter(study=>study?.media?.image && study.media.voices?.length).slice(0,3);
+    paintEvidence();
+  }catch{evidenceStrip.hidden=true;}
+  finally{loadingStudies=false;}
+}
+document.addEventListener('desk:view',openEvidence);
+document.addEventListener('desk:language',paintEvidence);
+openEvidence();
 
 const form=document.getElementById('market-search');
 const query=document.getElementById('market-query');

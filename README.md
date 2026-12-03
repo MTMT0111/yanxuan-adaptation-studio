@@ -6,6 +6,12 @@
 
 [进入作品选片厅](https://mtmt0111.github.io/yanxuan-adaptation-studio/) · [作者征稿入口](https://mtmt0111.github.io/yanxuan-adaptation-studio/#exchange-submit) · [流程、行业参照与转化指标](docs/platform-exchange.md)
 
+平台编辑可以从 [跨平台案例评析](https://mtmt0111.github.io/yanxuan-adaptation-studio/#editorial-library/scout) 选择一条观察，带进具体稿件复核。每条案例注明主创、原作、场面、传播指标和观众样本，另列其他可能解释。初筛可记录知乎盐言、起点、番茄或其他稿源，区别整篇、开篇、单卷与连载。需要看 AIGC 制作可行性时，可导入同一场的两份样片，保存实际使用的提示词和人工看片结论。[提示词试片对照](https://mtmt0111.github.io/yanxuan-adaptation-studio/#prompt-studio/compare) · [平台试点判定与校准手册](docs/scout-calibration.md)
+
+![跨平台选片研究，包含同档期热度对照、剧照和带出处的案例入口](docs/demo/market-evidence.webp)
+
+制作方可直接[看《好一个乖乖女》的关键反馈](https://mtmt0111.github.io/yanxuan-adaptation-studio/#editorial-library/good-girl/voices)，或[看《百匠：纸契灵》的剧照、抖音原作与制作分析](https://mtmt0111.github.io/yanxuan-adaptation-studio/#editorial-library/douyin-paper-spirit)。反馈卡展示选取的意见、日期或定位及出处。封面、正片画面、访谈配图有各自标识，原平台的播放权限以作品页为准。
+
 [产品蓝图：当前能力、协作闭环、页面架构与后续范围](docs/product-blueprint.md)
 
 ![作品市场实拍，展示镜头精选、按合作状态和题材筛选的目录，以及可加入选片夹的作品](docs/demo/market-browse.webp)
@@ -94,7 +100,7 @@
 
 「资料与工具」的素材库收录 37 条资料。原有 29 条涉及红果高热短剧、盐言改编和盐言原创。新增 8 条出海参考，可查中英发行梗概、同剧不同配音版本、字幕规范和制片提案要求。每条出海资料附可操作的复核任务和官方出处。[国内素材来源](research/素材库来源.md) · [出海资料与适用范围](https://mtmt0111.github.io/yanxuan-adaptation-studio/#materials-overseas)
 
-「改编研究库」把 11 部短剧的案例分析、8 条改编方法和 8 条可复制提示词关联起来。读《千金谋》可核对作者谈过的人物关系改写，再用单场试写模板处理自己的稿件。读《Biscuit》可并排检查创作者公布的分场提示词和带时码的成片画面。每条记录都保留来源与适用范围。研究库提供 SQLite 下载，团队可按标签检索并回查关联方法。[打开改编研究库](https://mtmt0111.github.io/yanxuan-adaptation-studio/#editorial-library) · [数据与维护方式](research/editorial-library/) · [产品审阅及优先事项](docs/product-audit-2026-12-03.md)
+研究库有 13 份市场案例评析、11 份作品拆解、9 条改编方法和 8 条提示词，共 41 条记录。读《千金谋》可核对作者谈过的人物关系改写，再用单场试写模板处理自己的稿件。读《Biscuit》可检查创作者公布的分场提示词和带时码的成片画面。SQLite 下载保留传播口径、评论来源以及每项证据能支持的判断。[打开改编研究库](https://mtmt0111.github.io/yanxuan-adaptation-studio/#editorial-library) · [数据与维护方式](research/editorial-library/) · [产品审阅及优先事项](docs/product-audit-2026-12-03.md)
 
 「原著书架」共有 10 条资料。《孔乙己》《一件小事》和开放许可竖屏短片《Biscuit》的完整制作剧本可以直接导入，下载的 TXT 附底本与署名。盐言故事可从原站打开公开试读。[原著书架与来源](reference-shelf.json) · [本机授权素材入库](research/授权素材入库.md)
 

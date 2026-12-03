@@ -1,6 +1,7 @@
 import { arkBody, chapterPassages, example, inspectPrompt, modes, revisePrompt } from './prompt-revision.mjs';
 import { registerCopy, t } from './language.js';
 import { siteFetch } from './site-runtime.js';
+import { mountPromptTrial } from './prompt-trial.js';
 
 registerCopy({
   '提示词修订台': 'Prompt studio',
@@ -99,6 +100,7 @@ function mount() {
           <button type="button" id="prompt-export">${icon('FileDown')} 导出 TXT</button>
           <button type="button" id="prompt-round">用作下一稿</button></div></section>
     </div>
+    <details class="prompt-trial" id="prompt-compare"></details>
     <details class="prompt-checks" open><summary>本地规则复核与修订记录</summary><div id="prompt-check-grid"></div><ul id="prompt-changes"></ul></details>
     <details class="prompt-provider"><summary>模型复核</summary>
       <div><label for="prompt-provider">复核服务</label><select id="prompt-provider" disabled></select>
@@ -399,6 +401,7 @@ function mount() {
   before.value = example.draft;
   goal.value = example.goal;
   revise(false);
+  mountPromptTrial(ui('compare'), () => ({ A: before.value, B: current() ? after.value : '' }), save);
   checkProvider();
   document.addEventListener('desk:language', () => {
     showParagraphs();
