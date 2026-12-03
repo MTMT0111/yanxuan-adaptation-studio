@@ -1,0 +1,80 @@
+.market-research.shell {max-width:1232px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
+.market-research strong {font-weight:650}
+.market-research a,#scout-platforms a,.scout-criterion a,.scout-secondary {color:var(--ink);text-underline-offset:4px}
+.market-research a,#scout-platforms a {text-decoration:none}
+.market-research a:hover,#scout-platforms a:hover {text-decoration:underline}
+.market-research .market-review {margin-inline-start:auto;font-weight:650}
+#exchange.market-reading .market-research,#exchange:has(.catalogue-refined) .market-research,#exchange:has(#exchange-picks:not([hidden])) .market-research {display:none}
+#scout-platforms {display:flex;gap:6px;flex-wrap:wrap;padding:10px 0 16px}
+#scout-platforms[hidden],.scout-criterion[hidden],#editorial-library .study-controls[hidden] {display:none}
+#scout-platforms a {border:1px solid var(--line);padding:5px 12px;border-radius:18px;background:var(--surface);font-size:13px}
+#scout-platforms a[aria-current] {background:var(--ink);color:var(--inverse);border-color:var(--ink)}
+#editorial-records.scout-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}
+.market-evidence.shell {max-width:1232px;margin:12px auto 0}
+.market-evidence[hidden],#exchange.market-reading .market-evidence,#exchange:has(.catalogue-refined) .market-evidence,#exchange:has(#exchange-picks:not([hidden])) .market-evidence {display:none}
+#market-evidence-cards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#market-evidence-cards a {display:flex;align-items:center;gap:12px;min-width:0;overflow:hidden;border:1px solid var(--line);background:var(--surface);border-radius:7px;color:var(--ink);text-decoration:none}
+#market-evidence-cards a:hover {border-color:var(--field-line)}
+#market-evidence-cards img {height:74px;width:29%;object-fit:cover;flex:none}
+#market-evidence-cards span {min-width:0;padding:4px 6px 4px 0}
+#market-evidence-cards :is(small,strong,em) {display:block;line-height:1.4}
+#market-evidence-cards small,#market-evidence-cards em {font-size:11px;color:var(--subtle);font-style:normal}
+#market-evidence-cards strong {font:650 17px/1.36 'Songti SC',SimSun,Georgia,serif;margin:1px 0 3px}
+.scout-grid .scout-card {align-self:stretch}
+.editorial-card.scout-card.with-still {padding:0;overflow:hidden;justify-content:flex-start}
+.scout-card.with-still > div:not(.scout-thumbnail) {padding:0 15px}
+.scout-card.with-still .scout-unit {margin-top:auto;padding:8px 15px}
+.editorial-card .scout-thumbnail {position:relative;width:100%;background:#191a1d}
+.editorial-card .scout-thumbnail img {display:block;width:100%;height:clamp(120px,11vw,163px);border-radius:0;object-fit:cover}
+.editorial-card .scout-thumbnail span {position:absolute;bottom:6px;left:8px;padding:1px 6px;background:#181818d9;color:white;font-size:10px;border-radius:3px}
+@media(max-width:670px){
+ #market-evidence-cards {display:flex;overflow-x:auto;gap:7px;padding:2px 1px 6px;scroll-snap-type:x proximity}
+ #market-evidence-cards a {flex:0 0 71%;scroll-snap-align:start}
+ #market-evidence-cards img {height:64px}
+ .editorial-card .scout-thumbnail img {height:clamp(140px,45vw,220px)}
+}
+.scout-comparison-figure {display:grid;grid-template-columns:1.05fr 1fr;gap:16px 40px;align-items:center;margin:0 0 18px;padding:20px clamp(15px,2vw,30px);background:var(--surface-alt);border:1px solid var(--line);border-radius:8px}
+.scout-comparison-figure small,.scout-comparison-figure p {color:var(--subtle)}
+.scout-comparison-figure h2 {margin:5px 0;font:600 clamp(20px,2.1vw,32px)/1.32 'Songti SC',SimSun,Georgia,serif}
+.scout-comparison-figure p {margin:4px 0 8px;font-size:13px}
+.scout-bars {min-width:0;font-variant-numeric:tabular-nums}
+.scout-bar {display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px;margin-bottom:5px;font-size:13px}
+.scout-bar a,.scout-bars > a {color:var(--ink);text-underline-offset:3px}
+.scout-bar meter {grid-column:1/-1;display:block;width:100%;height:7px;appearance:none;background:var(--line);border:0}
+.scout-bar meter::-webkit-meter-bar {background:var(--line);border:0;border-radius:0}
+.scout-bar meter::-webkit-meter-optimum-value {background:var(--accent)}
+.scout-bar meter::-moz-meter-bar {background:var(--accent)}
+.scout-bars > small,.scout-bars > a {font-size:11px;margin-right:12px}
+@media(max-width:670px){.scout-comparison-figure {grid-template-columns:1fr;gap:10px;padding:13px 14px}}
+.editorial-card.scout-card {flex-direction:column;align-items:flex-start;justify-content:space-between;border:1px solid var(--line);padding:17px 18px 12px;border-radius:8px;background:var(--surface);gap:12px;overflow-wrap:anywhere}
+.editorial-card.scout-card:is(:hover,:focus-visible) {border-color:var(--field-line)}
+.scout-card .scout-unit {font-size:11px;border-top:1px solid var(--line);width:100%;padding-top:8px;color:var(--subtle)}
+.scout-detail {max-width:960px;color:var(--ink);line-height:1.68;margin:0 auto;overflow-wrap:anywhere}
+.scout-detail > a {color:var(--subtle);font-size:13px}
+.scout-mast {padding:12px 0 16px}
+.scout-mast h2 {font:650 clamp(28px,4vw,48px)/1.2 'Songti SC',SimSun,Georgia,serif;margin:6px 0}
+.scout-mast p,.scout-mast small {margin:4px 0;color:var(--subtle)}
+.scout-detail h3 {font-size:16px;margin:0 0 6px;color:var(--ink)}
+.scout-detail section p,.scout-criterion p {margin:4px 0 9px}
+.scout-detail small {color:var(--subtle);font-size:12px}
+.scout-reach,.scout-use,.scout-criterion {border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:14px 17px;margin-bottom:12px}
+.scout-reach {border-inline-start:3px solid var(--accent)}
+.scout-use,.scout-criterion {background:var(--surface-alt)}
+.scout-action,.scout-secondary,.scout-criterion a {display:inline-block;margin-inline-end:14px;font-size:13px}
+.scout-action {padding:6px 10px;background:var(--ink);color:var(--inverse);text-decoration:none;border-radius:4px}
+.scout-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin:16px 0}
+.scout-columns section {padding-top:12px;border-top:1px solid var(--line);min-width:0}
+.scout-sources {border-top:1px solid var(--line);padding:12px 0}
+.scout-sources summary {cursor:pointer;font-weight:600}
+.scout-sources li {margin-bottom:7px}
+.scout-sources a {color:var(--ink)}
+.scout-sources small {display:block}
+@media(max-width:670px) {
+ .market-research.shell {gap:5px 12px;padding:8px 0;font-size:12px}
+ .market-research strong {display:none}
+ .scout-columns {grid-template-columns:1fr;gap:7px}
+ .scout-detail {font-size:14px}
+ #editorial-records.scout-grid {gap:8px}
+ #scout-platforms {gap:4px}
+ #scout-platforms a {padding-inline:8px}
+}

@@ -46,7 +46,25 @@
 .prompt-provider ul { margin: 8px 0; padding-left: 19px; }
 #prompt-studio textarea, #prompt-studio input { max-width: 100%; }
 #prompt-message { min-height: 18px; }
+.prompt-trial { border-block-start: 1px solid var(--line); padding-block: 12px; scroll-margin-top: 16px; }
+.prompt-trial summary { font-size: 15px; font-weight: 650; cursor: pointer; }
+.trial-body { display: grid; gap: 16px; margin-top: 12px; }
+.trial-intro, .trial-footer { display: flex; align-items: end; flex-wrap: wrap; gap: 8px 16px; }
+.trial-intro { align-items: center; justify-content: space-between; }
+.trial-intro p, .trial-file-status, #trial-status { margin: 0; font-size: 12px; line-height: 1.6; color: var(--subtle); }
+.trial-file-status { overflow-wrap: anywhere; }
+.trial-conditions, .trial-variants { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.trial-variants { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.trial-card { display: grid; align-content: start; gap: 10px; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 6px; }
+.trial-card h3 { margin: 0; color: var(--ink); font-size: 15px; }
+.trial-body label { display: grid; gap: 5px; min-width: 0; }
+#prompt-studio .trial-body input, #prompt-studio .trial-body textarea, .trial-body select { width: 100%; min-width: 0; font: inherit; font-weight: 400; color: var(--ink); }
+.trial-body input[type='file'] { font-size: 12px; }
+.trial-preview img, .trial-preview video { display: block; width: 100%; height: clamp(135px, 18vw, 230px); object-fit: contain; border-radius: 4px; background: #141618; }
+.trial-body select { padding: 6px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.trial-footer label { min-width: min(100%, 170px); }
 @media(max-width:750px) {
+  .trial-conditions, .trial-variants { grid-template-columns: minmax(0,1fr); }
   .prompt-options, .prompt-editors { grid-template-columns: minmax(0,1fr); }
   #prompt-check-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   #prompt-changes { grid-template-columns: minmax(0,1fr); }

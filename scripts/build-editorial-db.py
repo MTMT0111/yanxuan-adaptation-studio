@@ -19,7 +19,7 @@ INPUTS = {
 SCHEMA = """
 CREATE TABLE entries (
     id TEXT PRIMARY KEY NOT NULL,
-    category TEXT NOT NULL CHECK (category IN ('case','method','prompt')),
+    category TEXT NOT NULL CHECK (category IN ('case','method','prompt','scout')),
     title TEXT NOT NULL, summary TEXT NOT NULL, method TEXT NOT NULL,
     "limit" TEXT NOT NULL, example TEXT, evidence TEXT, checked_at TEXT,
     study TEXT, source_file TEXT NOT NULL, record_json TEXT NOT NULL
@@ -32,7 +32,7 @@ CREATE TABLE tags (
 CREATE INDEX entries_by_tag ON tags(tag);
 CREATE TABLE sources (
     entry_id TEXT NOT NULL REFERENCES entries(id), position INTEGER NOT NULL,
-    title TEXT NOT NULL, url TEXT NOT NULL,
+    title TEXT NOT NULL, url TEXT NOT NULL, supports TEXT,
     PRIMARY KEY (entry_id, position)
 );
 CREATE TABLE related (
@@ -40,7 +40,27 @@ CREATE TABLE related (
     target_id TEXT NOT NULL REFERENCES entries(id),
     PRIMARY KEY (entry_id, target_id), UNIQUE (entry_id, position)
 );
-PRAGMA user_version = 1;
+CREATE TABLE scout_studies (
+    entry_id TEXT PRIMARY KEY REFERENCES entries(id), platform TEXT NOT NULL, format TEXT NOT NULL,
+    creator TEXT NOT NULL, source_ip TEXT NOT NULL, reach_unit TEXT NOT NULL, reach_as_of TEXT NOT NULL,
+    reach_text TEXT NOT NULL, scene TEXT NOT NULL, feedback_type TEXT NOT NULL, feedback TEXT NOT NULL,
+    mechanism TEXT NOT NULL, countercheck TEXT NOT NULL, criterion TEXT NOT NULL, prompt_evidence TEXT
+);
+CREATE TABLE scout_media (
+    entry_id TEXT PRIMARY KEY REFERENCES scout_studies(entry_id),
+    watch_url TEXT, watch_label TEXT, media_json TEXT NOT NULL
+);
+CREATE TABLE scout_frames (
+    entry_id TEXT NOT NULL REFERENCES scout_media(entry_id), position INTEGER NOT NULL,
+    image TEXT NOT NULL, kind TEXT NOT NULL, caption TEXT NOT NULL, credit TEXT NOT NULL, source_url TEXT NOT NULL,
+    PRIMARY KEY(entry_id, position)
+);
+CREATE TABLE scout_voices (
+    entry_id TEXT NOT NULL REFERENCES scout_media(entry_id), position INTEGER NOT NULL,
+    theme TEXT NOT NULL, paraphrase TEXT NOT NULL, locator TEXT NOT NULL, source_url TEXT NOT NULL,
+    PRIMARY KEY(entry_id, position)
+);
+PRAGMA user_version = 2;
 """
 
 
@@ -83,15 +103,39 @@ def validate_row(row, allowed):
         raise ValueError("invalid study route")
 
 
+SCOUT_FILES = ("drama.json", "aigc.json", "longform.json")
+
+
+def scout_entry(study):
+    for name in ("id", "title", "platform", "format", "author", "sourceIP", "scene",
+                 "hypothesis", "countercheck", "transfer"):
+        required_string(study, name)
+    for name, members in (("reach", ("unit", "asOf", "text")), ("audience", ("kind", "text"))):
+        if not isinstance(study.get(name), dict):
+            raise ValueError(f"{name} must be an object")
+        for member in members:
+            required_string(study[name], member)
+    if not isinstance(study.get("sources"), list) or not study["sources"]:
+        raise ValueError("missing study sources")
+    return dict(id=study["id"], title=study["title"], category="scout", summary=study["hypothesis"],
+                method=study["transfer"], limit=study["countercheck"], evidence=study["scene"],
+                tags=[study["platform"], study["format"]], study_data=study,
+                sources=[dict(title=required_string(s,"label"), url=required_string(s,"url"),
+                              supports=required_string(s,"supports")) for s in study["sources"]])
+
+
 def read_entries(directory):
     rows = []
     ids = set()
-    for name, allowed in INPUTS.items():
+    files = {**INPUTS, **{"../scout-studies/" + name: {"scout"} for name in SCOUT_FILES}}
+    for name, allowed in files.items():
         data = json.loads((directory / name).read_text(encoding="utf-8-sig"))
         if not isinstance(data, list):
             raise ValueError(f"{name} must contain an array")
         for i, row in enumerate(data):
             try:
+                if allowed == {"scout"}:
+                    row = scout_entry(row)
                 validate_row(row, allowed)
                 if row["id"] in ids:
                     raise ValueError(f"duplicate id {row['id']!r}")
@@ -112,8 +156,44 @@ def db_text(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
+MEDIA_FILES = tuple(name.replace(".json", "-media.json") for name in SCOUT_FILES)
+
+
+def public_url(value):
+    parsed = urlsplit(value)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError(f"invalid media source {value!r}")
+    return value
+
+
+def insert_scout_media(db, directory):
+    for name in MEDIA_FILES:
+        data = json.loads((directory.parent / "scout-studies" / name).read_text(encoding="utf-8-sig"))
+        for media in data:
+            key = required_string(media, "id")
+            watch = media.get("watchUrl")
+            db.execute("INSERT INTO scout_media VALUES (?,?,?,?)", (
+                key, public_url(watch) if watch else None, media.get("watchLabel"), db_text(media)))
+            frames = list(media.get("frames", []))
+            if media.get("image") and not any(frame["image"] == media["image"] for frame in frames):
+                frames.insert(0, media)
+            for position, frame in enumerate(frames):
+                image = required_string(frame, "image")
+                if not image.startswith("/study-media/scout-") or Path(image).name != image.split("/")[-1] or ".." in image or not (directory.parents[1] / image[1:]).is_file():
+                    raise ValueError(f"missing or invalid research frame {image}")
+                db.execute("INSERT INTO scout_frames VALUES (?,?,?,?,?,?,?)", (
+                    key, position, image, required_string(frame,"kind"), required_string(frame,"caption"),
+                    required_string(frame,"credit"), public_url(required_string(frame,"sourceUrl"))))
+            for position, voice in enumerate(media.get("voices", [])):
+                db.execute("INSERT INTO scout_voices VALUES (?,?,?,?,?,?)", (
+                    key, position, required_string(voice,"theme"), required_string(voice,"text"),
+                    voice.get("locator") or required_string(voice,"date"), public_url(required_string(voice,"sourceUrl"))))
+
+
 def build(directory, output):
-    if output.resolve() in {(directory / name).resolve() for name in INPUTS}:
+    sources = [directory / name for name in INPUTS] + [directory.parent / "scout-studies" / name for name in SCOUT_FILES]
+    sources.extend(directory.parent / "scout-studies" / name for name in MEDIA_FILES)
+    if output.resolve() in {source.resolve() for source in sources}:
         raise ValueError("the output must be separate from the source files")
     rows = read_entries(directory)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -130,13 +210,22 @@ def build(directory, output):
                     row.get("study"), filename, db_text(row),
                 ))
                 db.executemany("INSERT INTO tags VALUES (?,?)", ((row["id"], t) for t in row["tags"]))
-                db.executemany("INSERT INTO sources VALUES (?,?,?,?)", (
-                    (row["id"], i, s["title"], s["url"]) for i, s in enumerate(row["sources"])
+                db.executemany("INSERT INTO sources VALUES (?,?,?,?,?)", (
+                    (row["id"], i, s["title"], s["url"], s.get("supports")) for i, s in enumerate(row["sources"])
                 ))
+                if row["category"] == "scout":
+                    s = row["study_data"]
+                    db.execute("INSERT INTO scout_studies VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
+                        s["id"], s["platform"], s["format"], s["author"], s["sourceIP"],
+                        s["reach"]["unit"], s["reach"]["asOf"], s["reach"]["text"], s["scene"],
+                        s["audience"]["kind"], s["audience"]["text"], s["hypothesis"],
+                        s["countercheck"], s["transfer"], s.get("promptEvidence"),
+                    ))
             for _, row in rows:
                 db.executemany("INSERT INTO related VALUES (?,?,?)", (
                     (row["id"], i, target) for i, target in enumerate(row.get("related", []))
                 ))
+            insert_scout_media(db, directory)
         os.replace(temp_path, output)
     finally:
         temp_path.unlink(missing_ok=True)
