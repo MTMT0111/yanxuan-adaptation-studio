@@ -1,0 +1,90 @@
+[
+  {
+    "id": "workshop-lu-xun-rickshaw",
+    "category": "method",
+    "title": "《一件小事》｜把乘客的判断写成车夫的一次停步",
+    "tags": [
+      "鲁迅",
+      "公版小说",
+      "拆场",
+      "真人",
+      "动作"
+    ],
+    "summary": "乘客急着赶路，认为妇人摔得不重。车夫却放下车把去扶人。一句催促和一个反方向的动作，足以让两个人的判断同时出现在画面里。",
+    "evidence": "据鲁迅《一件小事》校录本，自妇人跌倒至车夫扶她走向巡警分驻所。作品没有替妇人确诊伤势。",
+    "method": "先写下双方当下想做的事，再划出动作真正分岔的瞬间。把稍后的自责留到下场，当前场停在乘客必须自己判断发生了什么的地方。保留叙述中的不确定性。",
+    "example": "本站试写 · 外景／清晨／街口\n妇人伏在车旁。乘客朝前指了指路。\n乘客：还能走吧？\n车夫搁下车把，把一条臂膊递给妇人。妇人借着它站起来。两人往巡警分驻所走。乘客还坐在原处。\n\n编剧取舍：催车台词及指路手势为试写。去向、搀扶与乘客仍坐在车上来自原作。把两人留在同一个画面，可让观众自行衡量乘客。",
+    "limit": "试读验收：观众能分别说出乘客与车夫此刻想做什么。若从画面断言妇人装病，应检查表演或台词是否把乘客的猜测写成事实。本段为工作台试写。",
+    "sources": [
+      {
+        "title": "中文维基文库 · 鲁迅《一件小事》固定版本",
+        "url": "https://zh.wikisource.org/w/index.php?oldid=10675925"
+      }
+    ],
+    "related": [
+      "method-interiority",
+      "prompt-one-scene"
+    ],
+    "checkedAt": "2026-12-03"
+  },
+  {
+    "id": "workshop-biscuit",
+    "category": "method",
+    "title": "《Biscuit》｜拿创作者公开的提示词对成片",
+    "tags": [
+      "AIGC",
+      "动画",
+      "成片对照",
+      "连续性",
+      "原始提示词"
+    ],
+    "summary": "The Studio 公布了剧本、分场提示词、素材与最终竖屏短片。制作稿安排十场、共一百秒，发布成片约一分钟。可以逐项查出哪些设计进入了最终画面。",
+    "evidence": "制作方的角色说明把变身前后拆为两组。第 4 场提示词指定披风、胸章、项圈依次出现。站内从成片约 00:25 抽出的画面可对照造型。",
+    "method": "打开原提示词，先遮住成片，为每个角色标出一个始终不变的外观特征，以及一个只在变身后才出现的标志物。打开逐镜对照，在披风第一次可见的取样帧上记录两项是否满足。若要判断它在第几帧出现，需查看取样点之间的视频。",
+    "limit": "最终剪辑与书面制作计划有差异。单张取帧能说明当时可见的物件，不能证明是哪一次生成、哪个模型或哪句提示词造成了结果。",
+    "study": "#study-biscuit-costume-continuity",
+    "sources": [
+      {
+        "title": "The Studio · 分场原提示词与角色说明",
+        "url": "https://github.com/dlaneycreative-design/studio-open/blob/6f2e628d62a7a4f7ce57617554e4d2a4e1e499f9/biscuit/prompts.txt"
+      },
+      {
+        "title": "The Studio · 剧本、分镜素材、成片与 CC BY 4.0 署名",
+        "url": "https://github.com/dlaneycreative-design/studio-open/tree/6f2e628d62a7a4f7ce57617554e4d2a4e1e499f9/biscuit"
+      }
+    ],
+    "related": [
+      "prompt-animated-motion",
+      "prompt-revise"
+    ],
+    "checkedAt": "2026-12-03"
+  },
+  {
+    "id": "workshop-runway-hand",
+    "category": "prompt",
+    "title": "图生视频试镜｜只用一只手改变两个人的关系",
+    "tags": [
+      "Runway Gen-4",
+      "图生视频",
+      "单镜",
+      "静音试片",
+      "英文提示词"
+    ],
+    "summary": "用一张原创双人首帧试一个动作。两版共享人物、道具和机位，只改变手在何时放开，以便查看观众读到的是赠予还是犹豫。",
+    "evidence": "Runway 的 Gen-4 官方示例并列给出输入图、提示词和输出。指南建议围绕运动从简单描述开始，每一轮增改一个要素。以下镜头由本站编写，尚未生成样片。",
+    "method": "Locked camera. The person on the left slides the folded ticket across the table with one hand. Their fingertips release the ticket. The person on the right rests one finger on its far edge. Both hands remain in frame.",
+    "example": "首帧准备：票夹在左边人物指下，右边人物的手与票之间留出空隙。B 版只把第三句换为 Their fingertips stay on the ticket. 两版用同一首帧、时长及可设参数，分别保存结果与提示词。",
+    "limit": "先检查是否真的出现票、两只手及交接动作，再做静音盲看。问观众票最后在谁手里、对方是否放手。如果物理动作本身失败，本次结果不能用于评估关系表达。",
+    "sources": [
+      {
+        "title": "Runway · Gen-4 Video Prompting Guide（附输入与输出）",
+        "url": "https://help.runwayml.com/hc/en-us/articles/39789879462419-Gen-4-Video-Prompting-Guide"
+      }
+    ],
+    "related": [
+      "workshop-biscuit",
+      "prompt-revise"
+    ],
+    "checkedAt": "2026-12-03"
+  }
+]

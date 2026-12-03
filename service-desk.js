@@ -1,4 +1,4 @@
-const destinations = new Set(['prompt-studio', 'craft-skills', 'cooperation', 'decisions', 'daily-research', 'workbench', 'screening', 'scene-review', 'buyer-desk', 'case-library', 'resources', 'reference-shelf', 'projects', 'materials', 'example-template', 'international-example']);
+const destinations = new Set(['editorial-library','prompt-studio', 'craft-skills', 'cooperation', 'decisions', 'daily-research', 'workbench', 'screening', 'scene-review', 'buyer-desk', 'case-library', 'resources', 'reference-shelf', 'projects', 'materials', 'example-template', 'international-example']);
 let methodsRequested = false;
 let exchangeStarted = false;
 async function startExchange() {
@@ -27,10 +27,10 @@ function route() {
   const isExchange = !authorIntake && !publishing && (!anchor || anchor === 'exchange' || anchor.startsWith('exchange-'));
   if (isExchange || authorIntake || publishing) void startExchange();
   const globalDesk = anchor === 'global-desk' || anchor.startsWith('global-desk/ref/');
-  const name = authorIntake ? 'author-intake' : publishing ? 'publishing-desk' : globalDesk ? 'global-desk' : isExchange ? 'exchange' : isCase ? 'case-library' : anchor.startsWith('materials-') ? 'materials' : destinations.has(anchor) ? anchor : 'workbench';
+  const name = authorIntake ? 'author-intake' : publishing ? 'publishing-desk' : globalDesk ? 'global-desk' : isExchange ? 'exchange' : isCase ? 'case-library' : anchor.startsWith('editorial-library/') ? 'editorial-library' : anchor.startsWith('materials-') ? 'materials' : destinations.has(anchor) ? anchor : 'workbench';
   for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== name;
   const primary = isExchange ? 'exchange' : authorIntake ? 'exchange-submit' : 'screening';
-  const resourceView = ['resources','materials','prompt-studio','craft-skills','case-library','daily-research','reference-shelf','example-template','international-example'].includes(name);
+  const resourceView = ['editorial-library','resources','materials','prompt-studio','craft-skills','case-library','daily-research','reference-shelf','example-template','international-example'].includes(name);
   document.querySelector('#back-resources').hidden = !resourceView || ['resources','example-template'].includes(name);
   document.querySelector('#editor-subnav').hidden = primary !== 'screening';
   document.querySelector('.studio-menu').open = false;

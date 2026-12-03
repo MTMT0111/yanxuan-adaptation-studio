@@ -35,6 +35,7 @@
     <script type="module" src="/service-desk.js"></script>
     <script type="module" src="/language.js"></script>
     <script type="module" src="/material-library.js"></script>
+    <script type="module" src="/editorial-library.js"></script>
     <script type="module" src="/diagnosis.js"></script>
   </head>
   <body>
@@ -60,7 +61,7 @@
       <details class="studio-menu"><summary>工作菜单</summary><div class="studio-menu-body">
         <section><h2>选稿与审阅</h2><a href="#workbench">稿件审阅</a><a href="#scene-review">双人独立选场</a><a href="#buyer-desk">海外采购选稿</a></section>
         <section><h2>项目对接</h2><a href="#cooperation">采购提案</a><a href="#global-desk">出海对接</a><a href="#decisions">送审记录</a><a href="#publishing-desk">投稿管理</a></section>
-        <section><h2>参考资料</h2><a href="#resources">资料与工具</a><a href="#screen-studies">镜头对照</a><a href="#example-template">模板与实例</a><a href="#daily-research">知乎每日线索</a></section>
+        <section><h2>参考资料</h2><a href="#resources">资料与工具</a><a href="#editorial-library">改编研究库</a><a href="#screen-studies">镜头对照</a><a href="#example-template">模板与实例</a><a href="#daily-research">知乎每日线索</a></section>
       </div></details>
     </div></nav>
 
@@ -537,6 +538,7 @@
         <details class="workspace-fold library-drawer"><summary>研究与开发工具</summary>
         <div class="resource-groups">
           <section><h2>选场参考</h2>
+            <a href="#editorial-library"><span>改编研究库</span><small>短剧拆解、编剧方法与提示词</small></a>
             <a href="#materials-overseas"><span>出海案例与交付参考</span><small>中英发行对照、译配与采购规范</small></a>
             <a href="#daily-research"><span>知乎每日线索</span><small>检索出处与核验状态</small></a>
             <a href="#reference-shelf"><span>原著书架</span><small>试读与可导入稿件</small></a>
@@ -830,6 +832,18 @@
         <p class="field-status" id="daily-count" role="status"></p>
         <ol id="daily-list"></ol>
         <button type="button" id="daily-more" hidden>显示更多</button>
+      </section>
+      <section id="editorial-library" data-pane="editorial-library" class="shell desk-section" aria-label="改编研究库" aria-labelledby="editorial-heading" hidden>
+        <header class="desk-heading"><h1 id="editorial-heading">改编研究库</h1><a id="editorial-export" hidden download>下载 SQLite 数据库</a></header>
+        <div class="study-controls">
+          <label for="editorial-filter" class="sr-only">资料类型</label><select id="editorial-filter">
+            <option value="case">短剧拆解</option><option value="method">小说改剧本</option><option value="prompt">提示词</option><option value="all">全部资料</option>
+          </select>
+          <label for="editorial-query" class="sr-only">检索改编资料</label>
+          <input id="editorial-query" type="search" placeholder="搜索片名、改编手法或制作任务">
+          <span class="study-counter" role="status" id="editorial-count"></span>
+        </div>
+        <div id="editorial-records" class="studies"></div>
       </section>
       <section id="craft-skills" data-pane="craft-skills" class="shell desk-section" aria-labelledby="craft-heading" hidden>
         <header class="desk-heading"><div><p>制作研究</p><h1 id="craft-heading">制作方法库</h1></div><a href="#prompt-studio">进入提示词修订 ↗</a></header>
