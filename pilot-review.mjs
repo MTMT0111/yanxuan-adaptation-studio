@@ -9,12 +9,12 @@ function option(value, allowed, code) {
   if (!allowed.includes(value)) throw Error(code);
   return value;
 }
-function decision(fields, reference) {
+function decision(fields) {
   const raw = fields.minutes;
   const minutes = raw == null || (typeof raw === 'string' && raw.trim() === '') ? null : Number(raw);
   if (minutes !== null && (!['number','string'].includes(typeof raw) || !Number.isFinite(minutes) || minutes <= 0 || minutes > 10080)) throw Error('minutes');
   return {
-    verdict: option(fields.verdict, reference ? ['advance','hold','insufficient'] : ['advance','hold'], 'verdict'),
+    verdict: option(fields.verdict, ['advance','hold','insufficient'], 'verdict'),
     evidence: field(fields.evidence, 240, 'evidence'),
     minutes,
   };
@@ -27,19 +27,33 @@ export function openPilotRecord(fields, timestamp = new Date().toISOString()) {
     scope: field(fields.scope, 80, 'scope'),
     group: option(fields.group,['holdout','practice'],'group'),
     arm: option(fields.arm,['tool','manual'],'arm'),
-    screen: decision(fields,false), reference: null, revision: 1, updatedAt: timestamp, corrections: [],
+    screen: decision(fields), reference: null, revision: 1, updatedAt: timestamp, corrections: [],
   };
 }
+function requireSameMaterial(row, fields) {
+  for (const key of ['version','scope']) {
+    if (fields[key] !== undefined && fields[key] !== row[key]) throw Error('different-material');
+  }
+}
 export function recordPilotReference(row, fields, timestamp = new Date().toISOString()) {
+  requireSameMaterial(row,fields);
   if (row.reference && row.reference.verdict !== 'insufficient') throw Error('locked');
-  const reference = decision(fields,true);
+  const reference = decision(fields);
   const corrections = row.reference ? [...row.corrections, {stage:'reference', reason:'completed-reference', previous:row.reference, at:timestamp}] : row.corrections;
   return {...row, reference, corrections, revision:row.revision+1, updatedAt:timestamp};
+}
+export function completePilotScreen(row, fields, timestamp = new Date().toISOString()) {
+  requireSameMaterial(row,fields);
+  if (row.screen.verdict !== 'insufficient') throw Error('locked');
+  option(fields.verdict, ['advance','hold'], 'verdict');
+  const screen = decision({...fields, minutes:row.screen.minutes});
+  const completion = {stage:'screen', reason:'completed-screen', previous:row.screen, at:timestamp};
+  return {...row, screen, corrections:[...row.corrections,completion], revision:row.revision+1, updatedAt:timestamp};
 }
 export function correctPilotDecision(row, stage, fields, reason, timestamp = new Date().toISOString()) {
   option(stage,['screen','reference'],'stage');
   if (!row[stage]) throw Error('missing');
-  const next = decision(fields,stage === 'reference');
+  const next = decision(fields);
   if (JSON.stringify(next) === JSON.stringify(row[stage])) throw Error('unchanged');
   const correction = {stage, reason:field(reason,180,'reason'), previous:row[stage], at:timestamp};
   return {...row, [stage]:next, corrections:[...row.corrections,correction], revision:row.revision+1, updatedAt:timestamp};
@@ -53,28 +67,32 @@ function median(values) {
 function ratio(numerator, denominator) {
   return {numerator,denominator,value:denominator ? numerator/denominator : null};
 }
+function firstClearVerdict(row, stage) {
+  const prior = row.corrections.find(edit=>edit.stage===stage && edit.previous.verdict!=='insufficient');
+  return (prior?.previous || row[stage]).verdict;
+}
 export function summarizePilot(records, batch, arm) {
   option(arm,['tool','manual'],'arm');
   const rows = records.filter(row => row.batch === batch && row.arm === arm && row.group === 'holdout');
   const matrix = {tp:0,fp:0,fn:0,tn:0};
-  let pending=0, insufficient=0, originalAgreements=0, originalPairs=0;
-  for (const {screen,reference,corrections} of rows) {
-    const firstScreen=corrections.find(edit=>edit.stage==='screen')?.previous || screen;
-    const firstReference=corrections.find(edit=>edit.stage==='reference' && edit.previous.verdict!=='insufficient')?.previous || reference;
-    if (firstReference && firstReference.verdict!=='insufficient') {
-      originalPairs++;
-      if (firstScreen.verdict===firstReference.verdict) originalAgreements++;
-    }
-    if (!reference) {pending++;continue;}
-    if (reference.verdict === 'insufficient') {insufficient++;continue;}
+  let pending=0, insufficient=0, screenInsufficient=0, referenceInsufficient=0, originalAgreements=0;
+  for (const row of rows) {
+    const {screen,reference} = row;
+    if (!reference) pending++;
+    if (screen.verdict === 'insufficient') screenInsufficient++;
+    if (reference?.verdict === 'insufficient') referenceInsufficient++;
+    if (screen.verdict === 'insufficient' || reference?.verdict === 'insufficient') {insufficient++;continue;}
+    if (!reference) continue;
+    if (firstClearVerdict(row,'screen') === firstClearVerdict(row,'reference')) originalAgreements++;
     if (screen.verdict === 'advance') matrix[reference.verdict === 'advance' ? 'tp' : 'fp']++;
     else matrix[reference.verdict === 'advance' ? 'fn' : 'tn']++;
   }
   const {tp,fp,fn,tn} = matrix;
+  const paired = tp+fp+fn+tn;
   const times = rows.map(row=>row.screen.minutes).filter(v=>Number.isFinite(v));
   return {
-    enrolled:rows.length, paired:tp+fp+fn+tn, pending, insufficient, matrix,
-    originalAgreement:ratio(originalAgreements,originalPairs),
+    enrolled:rows.length, paired, pending, insufficient, screenInsufficient, referenceInsufficient, matrix,
+    originalAgreement:ratio(originalAgreements,paired),
     precision:ratio(tp,tp+fp), falsePositiveRate:ratio(fp,fp+tn), missRate:ratio(fn,fn+tp),
     readingMinutes:{count:times.length,median:median(times)},
   };

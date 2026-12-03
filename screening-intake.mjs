@@ -3,7 +3,11 @@ import { analyzeManuscript } from './manuscript.mjs';
 import { buildIntakeRubric, intakeRubricVersion, intakeTasks, manuscriptOrigins, manuscriptScopes } from './intake-rubric.mjs';
 import { addScreenedProject, findScreenedProject, getProject, readScreenings, updateScreening } from './project-store.js';
 
-const decisions = new Set(['pending','shortlist','hold']);
+export const screeningDecisions = {
+  pending:['待初筛','Pending'], shortlist:['入选复审','Shortlisted'],
+  insufficient:['待补材料','Materials requested'], hold:['暂缓','On hold']
+};
+export const requestFieldLimit = 240;
 const adaptationStatuses = new Set(['unknown','unadapted','adapted']);
 
 // Keep the queue's citation short. Offsets refer to the exact normalized project manuscript.
@@ -90,10 +94,18 @@ export async function verifiedScreeningSource(candidate) {
 }
 
 export function setScreeningDecision(projectId, revision, decision, reason, adaptationStatus, profile) {
-  if (!decisions.has(decision) || !adaptationStatuses.has(adaptationStatus)
+  if (!Object.hasOwn(screeningDecisions,decision) || !adaptationStatuses.has(adaptationStatus)
       || typeof reason !== 'string' || reason.length > 500) throw new Error('请核对初筛意见及改编状态，理由最多 500 字。');
-  if (decision !== 'pending' && !reason.trim()) throw new Error('请填写入选或暂缓的理由。');
-  const changes={decision,reason:reason.trim(),adaptationStatus};
+  if (decision !== 'pending' && !reason.trim()) throw new Error('请填写这项初筛结论的依据。');
+  const changes={decision,reason:reason.trim(),adaptationStatus,requestPassage:'',verifyQuestion:''};
+  if(decision==='insufficient') {
+    for(const key of ['requestPassage','verifyQuestion']) {
+      if(typeof profile?.[key]!=='string' || !profile[key].trim() || profile[key].length>requestFieldLimit) {
+        throw new Error('请填写要补读的章段及待核实的因果，每项最多 240 字符。');
+      }
+      changes[key]=profile[key].trim();
+    }
+  }
   if(profile) {
     if(!Object.hasOwn(manuscriptOrigins,profile.origin) || !Object.hasOwn(manuscriptScopes,profile.scope))throw new Error('Unknown manuscript origin or scope.');
     changes.origin=profile.origin;

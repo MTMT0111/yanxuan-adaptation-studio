@@ -1,6 +1,7 @@
 import { registerCopy, t } from './language.js';
-import { getScreeningRubric, importScreeningFile, listScreeningCandidates, setScreeningDecision, summarizeScreening, verifiedScreeningSource } from './screening-intake.mjs';
+import { getScreeningRubric, importScreeningFile, listScreeningCandidates, requestFieldLimit, screeningDecisions as decisions, setScreeningDecision, summarizeScreening, verifiedScreeningSource } from './screening-intake.mjs';
 import { mountScreeningBrief } from './screening-brief-view.js';
+import { screeningObservationGoal } from './screening-brief.mjs';
 import { setupSelectionDesk } from './selection-panel.js';
 import { calibrationReport, mountRubric } from './screening-rubric-view.js';
 import { intakeTasks, manuscriptOrigins, manuscriptScopes, planIntakeReview } from './intake-rubric.mjs';
@@ -25,7 +26,6 @@ registerCopy({
   '导出匿名校准汇总':'Export anonymous calibration counts',
 });
 
-const decisions = {pending:['待初筛','Pending'],shortlist:['入选复审','Shortlisted'],hold:['暂缓','On hold']};
 const adaptation = {unknown:['待核实','Unverified'],unadapted:['尚未改编','Unadapted'],adapted:['已有改编','Already adapted']};
 const genres = {'逆袭':'Comeback','甜宠':'Romance','悬疑':'Mystery','现实':'Realism','待判定':'Unclassified'};
 const importErrors = {
@@ -71,6 +71,29 @@ export function setupScreening(openReview) {
   profile.className='screening-profile-fields';
   source.select.setAttribute('form','screening-form');scope.select.setAttribute('form','screening-form');
   profile.append(source.label,scope.label);field('rubric').before(profile);
+  const observation=document.createElement('p');
+  observation.id='screening-observation';observation.translate=false;profile.after(observation);
+  const requestGroup=document.createElement('div');
+  requestGroup.className='screening-request-fields';requestGroup.hidden=true;requestGroup.translate=false;
+  const requestInputs={};
+  for(const key of ['requestPassage','verifyQuestion']) {
+    const label=document.createElement('label'),caption=document.createElement('span'),input=document.createElement('textarea');
+    input.id='screening-'+key;input.rows=2;input.maxLength=requestFieldLimit;label.htmlFor=input.id;
+    label.append(caption,input);requestGroup.append(label);requestInputs[key]={caption,input};
+  }
+  field('reason').closest('label').after(requestGroup);
+  function syncRequestFields(decision,sampleScope) {
+    const requested=decision==='insufficient';
+    requestGroup.hidden=!requested;
+    for(const {input} of Object.values(requestInputs)) {
+      input.required=requested;input.disabled=!requested;input.setCustomValidity('');
+    }
+    observation.textContent=t('本次观察目标','Reading objective')+' · '+t(...screeningObservationGoal(sampleScope));
+    requestInputs.requestPassage.input.placeholder=sampleScope==='complete'
+      ? t('指出原稿中待定位的一场或仍缺的材料。','Name a scene to locate in the full text or a missing item.')
+      : t('填写章名、段落位置，或说明要读哪件事的前后文。','Give a chapter, a passage or the event whose context you need.');
+    field('reason').placeholder=t('写下支撑这项判断的人物行动或原文位置。','Record the action or source passage that supports your decision.');
+  }
   field('adaptation-filter').closest('label').after(sourceFilter.label);
   const casePanel=document.getElementById('scout-criterion');
   const citeCase=document.createElement('button');
@@ -116,6 +139,7 @@ export function setupScreening(openReview) {
       if(typeof draft?.projectId==='string' && Number.isSafeInteger(draft.revision)
           && Object.hasOwn(decisions,draft.decision) && Object.hasOwn(adaptation,draft.adaptationStatus)
           && typeof draft.reason==='string' && draft.reason.length<=500
+          && Object.keys(requestInputs).every(key=>draft[key]===undefined || typeof draft[key]==='string' && draft[key].length<=requestFieldLimit)
           && (draft.origin===undefined || Object.hasOwn(manuscriptOrigins,draft.origin))
           && (draft.scope===undefined || Object.hasOwn(manuscriptScopes,draft.scope))
           && (draft.task===undefined || Object.hasOwn(intakeTasks,draft.task)))drafts.set(draft.projectId,draft);
@@ -224,17 +248,20 @@ export function setupScreening(openReview) {
     if (!record) return;
     const decision = field('decision').value, adaptationStatus = field('adaptation').value, reason = field('reason').value;
     const origin=source.select.value,sampleScope=scope.select.value;
+    const requestPassage=requestInputs.requestPassage.input.value,verifyQuestion=requestInputs.verifyQuestion.input.value;
     const task=typeof chosenTask==='string' ? chosenTask : drafts.get(selectedId)?.task || record.task || 'vertical-live';
     if (decision === record.decision && adaptationStatus === record.adaptationStatus && reason === record.reason
-        && origin===(record.origin || 'unknown') && sampleScope===(record.scope || 'unknown') && task===(record.task || 'vertical-live')) {
+        && origin===(record.origin || 'unknown') && sampleScope===(record.scope || 'unknown') && task===(record.task || 'vertical-live')
+        && (decision!=='insufficient' || requestPassage===(record.requestPassage || '') && verifyQuestion===(record.verifyQuestion || ''))) {
       drafts.delete(selectedId);
     } else {
       const revision = drafts.get(selectedId)?.revision ?? record.revision;
-      drafts.set(selectedId,{revision,decision,adaptationStatus,reason,origin,scope:sampleScope,task});
+      drafts.set(selectedId,{revision,decision,adaptationStatus,reason,origin,scope:sampleScope,task,requestPassage,verifyQuestion});
     }
     preferredId=selectedId;
     persistDrafts();
     rubric.setProfile(sampleScope,record.summary.genre,task);
+    syncRequestFields(decision,sampleScope);
     field('reason').required = decision !== 'pending';
     field('reason').setCustomValidity('');
     field('note').textContent = '';
@@ -312,6 +339,8 @@ export function setupScreening(openReview) {
       if (field('reason').value !== values.reason) field('reason').value = values.reason;
       field('reason').required = values.decision !== 'pending';
       field('reason').setCustomValidity('');
+      for(const [key,{input}] of Object.entries(requestInputs))input.value=values[key] || '';
+      syncRequestFields(values.decision,scope.select.value);
     }
     updateButtons();
   }
@@ -328,6 +357,7 @@ export function setupScreening(openReview) {
         const row=byId.get(id);
         if(!row || (row.revision!==draft.revision && row.decision===draft.decision &&
           row.adaptationStatus===draft.adaptationStatus && row.reason===draft.reason.trim()
+          && (draft.decision!=='insufficient' || Object.keys(requestInputs).every(key=>(row[key] || '')===(draft[key] || '').trim()))
           && (row.origin || 'unknown')===(draft.origin || 'unknown') && (row.scope || 'unknown')===(draft.scope || 'unknown')
           && (row.task || 'vertical-live')===(draft.task || 'vertical-live'))) {
           drafts.delete(id);removedDraft=true;
@@ -394,21 +424,31 @@ export function setupScreening(openReview) {
     const id = record.projectId;
     const draft = drafts.get(id);
     if (draft && draft.decision !== 'pending' && !draft.reason.trim()) {
-      field('reason').setCustomValidity(t('请写下推荐或暂缓的依据。','Enter your reason for shortlisting or holding the manuscript.'));
+      field('reason').setCustomValidity(t('请写下这项初筛结论的依据。','Enter the rationale for this screening decision.'));
       field('reason').reportValidity();
       return;
+    }
+    if(draft?.decision==='insufficient') {
+      for(const [key,{input}] of Object.entries(requestInputs)) {
+        if(!draft[key]?.trim()) {
+          input.setCustomValidity(t('请填写这项索章信息。','Complete this material request field.'));
+          input.reportValidity();return;
+        }
+      }
     }
     if (draft && draft.revision !== record.revision
         && !window.confirm(t('该项目已更新。库内当前判断为「','This project changed. The saved decision is “')
           + [t(...decisions[record.decision]),t(...adaptation[record.adaptationStatus]),t(...manuscriptOrigins[record.origin || 'unknown']),
-            t(...manuscriptScopes[record.scope || 'unknown']),t(...intakeTasks[record.task || 'vertical-live']),record.reason].filter(Boolean).join(' · ')
+            t(...manuscriptScopes[record.scope || 'unknown']),t(...intakeTasks[record.task || 'vertical-live']),record.reason,
+            ...(record.decision==='insufficient' ? [record.requestPassage,record.verifyQuestion] : [])].filter(Boolean).join(' · ')
           + t('」。用当前编辑内容替换这项判断？','”. Replace it with your edits?'))) return;
     busy = true;
     render();
     try {
       if (draft) {
         await setScreeningDecision(id,record.revision,draft.decision,draft.reason,draft.adaptationStatus,{
-          origin:draft.origin || record.origin || 'unknown',scope:draft.scope || record.scope || 'unknown',task:draft.task || record.task || 'vertical-live'
+          origin:draft.origin || record.origin || 'unknown',scope:draft.scope || record.scope || 'unknown',task:draft.task || record.task || 'vertical-live',
+          requestPassage:draft.requestPassage,verifyQuestion:draft.verifyQuestion
         });
         drafts.delete(id);
         persistDrafts();
@@ -434,6 +474,7 @@ export function setupScreening(openReview) {
   field('form').onsubmit = event => { event.preventDefault(); apply(false); };
   field('open').onclick = () => apply(true);
   field('reason').oninput = edit;
+  for(const {input} of Object.values(requestInputs))input.oninput=edit;
   field('decision').onchange = edit;
   field('adaptation').onchange = edit;
   source.select.onchange=scope.select.onchange=edit;
@@ -464,6 +505,10 @@ export function setupScreening(openReview) {
         t('初筛结论','Editorial decision') + ' · ' + t(...decisions[record.decision]),
         t('编辑记录的改编情况','Adaptation history recorded by editor') + ' · ' + t(...adaptation[record.adaptationStatus]),
         t('判断依据','Editorial rationale') + ' · ' + (record.reason || t('待填写','Pending')),
+        ...(record.decision==='insufficient' ? [
+          t('需补读的章段或材料','Passage or material requested')+' · '+record.requestPassage,
+          t('希望核实的因果','Causal question to verify')+' · '+record.verifyQuestion
+        ] : []),
         t('复核位置','Source locator') + ' · ' + s.chapterTitle + ' · [' + s.start + ', ' + s.end + ')',
         ...(evidence?[
           t('建议复读','Suggested next read')+' · '+t(...plan.title)+' · '+t(...plan.reason),
@@ -490,6 +535,9 @@ export function setupScreening(openReview) {
   for (const filter of ['review-filter','adaptation-filter']) field(filter).onchange = render;
 
   function labels() {
+    requestInputs.requestPassage.caption.textContent=t('需补读的章段或材料','Passage or material requested');
+    requestInputs.verifyQuestion.caption.textContent=t('希望核实的因果','Causal question to verify');
+    requestInputs.verifyQuestion.input.placeholder=t('谁的行动可能改变谁的处境？补读后怎样判断？','Whose action might change whose situation? What would confirm it?');
     source.caption.textContent=t('作品来源','Manuscript source');
     scope.caption.textContent=t('本次来稿范围','Material supplied');
     sourceFilter.caption.textContent=t('来源平台','Source platform');

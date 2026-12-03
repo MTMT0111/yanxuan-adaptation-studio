@@ -1,5 +1,5 @@
 import {registerCopy,t} from './language.js';
-import {openPilotRecord,recordPilotReference,correctPilotDecision,summarizePilot,exportPilot} from './pilot-review.mjs';
+import {openPilotRecord,recordPilotReference,completePilotScreen,correctPilotDecision,summarizePilot,exportPilot} from './pilot-review.mjs';
 
 const words = {
   '登记初筛':'Log first read','独立复核':'Independent review','结果与校对':'Results and corrections',
@@ -10,6 +10,12 @@ const words = {
   '使用工作台':'With workbench','常规阅读':'Standard reading','首次判断':'First decision',
   '入选复审':'Advance','暂缓':'Hold','独立结论':'Independent decision','应复审':'Advance','应暂缓':'Hold',
   '材料不足':'Insufficient material','章段与判断理由':'Passage locator and rationale',
+  '初筛待补证':'First read needs evidence','复核待补证':'Review needs evidence','补录初筛':'Complete a first read',
+  '选择初筛待补稿件':'Choose a first read needing evidence','补证后初筛结论':'First decision after further evidence',
+  '保存补证结论':'Save supported decision',
+  '补证沿用原版本和已读范围。若改稿或追加章节，请在新批次用带版本后缀的新编号登记，两位编辑重新独立阅读。':'Complete an entry using the same version and reading scope. For revised text or additional chapters, open a new cohort, use a new ID with a version suffix and obtain two independent reads.',
+  '补录保留最初的材料不足记录和首读用时。':'The original insufficient decision and first-read time are retained.',
+  '待补与待复核分项计数，同一稿件可同时出现。双方已有明确结论的留出稿才计入矩阵和首次一致数。':'The status counts can overlap. The matrix and original agreement include only holdouts with a clear decision from both readers.',
   '如：第二章末，主角拒绝签字并承担违约后果。':'For example: at the end of chapter two, the lead refuses to sign and accepts the penalty.',
   '有效阅读分钟（选填）':'Active reading minutes (optional)','登记并锁定':'Log and lock',
   '选择待复核稿件':'Choose a pending manuscript','保存独立结论':'Save independent review','用于配对的稿件':'Paired manuscript',
@@ -74,10 +80,10 @@ async function putRecord(record,expected){
     };
   });
 }
-const choices=(reference=false)=>'<option value="">选择结论</option><option value="advance">'+(reference?'应复审':'入选复审')+'</option><option value="hold">'+(reference?'应暂缓':'暂缓')+'</option>'+(reference?'<option value="insufficient">材料不足</option>':'');
-function readingFields(reference=false,label=reference?'独立结论':'首次判断'){
-  return '<label>'+ label +'<select name="verdict" required>'+choices(reference)+'</select></label>'+
-    '<label>有效阅读分钟（选填）<input type="number" name="minutes" min="0.01" max="10080" step="any" inputmode="decimal"></label>'+
+const choices=(reference=false,includeInsufficient=true)=>'<option value="">选择结论</option><option value="advance">'+(reference?'应复审':'入选复审')+'</option><option value="hold">'+(reference?'应暂缓':'暂缓')+'</option>'+(includeInsufficient?'<option value="insufficient">材料不足</option>':'');
+function readingFields(reference=false,label=reference?'独立结论':'首次判断',completion=false){
+  return '<label>'+ label +'<select name="verdict" required>'+choices(reference,!completion)+'</select></label>'+
+    (completion?'':'<label>有效阅读分钟（选填）<input type="number" name="minutes" min="0.01" max="10080" step="any" inputmode="decimal"></label>')+
     '<label class="pilot-wide">章段与判断理由<textarea name="evidence" maxlength="240" rows="2" required placeholder="如：第二章末，主角拒绝签字并承担违约后果。"></textarea></label>';
 }
 const app=document.getElementById('pilot-review-app');
@@ -90,24 +96,31 @@ function mount(root){
     '<label>已读范围<input required name="scope" maxlength="80" placeholder="例如：全文或第 1、8、16 章"></label>'+
     '<label>样本用途<select name="group"><option value="holdout">留出验证</option><option value="practice">练习</option></select></label>'+
     '<label>初筛流程<select name="arm"><option value="tool">使用工作台</option><option value="manual">常规阅读</option></select></label>'+
-    readingFields()+'<button class="pilot-primary" type="submit">登记并锁定</button></form></section>'+
+    readingFields()+'<button class="pilot-primary" type="submit">登记并锁定</button></form>'+
+    '<p>补证沿用原版本和已读范围。若改稿或追加章节，请在新批次用带版本后缀的新编号登记，两位编辑重新独立阅读。</p>'+
+    '<section hidden id="pilot-followup"><h3>补录初筛</h3><p>补录保留最初的材料不足记录和首读用时。</p>'+
+    '<label class="pilot-pick">选择初筛待补稿件<select id="pilot-screen-queue"></select></label><p id="pilot-screen-summary"></p>'+
+    '<form id="pilot-screen-completion" class="pilot-form" hidden>'+readingFields(false,'补证后初筛结论',true)+'<button class="pilot-primary" type="submit">保存补证结论</button></form></section></section>'+
     '<section hidden class="pilot-pane" data-pilot-pane="review"><h2>独立复核</h2><p>请独立阅读同一版本并提交结论。复核时隐藏了初筛意见、阅读流程和读时。</p>'+
+    '<p>补证沿用原版本和已读范围。若改稿或追加章节，请在新批次用带版本后缀的新编号登记，两位编辑重新独立阅读。</p>'+
     '<label class="pilot-pick">选择待复核稿件<select id="pilot-queue"></select></label><p id="pilot-review-summary"></p>'+
     '<form id="pilot-reference" class="pilot-form" hidden>'+readingFields(true)+'<button class="pilot-primary" type="submit">保存独立结论</button></form></section>'+
     '<section hidden class="pilot-pane" data-pilot-pane="results"><h2>结果与校对</h2><p>配对结果只统计本批留出稿，与另一位编辑的判断对照。</p>'+
     '<div class="pilot-tools"><label>试点批次<select id="pilot-cohort"></select></label><label>比较流程<select id="pilot-arm"><option value="tool">使用工作台</option><option value="manual">常规阅读</option></select></label><button id="pilot-export" type="button">导出本批 JSON</button></div>'+
-    '<div id="pilot-results"></div></section><p role="status" id="pilot-status"></p>'+
+    '<p>待补与待复核分项计数，同一稿件可同时出现。双方已有明确结论的留出稿才计入矩阵和首次一致数。</p><div id="pilot-results"></div></section><p role="status" id="pilot-status"></p>'+
     '<dialog id="pilot-correction"><form class="pilot-form"><h2 class="pilot-wide">记录校对</h2><p class="pilot-wide" id="pilot-correct-id"></p><p class="pilot-wide">由已锁定的原始意见更正录入，旧值与原因保留在导出记录中。</p>'+
     '<label class="pilot-wide">校对阶段<select name="stage"></select></label>'+readingFields(true,'登记结论')+'<label class="pilot-wide">校对原因<input required name="reason" maxlength="180"></label>'+
     '<div class="pilot-tools pilot-wide"><button type="submit" class="pilot-primary">保存校对</button><button id="pilot-cancel" type="button">关闭</button></div><p id="pilot-correct-status" role="status" class="pilot-wide"></p></form></dialog>';
   const by=id=>root.querySelector('#pilot-'+id);
   const intake=by('intake'),ref=by('reference'),queue=by('queue'),batch=by('cohort'),arm=by('arm'),dialog=by('correction'),correction=dialog.querySelector('form');
+  const completion=by('screen-completion'), screenQueue=by('screen-queue');
   const read=form=>Object.fromEntries(new FormData(form));
-  let rows=[], view='intake', selectedReview, fixing, refreshId=0, busy=false;
+  let rows=[], view='intake', selectedReview, selectedScreen, fixing, refreshId=0, busy=false;
   const writeStatus=(message,target=by('status'))=>{target.textContent=message;};
   function errorMessage(error){
     if(error?.message==='duplicate')return t('该匿名编号已登记。可在批次记录中核对。','This ID is already registered. Check the cohort records.');
     if(error?.message==='conflict')return t('这篇稿的记录已更新。请核对最新版本后重试。','This record changed. Review the latest version before retrying.');
+    if(error?.message==='different-material')return t('版本或已读范围变化，请在新批次另行登记。','The version or scope changed. Register a new entry in a new cohort.');
     if(error?.message==='unchanged')return t('决定、依据和耗时均未变动。','Decision, rationale and time are unchanged.');
     if(['scope','code','batch','version','reason','evidence','minutes','verdict'].includes(error?.message))return t('请核对编号、章段理由及有效读时，必填内容应包含文字。','Check the ID, passage rationale and time. Required fields need text.');
     return t('无法读写本机记录。请检查浏览器存储权限再重试。','Local records are unavailable. Check browser storage and retry.');
@@ -125,6 +138,19 @@ function mount(root){
     render();void refresh();
   }
   root.querySelectorAll('[data-pilot-view]').forEach(el=>{el.onclick=()=>changeView(el.dataset.pilotView);});
+  function setScreen(row){
+    selectedScreen=row;completion.reset();completion.hidden=!row;
+    by('screen-summary').textContent=row ? [row.batch,row.version,row.scope,row.screen.evidence].join(' · ') : '';
+  }
+  screenQueue.onchange=()=>{setScreen(rows.find(row=>row.code===screenQueue.value));writeStatus('');};
+  function showScreenQueue(){
+    const pending=rows.filter(row=>row.screen.verdict==='insufficient');
+    by('followup').hidden=!pending.length;
+    const selected=pending.find(row=>row.code===selectedScreen?.code);
+    screenQueue.replaceChildren(option('',tr('选择记录')),...pending.map(row=>option(row.code,row.code+' · '+row.version)));
+    screenQueue.value=selected?.code || '';
+    if(!selected || selected.revision!==selectedScreen?.revision)setScreen(selected);
+  }
   function setReference(row){
     selectedReview=row;ref.reset();ref.hidden=!row;
     by('review-summary').textContent=row ? [row.batch,row.version,row.scope].join(' · ') : '';
@@ -163,7 +189,7 @@ function mount(root){
     if(!selected){output.append(text('p',t('登记第一份匿名稿件后，可查看配对判断和实测读时。','Log a manuscript to compare editorial decisions and measured reading time.'),'pilot-empty'));return;}
     const stats=summarizePilot(rows,selected,arm.value);
     const metrics=text('dl','','pilot-metrics');
-    const waiting=t('待复核 '+stats.pending+' · 待补证 '+stats.insufficient,'Pending '+stats.pending+' · Insufficient '+stats.insufficient);
+    const waiting=[tr('初筛待补证')+' '+stats.screenInsufficient,tr('复核待补证')+' '+stats.referenceInsufficient,tr('尚未复核')+' '+stats.pending].join(' · ');
     addMetric(metrics,'已配对',stats.paired+' / '+stats.enrolled,waiting);
     for(const [label,rate] of [['入选精确率',stats.precision],['误筛率',stats.falsePositiveRate],['漏筛率',stats.missRate]]){
       addMetric(metrics,label,percent(rate),rate.denominator ? rate.numerator+' / '+rate.denominator : t('暂无可计算样本','No eligible denominator'));
@@ -184,13 +210,14 @@ function mount(root){
     for(const row of rows.filter(r=>r.batch===selected)){
       const item=text('div','','pilot-record');
       const label=text('span','');label.append(text('strong',row.code),text('small',[row.version,setLabel(row.group),armLabel(row.arm)].join(' · ')));
-      const outcome=row.reference ? verdictLabel(row.reference.verdict,true) : tr('尚未复核');
+      const first=row.screen.verdict==='insufficient'?tr('初筛待补证'):verdictLabel(row.screen.verdict);
+      const outcome=!row.reference ? tr('尚未复核') : row.reference.verdict==='insufficient'?tr('复核待补证'):verdictLabel(row.reference.verdict,true);
       const btn=text('button',tr('校对'));btn.type='button';btn.onclick=()=>openCorrection(row);
-      item.append(label,text('span',verdictLabel(row.screen.verdict)+' → '+outcome),btn);list.append(item);
+      item.append(label,text('span',first+' → '+outcome),btn);list.append(item);
     }
     output.append(metrics,detail,list);
   }
-  function render(){if(view==='review')showQueue();if(view==='results')showResults();}
+  function render(){if(view==='intake')showScreenQueue();if(view==='review')showQueue();if(view==='results')showResults();}
   batch.onchange=arm.onchange=showResults;
   async function commit(make,expected,onSuccess,target=by('status')){
     if(busy)return;busy=true;
@@ -213,15 +240,22 @@ function mount(root){
   };
   ref.onsubmit=event=>{
     event.preventDefault();const prior=selectedReview;if(!prior)return;
-    const fields=read(ref);
+    const fields={...read(ref),version:prior.version,scope:prior.scope};
     void commit(()=>recordPilotReference(prior,fields),prior.revision,row=>{
       setReference(null);writeStatus(t('独立复核已保存','Independent review saved')+' · '+row.code);
+    });
+  };
+  completion.onsubmit=event=>{
+    event.preventDefault();const prior=selectedScreen;if(!prior)return;
+    const fields={...read(completion),version:prior.version,scope:prior.scope};
+    void commit(()=>completePilotScreen(prior,fields),prior.revision,row=>{
+      setScreen(null);writeStatus(t('已保存初筛补证','First-read evidence saved')+' · '+row.code);
     });
   };
   function fillCorrection(){
     const stage=correction.elements.stage.value;
     const prior=fixing[stage];
-    correction.elements.verdict.replaceChildren(...(stage==='reference'?['advance','hold','insufficient']:['advance','hold']).map(v=>option(v,verdictLabel(v,stage==='reference'))));
+    correction.elements.verdict.replaceChildren(...['advance','hold','insufficient'].map(v=>option(v,verdictLabel(v,stage==='reference'))));
     for(const name of ['verdict','evidence','minutes'])correction.elements[name].value=prior[name]??'';
     correction.elements.reason.value='';
     by('correct-status').textContent='';
@@ -249,7 +283,7 @@ function mount(root){
     } catch(error){writeStatus(errorMessage(error));}
   };
   document.addEventListener('desk:view',e=>{if(e.detail==='pilot-review')void refresh();});
-  document.addEventListener('desk:language',render);
+  document.addEventListener('desk:language',()=>{writeStatus('');by('correct-status').textContent='';render();});
   window.addEventListener('focus',()=>{if(!root.closest('[hidden]'))void refresh();});
   if(!root.closest('[hidden]'))void refresh();
 }

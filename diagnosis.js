@@ -10,7 +10,7 @@ import { setupProjects } from './project-library.js';
 import { setupScreening } from './screening-panel.js';
 import { setupBuyerDesk } from './buyer-desk.js';
 import { assessBuyerFit, listBuyerBriefs } from './buyer-fit.mjs';
-import { listScreeningCandidates } from './screening-intake.mjs';
+import { listScreeningCandidates, screeningDecisions } from './screening-intake.mjs';
 import { createSceneDialog } from './scene-dialog.js';
 import { setupDevelopment } from './development.js';
 import { setupAdaptationSpec } from './adaptation-spec.js';
@@ -172,8 +172,7 @@ let intakeMandate;
 function showIntakeHandoff() {
   intakeHandoff.hidden = !intakeCandidate;
   if (!intakeCandidate) return;
-  const labels = {pending:['待初筛','Pending'], shortlist:['入选复审','Shortlisted'], hold:['暂缓','On hold']};
-  document.getElementById('screening-handoff-state').textContent = t(...labels[intakeCandidate.decision]);
+  document.getElementById('screening-handoff-state').textContent = t(...screeningDecisions[intakeCandidate.decision]);
   document.getElementById('screening-handoff-reason').textContent = intakeCandidate.reason ? ' · ' + intakeCandidate.reason : '';
   const mandatePanel = document.getElementById('mandate-handoff');
   mandatePanel.hidden = !intakeMandate;

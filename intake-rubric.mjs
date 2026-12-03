@@ -1,6 +1,6 @@
 import {analyzeStory} from './analysis.mjs';
 
-export const intakeRubricVersion = 'intake-evidence-v3';
+export const intakeRubricVersion = 'intake-evidence-v4';
 
 export const manuscriptOrigins = {
   unknown:['来源待核','Source unverified'],zhihu:['知乎盐言故事','Zhihu Salt Stories'],
@@ -38,7 +38,7 @@ const dimensions = {
   opening: ['开篇异常与时限','Opening disruption or deadline','开篇正文中找到需要解释的变故或时限。','An early cue signals a disruption or deadline.','连读开场，核对观众何时知道谁会失去什么。','Read the opening to establish who could lose what, and when the audience learns it.'],
   conflict: ['冲突与选择','Conflict and choice','原句出现拒绝、阻止或强制要求的措辞。','The passage contains wording of refusal, obstruction or compulsion.','追到下一步行动，核对这次对抗是否带来实际代价。','Follow the next action to check whether the opposition has a tangible consequence.'],
   relation: ['人物与关系','Characters and relationships','同一分句中出现两种人物指称和交涉措辞。','Two distinct character references occur near an exchange in the same clause.','核实名字、关系双方与各自诉求，尤其是受影响的一方。','Identify both parties, their objectives and who is affected by the exchange.'],
-  visual: ['可拍动作','Actions visible on screen','动作与具体物件出现在同一短句中。','An action appears close to a concrete prop in the same clause.','复核道具、演员和场地，并判断动作在镜头里能否讲清信息。','Check the props, cast and setup, then test whether the action communicates the information on camera.']
+  visual: ['可拍动作','Actions visible on screen','原句可定位到道具操作、人物的身体接触或改道动作。','The passage contains a cue for prop handling, physical contact or a change of route.','连读相邻段落，核对动作的主体、对象及其是否改变后续情节。','Read the adjacent passages to verify who acts, what they act on and whether the action affects what follows.']
 };
 const conflict = /拒绝|拒签|制止|阻止|拦下|阻拦|逼迫|强迫|逼着|勒令|威胁|赶出去|不准|不许/gu;
 const deadline = /只剩(?:下)?[零一二三四五六七八九十百千万半\d]+(?:秒|分钟|小时|天)|限(?:她|他|我|你|他们|她们)[^。！？；，,\s]{0,5}(?:之内|之前)/gu;
@@ -47,9 +47,23 @@ const people = new RegExp(relation.source+'|[我你他她]们?','gu');
 const exchange = /交给|还给|索要|追问|拒绝|求助|逼迫|承诺|让步|还钱|借钱|讨回|签字/gu;
 const prop = /信封|合同|钥匙|门锁|房门|账本|收据|手机|照片|录音笔|签字笔|银行卡|证件|杯子|药瓶|档案袋|票根|账单|硬币|铜钱|大钱|银元|钱包/u;
 const motion = /拿起|摔碎|撕开|撕碎|递给|交给|锁上|推开|打开|藏起|摊开|扔掉|掏出|摸出|放下|拆开|塞进/gu;
+const assistance = /(?:搀扶|[搀扶])(?:起|住|着|著)?|托住|拉住|接住/gu;
+const changeRoute = /折返|返回|改走|改道|绕道/gu;
+const person = '(?:' + relation.source + '|[我你他她伊]们?|车夫|司机|行人|路人|老人|[男女]人|孩子|伤员)';
+const subject = new RegExp('^(?:[这那]位?|一位|一个|老)?' + person + '(?!的)','u');
+const bodyPart = '(?:手臂|胳膊|臂膊|肩膀)';
+const recipientPhrase = '(?:了)?(?:[这那]个?|一位|一个)?(?:老|小)?(?:' + person + '(?:的' + bodyPart + ')?|' + bodyPart + ')';
+const recipient = new RegExp('^' + recipientPhrase + '(?=$|[向往走过进出回到上下]|一起|慢慢|起来|起身|立定|不放)','u');
+const frontedRecipient = new RegExp('^' + recipientPhrase + '$','u');
+const routePlace = /岔路(?:口)?|路口|街口|巷口|[大小山]路|小巷|巷子|小道|大街|人行道/u;
+// An omitted subject can continue a physical action across a comma.
+const physicalLead = /^(?:[便就也又才已仍然先再正却]|赶紧|连忙|慢慢|原路|转身|随即|立即|亲手|已经|[在从].{1,7}(?:处|口|边|旁)|(?:挑|提|背|扛)[着著].{1,4})*$/u;
+const ongoingAction = /^(?:脚步|迈步|停下|停住|站定|转身|放下|弯腰|俯身|蹲下|起身|伸手|走到|跑到)/u;
+const visualUncertain = /仿佛|好像|犹如|宛如|好似|似乎|本想|想(?:要|着|像|象)|打算|计划|准备|假设|以为|梦见|要不要|是否|能否|可以|可能|拒绝|禁止|不能|差点/u;
+const abstractRoute = /人生|命运|思绪|记忆|想象|比喻/u;
 const clauseBreak = /[，、,：:；;。！？!?\r\n]|但是|然而|反而|转而|而是|却/u;
 const roleAfterPronoun = new RegExp('^(?:'+relation.source+')','u');
-const hypothetical = /如果|假如|要是|倘若|想象|设想/u;
+const hypothetical = /如果|假如|假设|要是|倘若|想象|设想/u;
 const negated = /(?:没(?:有)?|并未|从未|尚未|不曾|并非|并不|不要|不想|打算|准备|计划|想要|差点|差一点|假装)[^。！？；，、,!?;\n]{0,8}$/u;
 
 function affirmed(line, index) {
@@ -71,9 +85,46 @@ function nearbyProp(line, verb) {
   const left = line.slice(Math.max(0,verb.index-13),verb.index).split(clauseBreak).at(-1).split(motion).at(-1);
   const end = verb.index+verb[0].length;
   const right = line.slice(end,end+13).split(clauseBreak)[0].split(motion)[0];
+  if (/^(?:着|著)?的/u.test(right)) return false;
   if (/(?:拒绝|禁止|不能|能否|是否)(?:去|再|亲手)?$/u.test(left)) return false;
   return prop.test(left) || prop.test(right);
 }
+
+function physicalAction(line, verb, route) {
+  const before = line.slice(Math.max(0,verb.index-80),verb.index);
+  const parts = before.split(clauseBreak);
+  const left = parts.pop().trim().replace(/^[—「『“]+/u,'');
+  const end = verb.index+verb[0].length;
+  const right = line.slice(end,end+32).split(clauseBreak)[0];
+  if (/的(?:计划|打算|念头|建议|想法|可能)/u.test(right)) return false;
+  const localActor = subject.exec(left);
+  const modifiers = localActor ? left.slice(localActor[0].length) : left;
+  const [lead,object] = modifiers.split('把');
+  if (!physicalLead.test(lead) || visualUncertain.test(left)) return false;
+  if (!localActor) {
+    const previous = parts.filter(part=>part.trim()).at(-1)?.trim() || '';
+    const previousActor = subject.exec(previous);
+    if (!previousActor || !ongoingAction.test(previous.slice(previousActor[0].length)) || visualUncertain.test(previous)) return false;
+  }
+  if (object!==undefined) return !route && frontedRecipient.test(object) && /^(?:了)?(?:起来|起身|站稳|坐稳|$)/u.test(right);
+  if (!route) return recipient.test(right);
+  return !abstractRoute.test(left+right) && (routePlace.test(left) || routePlace.test(right.slice(0,12)));
+}
+
+function visualCue(line) {
+  const propAt = match(line,motion,(text,verb) =>
+    !visualUncertain.test(text.slice(Math.max(0,verb.index-80),verb.index).split(clauseBreak).at(-1)) && nearbyProp(text,verb));
+  const bodyAt = match(line,assistance,(text,verb)=>physicalAction(text,verb,false));
+  const routeAt = match(line,changeRoute,(text,verb)=>physicalAction(text,verb,true));
+  const positions = [propAt,bodyAt,routeAt].filter(at=>at>=0);
+  return positions.length ? Math.min(...positions) : -1;
+}
+
+const findCue = {
+  conflict: line=>match(line,conflict),
+  relation: line=>relation.test(line) ? match(line,exchange,bothParties) : -1,
+  visual: visualCue
+};
 
 function bothParties(line, verb) {
   const left = line.slice(Math.max(0,verb.index-40),verb.index).split(clauseBreak).at(-1);
@@ -121,7 +172,7 @@ function purchaseQuestions(evidence) {
       {id:'playback',text:'回看两版输出，记录人物或道具有无跳变、动作是否读得懂，并保留模型版本、提示词和失败镜头。',en:'Review both outputs for character and prop continuity and legible action. Record the model version, prompts and failed shots.'}
     ],
     'vertical-live': [
-      {id:'pilot',text:evidence.visual ? '用动作原句圈出画内必见的道具，把演员、场地和估价交制片核实。':'请编辑先补一段镜头能拍到的动作，再列演员、场地和估价。',
+      {id:'pilot',text:evidence.visual ? '圈出镜头必须交代的人物动作与现场细节，把演员、场地和估价交制片核实。':'请编辑先补一段镜头能拍到的动作，再列演员、场地和估价。',
         en:evidence.visual ? 'List what must be visible in the cited action. Have production confirm cast, locations and cost.' : 'Find an observable action first, then confirm cast, locations and cost.'},
       {id:'cut',text:'核对相邻段的因果，选出可试剪的集末切点，再确认指定团队的试拍授权。',en:'Trace cause and effect across nearby passages, choose a cut to test and verify pilot permission for the named team.'}
     ],
@@ -190,9 +241,9 @@ export function buildIntakeRubric(text, chapters) {
     }
     for (const s of text.slice(start,end).matchAll(/[^。！？!?；;\r\n]+[。！？!?；;]*/gu)) {
       const line=s[0], offset=start+s.index;
-      for (const [id,re,accept] of [['conflict',conflict],['relation',exchange,bothParties],['visual',motion,nearbyProp]]) {
-        if (found[id] || (id==='relation' && !relation.test(line))) continue;
-        const at=match(line,re,accept);
+      for (const [id,locate] of Object.entries(findCue)) {
+        if (found[id]) continue;
+        const at=locate(line);
         if (at>=0) {
           const quote = span(text,ch,idx,offset,offset+line.length,offset+at);
           if (id !== 'relation' || relation.test(quote.excerpt)) found[id] = quote;

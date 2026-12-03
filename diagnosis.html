@@ -28,6 +28,8 @@
     <link rel="stylesheet" href="/scene-review.css">
     <link rel="stylesheet" href="/pilot-review.css">
     <script type="module" src="/pilot-review.js"></script>
+    <script type="module" src="/pilot-field.js"></script>
+    <link rel="stylesheet" href="/pilot-field.css">
     <script type="module" src="/scene-review.js"></script>
     <link rel="stylesheet" href="/shelf-picks.css">
     <link rel="stylesheet" href="/exchange-zhihu.css">
@@ -676,6 +678,11 @@
       <section id="pilot-review" data-pane="pilot-review" class="shell desk-section" aria-labelledby="pilot-heading" hidden>
         <header class="screening-heading"><h1 id="pilot-heading">初筛校准</h1><a href="#screening">返回来稿初筛</a></header>
         <div id="pilot-review-app"></div>
+        <p class="review-secondary-links"><a href="#pilot-field">查看公开样本试评记录</a></p>
+      </section>
+      <section id="pilot-field" data-pane="pilot-field" class="shell desk-section" aria-labelledby="field-heading" hidden>
+        <header class="screening-heading"><h1 id="field-heading">公开样本试评</h1><a href="#pilot-review">返回初筛校准</a></header>
+        <div id="field-results"></div>
       </section>
       <section id="scene-review" data-pane="scene-review" class="shell desk-section" aria-labelledby="scene-heading" hidden>
         <header class="screening-heading"><div><h1 id="scene-heading">双人独立选场</h1></div><a href="#screening">返回来稿初筛</a></header>

@@ -42,3 +42,11 @@ test('editorial hold, author decline or an explicit requirement mismatch takes p
   const relaxed = assessBuyerFit({...brief,requireUnadapted:false,genre:'any'},{...candidate,adaptationStatus:'adapted',supply:{...source,genre:'现实'}});
   assert.equal(relaxed.status,'review');
 });
+
+test('awaiting manuscript material records a completed first read and blocks buyer advancement',()=>{
+  const fit=outcome({decision:'insufficient'});
+  assert.equal(fit.status,'missing');
+  const editor=fit.reasons.find(reason=>reason.code==='editor');
+  assert.equal(editor.state,'missing');
+  assert.match(editor.zh,/等候补充材料/);
+});

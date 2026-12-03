@@ -1,0 +1,34 @@
+#pilot-field {max-width:1020px}
+#pilot-field .screening-heading a,.field-body a,.field-tools a {color:var(--ink);text-underline-offset:.25em}
+.field-intro {padding:clamp(16px,3vw,32px);border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.field-intro small,.field-case small,.field-counts dt {color:var(--subtle);font-size:.79rem}
+.field-intro h2 {font-family:'Songti SC','STSong',serif;font-size:clamp(1.6rem,3.4vw,2.55rem);margin:.45em 0 .2em}
+.field-intro p,.field-method p,.field-body p {line-height:1.7;margin:.4em 0 1em}
+.field-counts {display:flex;flex-wrap:wrap;gap:clamp(15px,4vw,45px);margin:1em 0 0}
+.field-counts dd {font-size:1.7rem;margin:.1em 0 0;font-variant-numeric:tabular-nums}
+.field-method {margin:12px 0 20px;color:var(--subtle);font-size:.9rem}
+.field-method summary,.field-case summary {cursor:pointer}
+.field-matrix {width:100%;border-collapse:collapse;text-align:start;color:var(--ink);font-size:.84rem}
+.field-matrix caption {text-align:start;font-weight:600;margin:.6em 0}
+.field-matrix th,.field-matrix td {text-align:start;padding:6px 3px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.field-tools {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;font-size:.84rem}
+.field-tools select {margin-left:.7em;padding:6px 9px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+.field-case {border-top:1px solid var(--line)}
+.field-case:last-child {border-bottom:1px solid var(--line);margin-bottom:3rem}
+.field-case summary {display:flex;align-items:center;justify-content:space-between;padding:14px 4px;gap:10px;list-style:none}
+.field-case summary::-webkit-details-marker {display:none}
+.field-case summary::after {content:'+';font-size:1.1rem}
+.field-case[open] summary::after {content:'−'}
+.field-case summary>span:first-child {flex:1;min-width:0}
+.field-case summary strong,.field-case summary small {display:block}
+.field-case summary strong {font-family:'Songti SC','STSong',serif;font-size:1.25rem;margin:.2em 0}
+.field-outcome {font-size:.8rem;border:1px solid var(--line);padding:4px 8px;border-radius:4px;white-space:nowrap}
+.field-outcome[data-state=advance] {background:var(--ink);color:var(--inverse)}
+.field-body {padding:0 4px 15px}
+.field-verdict {font-weight:610;max-width:62ch}
+.field-readers {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,28px)}
+.field-readers section {padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;font-size:.88rem}
+.field-readers h4 {margin:0 0 3px;font-size:1rem}
+.field-readers strong {display:block;margin-top:12px}
+.field-body footer {display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:.82rem}
+@media(max-width:650px){.field-readers{grid-template-columns:1fr}}
