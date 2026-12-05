@@ -30,7 +30,8 @@ jobs:
     permissions:
       contents: read
       issues: read
-    runs-on: ubuntu-latest
+    # Playwright 1.58 requires a supported Ubuntu version for Chromium.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
         with:
