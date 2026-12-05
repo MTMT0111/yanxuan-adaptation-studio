@@ -49,6 +49,7 @@ export const interfaceCopy = {
   '《末场放映》一页采购推荐稿': 'The Last Screening one-page acquisition brief',
   '打开一页采购推荐稿 · PDF': 'Open the one-page brief · PDF',
   '原创演练 · 成本待询价 · 展示范围待确认': 'Original example · Budget and sharing scope pending',
+  '页面默认': 'Page default',
   '随系统': 'System',
   '日间': 'Light',
   '夜间': 'Dark',

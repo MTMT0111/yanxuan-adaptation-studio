@@ -5,6 +5,15 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 base = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4175/'
+
+
+def open_selection_desk(page):
+    for selector in ('#screening-more', '#selection-desk'):
+        section = page.locator(selector)
+        if section.get_attribute('open') is None:
+            section.locator('> summary').click()
+
+
 with sync_playwright() as p:
     b = p.chromium.launch(channel=os.environ.get('PLAYWRIGHT_CHANNEL', 'msedge'), headless=True)
     ctx = b.new_context(accept_downloads=True)
@@ -52,7 +61,7 @@ with sync_playwright() as p:
     demo = page.evaluate("async base => (await import(base+'samples.mjs')).samples[0].text",base)
     page.locator('#screening-files').set_input_files([{'name':n+'.txt','mimeType':'text/plain','buffer':s.encode()} for n,s in [('甲',source1),('乙',source2),('样本',demo)]])
     expect(page.locator('#screening-count')).to_contain_text('3 / 3')
-    page.locator('#selection-desk > summary').click()
+    open_selection_desk(page)
     f = lambda key: page.locator('#selection-controls [data-field="'+key+'"]')
     btn = lambda text: page.get_by_role('button',name=text,exact=True)
     pick = lambda name: page.get_by_label('从来稿库选择').select_option(label=name)
@@ -97,7 +106,7 @@ with sync_playwright() as p:
     btn('新建批次').click(); form('第二批'); add('乙'); paid('02','r1'); btn('保存批次').click()
     expect(page.locator('#selection-status')).to_contain_text('已登记在另一批次')
     f('receipt').fill('r2'); save_ok(); expect(page.locator('.selection-ledger')).to_contain_text('其中复购 1')
-    second=ctx.new_page(); second.goto(base+'#screening'); second.locator('#selection-desk > summary').click()
+    second=ctx.new_page(); second.goto(base+'#screening'); open_selection_desk(second)
     second.locator('[data-field=brief]').fill('另一标签编辑'); second.get_by_role('button',name='保存批次',exact=True).click()
     expect(second.locator('#selection-status')).to_contain_text('已保存')
     f('brief').fill('保留我的草稿'); btn('保存批次').click()
@@ -162,7 +171,7 @@ with sync_playwright() as p:
     assert '场地方已提供排练档期' in copies.nth(1).text_content()
     page.reload(); expect(page.locator('#decision-list')).to_contain_text('会02')
     page.evaluate("location.hash='screening'")
-    page.locator('#selection-desk > summary').click()
+    open_selection_desk(page)
     page.get_by_label('选择批次',exact=True).select_option(label='第一批 · QA-studio')
     expect(page.locator('.selection-editor')).to_contain_text('根据场地档期补充说明')
     expect(f('kind')).to_be_disabled()

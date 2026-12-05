@@ -1,36 +1,85 @@
-/* Shared marketplace header */
-.platform-topbar .topbar-inner,
-.feature-program.shell {max-width:1232px}
-.platform-topbar {position:relative;z-index:5;background:var(--surface);color:var(--ink)}
-.platform-topbar .topbar-inner {
-  display:grid;grid-template-columns:auto minmax(160px,1fr) auto auto;
-  grid-template-areas:"brand search picks settings" "nav nav nav nav";gap:0 clamp(12px,2.5vw,38px);padding:13px 0 0
+/* The catalogue uses its own film-gallery palette with the page default or night mode. */
+:root {
+  --market-width: 1232px;
+  --market-rail-width: clamp(147px, 15vw, 186px);
+  --market-rail-gap: clamp(22px, 3.2vw, 46px);
+  --market-heading-font: 'Noto Serif CJK SC', 'Songti SC', SimSun, 'Instrument Serif', Georgia, serif;
 }
-.platform-topbar .wordmark {grid-area:brand;font-size:clamp(15px,1.5vw,20px);letter-spacing:-.055em;padding-left:19px}
-.platform-topbar .wordmark::before {inset:11% auto 8% 0;width:9px;transform:skew(-10deg);border-width:0 2px 0 4px}
-#market-search {grid-area:search;display:flex;align-items:stretch;max-width:710px;width:100%;height:40px;border:1px solid var(--field-line);background:var(--paper);border-radius:6px;overflow:hidden}
+@media screen {
+  :root:is([data-theme="dark"],[data-theme-preference="auto"]):has(#exchange:not([hidden])) {
+    color-scheme: dark;
+    --paper: #141518;
+    --surface: #191a1e;
+    --surface-alt: #24262b;
+    --ink: #f3eee5;
+    --subtle: #b7b6ba;
+    --line: #34363d;
+    --field-line: #6f7077;
+    --accent: #e8ac63;
+    --accent-soft: #332719;
+    --link: #e8ac63;
+    --primary: #e8ac63;
+    --primary-hover: #f3bc7d;
+    --on-primary: #1e1711;
+    --inverse: #121316;
+  }
+  :root:has(#exchange:not([hidden])) body::before { content:none }
+}
+
+/* Shared catalogue and studio masthead */
+.platform-topbar .topbar-inner,
+.feature-program.shell {max-width:var(--market-width)}
+.platform-topbar {position:relative;z-index:5;background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line)}
+.platform-topbar .topbar-inner {
+  --header-gap: clamp(12px, 1.6vw, 22px);
+  display:grid;
+  grid-template-columns:calc(var(--market-rail-width) + var(--market-rail-gap) - var(--header-gap)) minmax(165px,1fr) repeat(4,max-content);
+  grid-template-areas:"brand search nav picks submit settings";
+  column-gap:var(--header-gap);
+  min-height:64px;
+  padding-block:7px;
+}
+.platform-topbar .wordmark {
+  grid-area:brand;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;
+  padding-inline-start:0;font:650 clamp(17px,1.65vw,22px)/1.3 var(--market-heading-font);letter-spacing:-.025em;
+}
+.platform-topbar .wordmark::before {content:none}
+#market-search {
+  grid-area:search;display:flex;align-items:stretch;width:100%;min-width:0;height:39px;
+  border:1px solid var(--line);background:var(--surface-alt);border-radius:5px;overflow:hidden;
+}
 #market-search:focus-within {outline:2px solid var(--accent);outline-offset:1px}
-#market-query {flex:1;min-width:0;max-width:none;width:auto;border:0;background:transparent;color:var(--ink);padding:7px 13px;font:inherit;font-size:14px;outline:none}
+#market-query {flex:1;min-width:0;max-width:none;width:auto;border:0;background:transparent;color:var(--ink);padding:7px 9px;font:inherit;font-size:13px;outline:none}
 #market-query::placeholder {color:var(--subtle)}
-#market-search button {display:grid;place-items:center;width:44px;padding:0;border:0;border-left:1px solid var(--field-line);background:var(--ink);color:var(--inverse);cursor:pointer}
+#market-search button {order:-1;display:grid;place-items:center;width:34px;padding:0;border:0;background:transparent;color:var(--subtle);cursor:pointer}
+#market-search button:hover,#market-search button:focus-visible {color:var(--ink);background:var(--surface)}
 .market-glass {display:block;width:14px;height:14px;border:1.7px solid currentColor;border-radius:50%;position:relative;transform:translate(-1px,-1px)}
 .market-glass::after {content:"";width:6px;height:1.7px;background:currentColor;position:absolute;right:-4px;bottom:-2px;transform:rotate(45deg)}
-.platform-shortlist {grid-area:picks;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--ink);font-size:13px;font-weight:600;text-decoration:none;min-height:36px}
-.platform-shortlist:hover {text-decoration:underline}
-.platform-topbar .wordmark {min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.platform-shortlist {grid-area:picks;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--subtle);font-size:13px;font-weight:550;text-decoration:none;min-height:36px}
+.platform-shortlist:hover,.platform-shortlist[aria-current] {color:var(--ink)}
+.platform-topbar .platform-submit {
+  grid-area:submit;display:inline-flex;justify-content:center;align-items:center;min-height:36px;padding:5px 12px;
+  color:var(--on-primary);background:var(--primary);border:1px solid var(--primary);border-radius:5px;
+  font-size:13px;font-weight:650;text-decoration:none;white-space:nowrap;
+}
+.platform-topbar .platform-submit:hover {background:var(--primary-hover);border-color:var(--primary-hover)}
+.platform-topbar .platform-submit[aria-current] {outline:1px solid var(--accent);outline-offset:2px}
 .brand-compact {display:none}
 .platform-pick-count {font:550 11px/1.4 Geist,system-ui,sans-serif;color:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-variant-numeric:tabular-nums}
 body:has(.platform-shortlist) .catalogue-heading .shelf-picks-link {display:none}
 .platform-shortlist .tool-icon {height:17px;width:17px;fill:none;stroke:currentColor;stroke-width:1.6}
 .platform-topbar .desk-preferences {grid-area:settings;justify-self:end}
-.platform-topbar .topbar-inner > nav {grid-area:nav;display:flex;width:100%;gap:clamp(18px,3vw,38px);margin:9px 0 0;overflow-x:auto;scrollbar-width:none}
-.platform-topbar nav .nav-link {font-size:13px;padding:9px 0 10px;min-height:35px;white-space:nowrap;border:0;background:transparent;color:var(--subtle);border-bottom:2px solid transparent}
-.platform-topbar nav .nav-link[aria-current="page"] {border-bottom-color:var(--ink);color:var(--ink)}
+.platform-topbar .topbar-inner > nav {grid-area:nav;display:flex;align-items:center;gap:clamp(12px,1.55vw,21px);margin:0;overflow:visible}
+.platform-topbar nav .nav-link {font-size:13px;padding:5px 0;min-height:36px;white-space:nowrap;border:0;background:transparent;color:var(--subtle);border-bottom:2px solid transparent}
+.platform-topbar nav .nav-link:hover {color:var(--ink)}
+.platform-topbar nav .nav-link[aria-current="page"] {border-bottom-color:var(--accent);color:var(--ink)}
+.platform-topbar :is(a,button,summary):focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+
 /* The screen still, reading note and film index share one spread. */
-.feature-program {margin:16px auto 0}
+.feature-program {margin:40px auto 36px;padding-top:20px;border-top:1px solid var(--line)}
 .feature-tools,.feature-browse,.feature-modes {display:flex;align-items:center}
 .feature-tools {gap:18px;margin:0 0 10px;min-width:0}
-#feature-label {font:650 18px/1.3 Geist,system-ui,sans-serif;letter-spacing:-.035em;margin:0;color:var(--ink)}
+#feature-label {font:650 22px/1.3 var(--market-heading-font);letter-spacing:-.02em;margin:0;color:var(--ink)}
 .feature-modes {padding:2px;gap:2px;border:1px solid var(--line);border-radius:6px;background:var(--surface-alt)}
 .feature-modes button,.feature-browse button,.feature-sources summary {font:550 12px/1.4 Geist,system-ui,sans-serif;cursor:pointer;color:var(--subtle);border:0;background:none}
 .feature-modes button {min-height:30px;padding:4px 12px;border-radius:4px}
@@ -56,17 +105,17 @@ body:has(.platform-shortlist) .catalogue-heading .shelf-picks-link {display:none
 #feature-photo {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .feature-frame figcaption {pointer-events:none}
 .feature-caption {position:absolute;bottom:8px;inset-inline-start:8px;padding:3px 6px;border-radius:3px;color:#fffcef;background:#181512d9;font:500 10px/1.4 Geist,system-ui,sans-serif}
-.feature-story {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:22px clamp(18px,2.1vw,32px);min-width:0;background:color-mix(in srgb,var(--surface) 93%,#cb9967)}
+.feature-story {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:22px clamp(18px,2.1vw,32px);min-width:0;background:var(--surface)}
 #feature-kind {font:550 11px/1.5 Geist,system-ui,sans-serif;color:var(--accent);letter-spacing:.035em}
-#feature-film {font:600 clamp(27px,3.1vw,48px)/1.14 'Songti SC','Noto Serif CJK SC',SimSun,Georgia,serif;letter-spacing:-.045em;color:var(--ink);margin:9px 0;text-wrap:balance}
-#feature-copy {font:400 13px/1.6 Geist,system-ui,sans-serif;color:var(--ink);margin:0 0 14px;max-width:32em}
+#feature-film {font:600 clamp(25px,2.6vw,38px)/1.14 var(--market-heading-font);letter-spacing:-.025em;color:var(--ink);margin:9px 0;text-wrap:balance}
+#feature-copy {font:400 13px/1.6 Geist,system-ui,sans-serif;color:var(--subtle);margin:0 0 14px;max-width:32em}
 #feature-action {display:inline-flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--ink);font:650 12px/1.55 Geist,system-ui,sans-serif;padding:2px 0}
 #feature-action::after {content:"→";font-weight:450}
 #feature-action:hover {color:var(--accent);border-color:currentColor}
 #feature-selector {min-width:0;display:grid;align-content:center;gap:3px;border-inline-start:1px solid var(--line);padding:8px;background:var(--surface)}
 #feature-selector button {display:flex;align-items:center;gap:10px;min-width:0;text-align:start;min-height:55px;padding:6px 8px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
 #feature-selector button:hover {background:var(--surface-alt)}
-#feature-selector button[aria-pressed="true"] {background:color-mix(in srgb,var(--surface) 88%,#c1976b);border-color:var(--field-line)}
+#feature-selector button[aria-pressed="true"] {background:var(--surface-alt);border-color:var(--field-line)}
 #feature-selector img {width:32%;max-width:65px;height:37px;object-fit:cover;border-radius:2px}
 #feature-selector span {min-width:0}
 #feature-selector strong,#feature-selector small {display:block}
@@ -76,8 +125,15 @@ body:has(.platform-shortlist) .catalogue-heading .shelf-picks-link {display:none
 #feature-status button {border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:4px;cursor:pointer}
 #market-feature[hidden],#market-feature [hidden],#exchange.market-reading #market-feature,
 #exchange:has(.catalogue-refined) #market-feature,#exchange:has(#exchange-picks:not([hidden])) #market-feature {display:none}
+@media(max-width:1210px) {
+  .platform-topbar .topbar-inner {
+    grid-template-columns:minmax(0,1fr) repeat(3,max-content);
+    grid-template-areas:"brand search search search" "nav picks submit settings";
+    gap:5px 14px;
+  }
+  .platform-topbar #market-search {width:min(100%,400px);justify-self:end}
+}
 @media(max-width:830px) {
-  .platform-topbar .topbar-inner {column-gap:12px}
   .feature-tools {gap:10px}
   .feature-spread {grid-template-columns:minmax(0,1fr) minmax(135px,18%)}
   .feature-stage {grid-template-columns:1.05fr 1fr}
@@ -86,18 +142,24 @@ body:has(.platform-shortlist) .catalogue-heading .shelf-picks-link {display:none
   #feature-selector {padding:5px}
   #feature-selector button {gap:6px;padding:4px}
 }
-@media(max-width:690px) {
-  .platform-topbar .topbar-inner {grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"brand picks settings" "search search search" "nav nav nav";gap:4px 9px;padding-top:5px}
-  .platform-topbar .wordmark {font-size:16px}
+@media(max-width:780px) {
+  .platform-topbar .topbar-inner {
+    grid-template-columns:minmax(0,1fr) repeat(3,max-content);
+    grid-template-areas:"brand submit settings settings" "search search search picks" "nav nav nav nav";
+    gap:4px 9px;padding-block:7px 2px;
+  }
+  .platform-topbar .wordmark {font-size:17px}
+  .platform-topbar .platform-submit {font-size:12px;padding:3px 8px;min-height:33px}
+  .platform-topbar #market-search {width:100%;height:36px}
   html[lang="en"] .platform-topbar .brand-full {display:none}
   html[lang="en"] .platform-topbar .brand-compact {display:inline}
   .platform-pick-count {padding-inline:3px}
-  .platform-shortlist {font-size:12px;gap:4px}
-  .platform-topbar .desk-preferences {display:flex}
-  .platform-topbar .topbar-inner > nav {margin-top:0;gap:clamp(10px,5vw,25px)}
-  .platform-topbar nav .nav-link {padding:6px 0;min-height:34px;font-size:12px}
-  #market-search {height:35px}
-  .feature-program {margin-top:8px}
+  .platform-shortlist {justify-self:end;font-size:12px;gap:4px}
+  .platform-topbar .topbar-inner > nav {gap:clamp(7px,2.6vw,19px);overflow-x:auto}
+  .platform-topbar nav .nav-link {padding:4px 0;min-height:36px;font-size:12px}
+}
+@media(max-width:690px) {
+  .feature-program {margin:26px auto;padding-top:12px}
   .feature-tools {gap:5px;flex-wrap:wrap;margin-bottom:6px}
   #feature-label {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   .feature-modes button {min-height:29px;padding:3px 7px;font-size:11px}
@@ -125,6 +187,7 @@ body:has(.platform-shortlist) .catalogue-heading .shelf-picks-link {display:none
   .platform-shortlist .tool-icon {display:none}
   .platform-topbar .wordmark {font-size:14px}
   .platform-topbar .topbar-inner {column-gap:4px}
+  .platform-topbar nav .nav-link {font-size:11px}
   .feature-tools {gap:3px}
   .feature-modes button {padding-inline:5px}
   .feature-browse {gap:5px}
