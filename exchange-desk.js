@@ -122,6 +122,7 @@ export function setupExchange() {
     } catch (error) { packetStatus.textContent = error.message; }
     finally { packetButton.disabled = false; }
   };
+  packetButton.disabled = false;
   const detail = get('ex-detail'), intent = get('ex-intent'), state = get('ex-state');
   const zhihu = mountExchangeZhihu(get('exchange-zhihu'));
   let catalog, catalogAsOf=0, catalogSource, error, refreshError, expiryTimer;
