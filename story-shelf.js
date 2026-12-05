@@ -45,7 +45,11 @@ function artwork(row,showCaption=false) {
     img.src=new URL(source,import.meta.url).href;img.alt='';img.loading='lazy';img.decoding='async';
     cover.classList.add('has-still');
     if(row.frame.includes('qianjinmou'))cover.classList.add('portrait-still');
-    cover.append(img);
+    if(!showCaption && row.cover && row.frame!==row.cover){
+      const picture=el('picture'),compact=el('source');
+      compact.media='(max-width: 540px)';compact.srcset=new URL(row.frame,import.meta.url).href;
+      picture.append(compact,img);cover.append(picture);
+    }else cover.append(img);
     if(showCaption && row.frameLabel)cover.append(el('span',val(row,'frameLabel'),'shelf-caption'));
   } else {
     const tone=Array.from(row.key).reduce((sum,c)=>sum+c.codePointAt(0),0)%4;
@@ -65,11 +69,8 @@ function card(row) {
   badge.id='shelf-status-'+row.key.replace(':','-');
   coverLink.setAttribute('aria-describedby',badge.id);
   const body=el('div','','shelf-copy');
-  if(row.frame) {
-    const art=artwork(row);
-    art.append(badge);
-    coverLink.append(art);
-  } else body.append(badge);
+  if(row.frame)coverLink.append(artwork(row));
+  body.append(badge);
   body.append(
     el('h3',row.title),
     el('p',row.author,'shelf-author'),
@@ -103,17 +104,25 @@ export function mountStoryShelf(root) {
   const refs=storyShelf.map(row=>({...row,key:'ref:'+row.id,href:'#exchange-ref-'+row.id}));
   let open=[],status='loading',catalogStale=false,typing=false,activeRef='',lookupId='',pendingRefFocus='';
   let refBackPending=false;
-  const head=el('header','','catalogue-heading');head.id='catalogue-browser';
+  const head=el('header','','catalogue-heading');head.id='catalogue-browser';head.tabIndex=-1;
   const title=el('h2');
   head.append(title);
   const layout=el('div','','catalogue-layout');
   const sidebar=el('aside','','catalogue-sidebar'),filter=el('details','','catalogue-filters'),filterCaption=el('summary');
   const narrow=matchMedia('(max-width: 760px)');
   const facets=el('div','','catalogue-facets'),reset=button('','ex-text'),done=button('','ex-solid');
-  done.onclick=()=>{filter.open=false;filterCaption.focus();};
+  const facetNav=el('div','','catalogue-facet-nav'),filterActions=el('div','','catalogue-filter-actions');
+  let mobileFacet='genre';
+  function closeFilters(){
+    filter.open=false;
+    filterCaption.focus({preventScroll:true});
+    if(head.getBoundingClientRect().top<0)head.scrollIntoView({block:'start'});
+  }
+  done.onclick=closeFilters;
   const clearFilters=()=>change({type:'all',q:'',genre:'',format:'',page:1});
   reset.onclick=()=>{clearFilters();filterCaption.focus();};
-  filter.append(filterCaption,facets,reset,done);sidebar.append(filter);
+  filterActions.append(reset,done);
+  filter.append(filterCaption,facetNav,facets,filterActions);sidebar.append(filter);
   const results=el('div','','catalogue-results'),toolbar=el('div','','catalogue-tools');
   const searchLabel=el('label','','catalogue-search'),search=el('input');
   search.id='shelf-query';search.type='search';search.maxLength=100;search.autocomplete='off';
@@ -126,6 +135,14 @@ export function mountStoryShelf(root) {
   toolbar.append(searchLabel,count,sortLabel);
   results.append(head,toolbar,chips,grid,nav);layout.append(sidebar,results);
   const dialog=el('dialog','','shelf-dialog');dialog.setAttribute('aria-labelledby','shelf-ref-title');
+  const facetGroups={};
+  function showFacet(key){
+    mobileFacet=key;
+    for(const [id,{group,toggle}] of Object.entries(facetGroups)){
+      group.hidden=narrow.matches && id!==key;
+      toggle.setAttribute('aria-pressed',String(id===key));
+    }
+  }
   function arrangeFilters(){
     filter.open=!narrow.matches;
     if(narrow.matches){
@@ -136,15 +153,19 @@ export function mountStoryShelf(root) {
       toolbar.insertBefore(count,sortLabel);
     }
     sidebar.hidden=narrow.matches;
+    showFacet(mobileFacet);
+  }
+  root.replaceChildren(layout,dialog);
+  for(const key of ['type','genre','format']){
+    const group=el('fieldset'),legend=el('legend'),choices=el('div','','catalogue-options');
+    const toggle=button('');
+    group.id='catalogue-facet-'+key;toggle.setAttribute('aria-controls',group.id);
+    toggle.onclick=()=>showFacet(key);
+    group.append(legend,choices);facets.append(group);facetNav.append(toggle);
+    facetGroups[key]={group,legend,choices,toggle};
   }
   arrangeFilters();
   narrow.addEventListener('change',arrangeFilters);
-  root.replaceChildren(layout,dialog);
-  const facetGroups={};
-  for(const key of ['type','genre','format']){
-    const group=el('fieldset'),legend=el('legend'),choices=el('div','','catalogue-options');
-    group.append(legend,choices);facets.append(group);facetGroups[key]={legend,choices};
-  }
   facets.onchange=event=>{
     const input=event.target;
     if(input.matches('input[data-facet]'))change({[input.dataset.facet]:input.value,page:1});
@@ -152,7 +173,7 @@ export function mountStoryShelf(root) {
   sort.onchange=()=>change({sort:sort.value,page:1});
   root.addEventListener('keydown',event=>{
     if(event.key==='Escape' && narrow.matches && filter.open && filter.contains(event.target)){
-      filter.open=false;filterCaption.focus();
+      closeFilters();
     }
   });
   function applyUrl(url,replace=false,state=replace?history.state:null) {
@@ -160,7 +181,7 @@ export function mountStoryShelf(root) {
     if(oldURL!==url.href)history[replace?'replaceState':'pushState'](state,'',url);
     if(oldHash!==location.hash)window.dispatchEvent(new HashChangeEvent('hashchange',{oldURL,newURL:url.href}));
   }
-  function change(values,replace=false) {applyUrl(urlFor({...params(),...values}),replace);render();}
+  function change(values,replace=false) {applyUrl(urlFor({...params(),...values},'#exchange-catalogue'),replace);render();}
   function closeRef() {
     if(refBackPending || !dialog.open)return;
     if(history.state?.shelfReference===location.hash) {
@@ -296,6 +317,7 @@ export function mountStoryShelf(root) {
     facetGroups.type.legend.textContent=t('合作状态','Availability');
     facetGroups.genre.legend.textContent=t('题材','Genre');
     facetGroups.format.legend.textContent=t('作品形态','Format');
+    for(const {toggle,legend} of Object.values(facetGroups))toggle.textContent=legend.textContent;
     sort.setAttribute('aria-label',t('排列顺序','Sort titles'));
     sort.replaceChildren(...Object.entries(sortModes).map(([key,labels])=>new Option(t(...labels),key)));sort.value=s.sort;
     drawFacets(rows,s);
@@ -304,8 +326,7 @@ export function mountStoryShelf(root) {
       chip.setAttribute('aria-label',t('移除筛选：','Remove filter: ')+label);
       chip.onclick=()=>{
         change({[key]:key==='type'?'all':'',page:1});
-        const focusTarget=document.querySelector('#market-search input, input#market-search') || search;
-        focusTarget.focus();
+        (chips.firstElementChild || (search.offsetWidth ? search : sort)).focus({preventScroll:true});
       };
       return chip;
     }));
@@ -343,7 +364,7 @@ export function mountStoryShelf(root) {
     }
     nav.replaceChildren();nav.hidden=pages<2;nav.setAttribute('aria-label',t('作品分页','Catalog pages'));
     function pageLink(dest,text,name) {
-      const link=a(text,urlFor({...s,page:dest}).href);
+      const link=a(text,urlFor({...s,page:dest},'#exchange-catalogue').href);
       link.setAttribute('aria-label',name);
       if(dest===page)link.setAttribute('aria-current','page');
       link.onclick=event=>{
@@ -363,10 +384,15 @@ export function mountStoryShelf(root) {
     syncRoute(refreshDialog);
     document.dispatchEvent(new Event('shelf:rendered'));
   }
-  search.oninput=()=>{change({q:search.value,page:1},typing);typing=true;};
+  function searchTitles(){
+    if(search.value===params().q)return;
+    change({q:search.value,page:1},typing);typing=true;
+  }
+  search.oninput=event=>{if(!event.isComposing)searchTitles();};
+  search.addEventListener('compositionend',searchTitles);
   search.onblur=()=>{typing=false;};
   window.addEventListener('popstate',render);
-  window.addEventListener('hashchange',()=>{
+  window.addEventListener('hashchange',event=>{
     syncRoute();
     const hash=location.hash;
     if(dialog.open && !dialog.contains(document.activeElement)) {
@@ -377,10 +403,13 @@ export function mountStoryShelf(root) {
         }
       });
     }
-    if(!pendingRefFocus)return;
+    if(!pendingRefFocus){
+      if(hash==='#exchange-catalogue' && event.isTrusted)head.focus({preventScroll:true});
+      return;
+    }
     const refHash='#exchange-ref-'+pendingRefFocus;
     pendingRefFocus='';
-    if(hash && hash!=='#exchange' && hash!=='#exchange-picks')return;
+    if(hash && !['#exchange','#exchange-catalogue','#exchange-picks'].includes(hash))return;
     // The desk scrolls the pane and shows the shortlist during hashchange.
     const origin=hash==='#exchange-picks'?catalogueBody.querySelector('#exchange-picks:not([hidden])'):grid;
     const opener=origin && [...origin.querySelectorAll('.shelf-card-link,.picks-work')]

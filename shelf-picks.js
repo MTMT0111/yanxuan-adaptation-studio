@@ -78,25 +78,43 @@ export function mountShelfPicks(shelf) {
     const a=node('a'); a.href=url; a.download=t('选片比较.txt','story-shortlist.txt'); a.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
+  function savedWork(key,info,unavailable) {
+    const item=node('li');item.className='picks-item';
+    if(info){
+      const work=node('a');work.href=info.path;work.className='picks-work';
+      if(info.frame){
+        const frame=node('span');frame.className='picks-frame';
+        const img=node('img');img.alt='';img.src=new URL(info.frame,import.meta.url).href;frame.append(img);work.append(frame);
+      }
+      const copy=node('span');copy.className='picks-byline';
+      copy.append(node('small',info.label),node('strong',info.title),node('span',info.author));work.append(copy);item.append(work);
+    } else item.append(node('p',unavailable));
+    const remove=node('button',t('移出','Remove'));
+    remove.type='button';remove.dataset.shelfPick=key;remove.className='picks-remove';item.append(remove);
+    return item;
+  }
   function render() {
     updateButtons();
     tray.hidden=location.hash!=='#exchange-picks';
     if (tray.hidden) return;
-    const head=node('header'), back=node('a',t('返回选片','Back to catalogue'));
-    back.href='#exchange';
+    const head=node('header'), back=node('a',t('浏览作品目录','Browse catalogue'));
+    back.href='#exchange-catalogue';
     const title=node('div');
     title.append(node('h2',t('选片夹','Shortlist')),node('p',t('已选 '+keys.length+' / '+limit+' 部','Selected '+keys.length+' / '+limit+' titles')));
-    head.append(title,back);tray.replaceChildren(head);
+    head.append(title);tray.replaceChildren(head);
     if (!keys.length) {
       const empty=node('section'); empty.className='picks-empty';
-      const browse=node('a',t('去选作品','Browse titles'));browse.href='#exchange';browse.className='ex-solid';
+      back.className='ex-solid';
       empty.append(node('h3',t('还没有选入作品','Your shortlist is empty')),
-        node('p',t('在目录里点作品右上角的加号，比较它们的试拍场景与合作条件。','Use the plus on a title in the catalogue to compare pilot scenes and inquiry terms.')),browse);
+        node('p',t('在作品卡上点加号，可收藏最多三部作品，对照它们的试拍场景与合作条件。','Save up to three titles using the plus on a catalogue card to compare pilot scenes and inquiry terms.')),back);
       tray.append(empty);return;
     }
     const save=node('button',t('导出比较','Export comparison'));save.type='button'; save.disabled=!keys.some(key=>book(key));save.onclick=download;
-    head.append(save);
+    head.append(back,save);
     const books=keys.map(book);
+    const unavailable=loaded?t('此条目当前不可见','This listing is unavailable'):t('等待目录同步','Waiting for catalogue');
+    const works=node('ul');works.className='picks-works';works.setAttribute('aria-label',t('已选作品','Saved titles'));
+    works.append(...keys.map((key,i)=>savedWork(key,books[i],unavailable)));tray.append(works);
     const countKnown=books.filter(Boolean).length;
     const displayDiff=differencesOnly && countKnown>1;
     const comparison=node('section'); comparison.className='picks-sheet';
@@ -107,32 +125,28 @@ export function mountShelfPicks(shelf) {
     controls.append(different,document.createTextNode(t('只看差异','Show differences only')));
     tools.append(node('h3',t('作品对照','Title comparison')),controls);
     const scroll=node('div'); scroll.className='picks-scroll';
-    scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label',t('作品对照表','Title comparison table'));
-    const table=node('table');table.className='picks-table';table.dataset.columns=String(keys.length);
+    const table=node('table');table.className='picks-table';table.setAttribute('aria-label',t('作品对照表','Title comparison table'));
     const headings=table.createTHead().insertRow(),keyHead=node('th',t('作品','Title'));
     keyHead.scope='col';headings.append(keyHead);
-    for (const [i,key] of keys.entries()) {
-      const info=books[i], cell=node('th');cell.scope='col';
-      if(info) {
-        const work=node('a');work.href=info.path;work.className='picks-work';
-        if(info.frame) {
-          const img=node('img');img.alt='';img.loading='lazy';img.src=new URL(info.frame,import.meta.url).href;
-          work.append(img);
-        }
-        const text=node('span');
-        text.append(node('small',info.label),node('strong',info.title),node('span',info.author));work.append(text);cell.append(work);
-      } else cell.append(node('p',loaded?t('此条目当前不可见','This listing is unavailable'):t('等待目录同步','Waiting for catalogue')));
-      const remove=node('button',t('移出','Remove')); remove.type='button'; remove.dataset.shelfPick=key; remove.className='picks-remove';cell.append(remove);
-      headings.append(cell);
+    for (const info of books) {
+      const cell=node('th',info?.title || unavailable);cell.scope='col';headings.append(cell);
     }
+    const mobile=node('dl');mobile.className='picks-reading';
     const tbody=table.createTBody();
     for(const [attr,caption] of fields()){
       const values=books.map(b=>b?b[attr]||t('待核实','Unconfirmed'):'—');
       if(displayDiff && values.every(v=>v===values[0]))continue;
       const row=tbody.insertRow(),header=node('th',caption);header.scope='row';row.append(header);
-      for(const value of values)row.append(node('td',value));
+      const group=node('div');group.append(node('dt',caption));
+      for(const [i,value] of values.entries()){
+        row.append(node('td',value));
+        const entry=node('dd');
+        if(books.length>1)entry.append(node('strong',books[i]?.title || unavailable));
+        entry.append(node('p',value));group.append(entry);
+      }
+      mobile.append(group);
     }
-    scroll.append(table);comparison.append(tools,scroll);tray.append(comparison);
+    scroll.append(table);comparison.append(tools,scroll,mobile);tray.append(comparison);
     updateButtons();
   }
   document.addEventListener('click',e=>{

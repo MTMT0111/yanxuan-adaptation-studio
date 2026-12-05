@@ -26,6 +26,7 @@ function route() {
   const authorIntake = ['author-intake','exchange-submit'].includes(anchor);
   const publishing = ['publishing-desk','exchange-edit','exchange-editor-tools','exchange-source-tools'].includes(anchor);
   const isExchange = !authorIntake && !publishing && (!anchor || anchor === 'exchange' || anchor.startsWith('exchange-'));
+  document.getElementById('exchange').classList.toggle('market-catalogue',anchor==='exchange-catalogue');
   if (isExchange || authorIntake || publishing) void startExchange();
   const globalDesk = anchor === 'global-desk' || anchor.startsWith('global-desk/ref/');
   if(/^screening\/with\/[a-z0-9-]+$/.test(anchor))anchor='screening';

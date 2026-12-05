@@ -136,10 +136,6 @@ document.addEventListener('click',event=>{if(!sources.contains(event.target)||ev
 sources.addEventListener('keydown',event=>{
   if(event.key==='Escape'){sources.open=false;sources.querySelector('summary').focus();}
 });
-document.getElementById('feature-browse-catalogue').addEventListener('click',()=>{
-  const destination=document.getElementById('catalogue-browser')||document.getElementById('story-shelf');
-  destination.tabIndex=-1;destination.focus({preventScroll:true});destination.scrollIntoView({block:'start'});
-});
 let gesture,suppressClickUntil=0;
 stage.addEventListener('pointerdown',e=>{
   suppressClickUntil=0;
@@ -211,14 +207,14 @@ form.addEventListener('submit',event=>{
   const text=query.value.trim();
   const oldURL=location.href;
   const url=new URL(oldURL);
-  const withinCatalogue=!url.hash || url.hash==='#exchange' || url.hash.startsWith('#exchange-ref-') || url.hash.startsWith('#exchange-title-');
+  const withinCatalogue=!url.hash || ['#exchange','#exchange-catalogue'].includes(url.hash) || url.hash.startsWith('#exchange-ref-') || url.hash.startsWith('#exchange-title-');
   if(!withinCatalogue){
     for(const name of ['shelfGenre','shelfFormat','shelfType','shelfSort'])url.searchParams.delete(name);
   }
   url.searchParams.delete('shelfPage');
   url.searchParams.delete('shelfQuery');
   if(text)url.searchParams.set('shelfQuery',text);
-  url.hash='exchange';
+  url.hash='exchange-catalogue';
   if(oldURL!==url.href)history.pushState(null,'',url);
   if(new URL(oldURL).hash!==url.hash)window.dispatchEvent(new HashChangeEvent('hashchange',{oldURL,newURL:url.href}));
   window.dispatchEvent(new PopStateEvent('popstate'));
