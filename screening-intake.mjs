@@ -1,13 +1,36 @@
 import { readManuscriptFile } from './import-manuscript.js';
 import { analyzeManuscript } from './manuscript.mjs';
 import { buildIntakeRubric, intakeRubricVersion, intakeTasks, manuscriptOrigins, manuscriptScopes } from './intake-rubric.mjs';
-import { addScreenedProject, findScreenedProject, getProject, readScreenings, updateScreening } from './project-store.js';
+import { addScreenedProject, findScreenedProject, getProject, getScreening, readScreenings, revisionConflict, updateScreening } from './project-store.js';
 
 export const screeningDecisions = {
   pending:['待初筛','Pending'], shortlist:['入选复审','Shortlisted'],
   insufficient:['待补材料','Materials requested'], hold:['暂缓','On hold']
 };
 export const requestFieldLimit = 240;
+export const scenePairJudgments = {
+  confirmed:['确认同场回应','Confirmed response in the same scene'],
+  ordinary:['同场普通问答','Ordinary exchange in the same scene'],
+  unrelated:['跨场或无关','Different scene or unrelated'],
+  missing:['仍缺回应','Response still missing'],
+};
+
+export function screeningPairKey(pair) {
+  return pair.evidence.map(({chapterId,start,end})=>chapterId+':'+start+':'+end).join('|');
+}
+
+export function savedPairJudgments(record) {
+  const review=record.pairReview;
+  return record.fingerprint && review?.fingerprint===record.fingerprint ? review.judgments || {} : {};
+}
+
+export function validPairJudgmentPatch(patch) {
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return false;
+  const entries=Object.entries(patch);
+  return entries.length<=3 && entries.every(([key,judgment])=>
+    /^chapter-\d+:\d+:\d+\|chapter-\d+:\d+:\d+$/u.test(key)
+    && (judgment==='' || Object.hasOwn(scenePairJudgments,judgment)));
+}
 const adaptationStatuses = new Set(['unknown','unadapted','adapted']);
 
 // Keep the queue's citation short. Offsets refer to the exact normalized project manuscript.
@@ -86,11 +109,43 @@ export async function listScreeningCandidates() {
 }
 
 export async function verifiedScreeningSource(candidate) {
-  const [rows,project]=await Promise.all([readScreenings(),getProject(candidate.projectId)]);
-  const saved=rows.find(row=>row.projectId===candidate.projectId);
-  if(!saved || saved.revision!==candidate.revision || saved.fingerprint!==candidate.fingerprint)throw new Error('revision-changed');
+  const [saved,project]=await Promise.all([getScreening(candidate.projectId),getProject(candidate.projectId)]);
+  if(!saved || saved.revision!==candidate.revision || saved.fingerprint!==candidate.fingerprint)throw revisionConflict();
   if(!project?.text || await fingerprintOf(project.text)!==saved.fingerprint)throw new Error('source-unavailable');
   return project.text;
+}
+
+export function resolveScreeningPairs(text,rubric,judgments={}) {
+  return (rubric.sceneCandidates || []).map(pair=>{
+    if (pair.evidence.length!==2) throw new Error('paired-evidence-invalid');
+    const passages=pair.evidence.map(passage=>{
+      const {start,end}=passage;
+      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start<0 || end<=start || end>text.length
+          || text.slice(start,end)!==passage.excerpt) throw new Error('paired-evidence-invalid');
+      return passage;
+    });
+    const key=screeningPairKey(pair),judgment=judgments[key];
+    return {key,passages,judgment:Object.hasOwn(scenePairJudgments,judgment)?judgment:''};
+  });
+}
+
+export async function getScreeningPairHandoff(record,rubric) {
+  if (!rubric.sceneCandidates?.length) return [];
+  return resolveScreeningPairs(await verifiedScreeningSource(record),rubric,savedPairJudgments(record));
+}
+
+async function savePairReview(projectId,revision,changes,patch) {
+  const record=await getScreening(projectId);
+  if (!record || record.revision!==revision) throw revisionConflict();
+  const rubric=await getScreeningRubric(record);
+  const pairs=await getScreeningPairHandoff(record,rubric);
+  const judgments={...savedPairJudgments(record)};
+  for (const [key,value] of Object.entries(patch)) {
+    if (!pairs.some(pair=>pair.key===key)) throw new Error('成对证据已变更，请重新打开来稿复核。');
+    if (value) judgments[key]=value;
+    else delete judgments[key];
+  }
+  return updateScreening(projectId,revision,{...changes,pairReview:{fingerprint:record.fingerprint,judgments}});
 }
 
 export function setScreeningDecision(projectId, revision, decision, reason, adaptationStatus, profile) {
@@ -114,6 +169,10 @@ export function setScreeningDecision(projectId, revision, decision, reason, adap
       if(!Object.hasOwn(intakeTasks,profile.task))throw new Error('Unknown screening task.');
       changes.task=profile.task;
     }
+  }
+  if (profile?.pairJudgmentPatch!==undefined) {
+    if (!validPairJudgmentPatch(profile.pairJudgmentPatch)) throw new Error('Invalid paired evidence judgment.');
+    if (Object.keys(profile.pairJudgmentPatch).length) return savePairReview(projectId,revision,changes,profile.pairJudgmentPatch);
   }
   return updateScreening(projectId,revision,changes);
 }

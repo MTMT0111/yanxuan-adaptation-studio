@@ -1,5 +1,6 @@
 import {t} from './language.js';
 import {intakeTasks as taskLabels,planIntakeReview} from './intake-rubric.mjs';
+import {scenePairJudgments,screeningPairKey} from './screening-intake.mjs';
 
 const votePrefix='story-diagnosis.rubric-votes.';
 const choices={accepted:['接受线索','Accept cue'],falsePositive:['误报','False positive'],missed:['确认漏检','Missed cue'],unresolved:['待补证','Evidence pending']};
@@ -45,7 +46,7 @@ function positionMarker(first,total) {
   marker.append(track,value);
   return marker;
 }
-export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,isLocked,preview=false}) {
+export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,pairJudgment,onPairJudgment,isLocked,preview=false}) {
   let rubric,task='vertical-live',scope='unknown',genre='',openIds=new Set(),feedback='',loading='idle',record,fingerprint,readingOpen=false,pairedOpen=false;
   function render() {
     root.replaceChildren();
@@ -102,7 +103,7 @@ export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,isLocke
     ])checksList.append(node('li',t(...copy)));
     paired.append(checksList);
     if(!pairs.length)paired.append(node('p',t('未找到可自动成对的片段。仍需通读上述三项，不能据此暂缓稿件。','No pair was located automatically. Review the three checks manually before deciding on the manuscript.'),'rubric-gap'));
-    for(const pair of pairs) {
+    for(const [index,pair] of pairs.entries()) {
       const pairBox=node('section','','rubric-pair');
       pairBox.append(node('h4',t(pair.title,pair.titleEn)),node('p',t(pair.question,pair.questionEn)));
       const passages=node('div','','rubric-pair-passages');
@@ -117,7 +118,20 @@ export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,isLocke
         }));
         figure.append(controls);passages.append(figure);
       }
-      pairBox.append(passages);paired.append(pairBox);
+      pairBox.append(passages);
+      if (onPairJudgment) {
+        const key=screeningPairKey(pair);
+        const label=node('label','','rubric-vote'),judgment=node('select');
+        judgment.dataset.pairJudgment=key;
+        judgment.add(new Option(t('尚未判断','Not yet reviewed'),''));
+        for (const [value,copy] of Object.entries(scenePairJudgments)) judgment.add(new Option(t(...copy),value));
+        judgment.value=pairJudgment(key);
+        judgment.disabled=Boolean(isLocked?.());
+        judgment.onchange=()=>onPairJudgment(key,judgment.value);
+        label.append(node('span',t('第 '+(index+1)+' 组编辑判断','Editorial judgment for pair '+(index+1))),judgment);
+        pairBox.append(label);
+      }
+      paired.append(pairBox);
     }
     root.append(paired);
     for(const dim of rubric.dimensions) {
@@ -179,8 +193,14 @@ export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,isLocke
       scope=nextScope;genre=nextGenre;task=nextTask;
       if(rubric)render();
     },
+    syncPairJudgments() {
+      for (const judgment of root.querySelectorAll('select[data-pair-judgment]')) {
+        judgment.value=pairJudgment(judgment.dataset.pairJudgment);
+        judgment.disabled=Boolean(isLocked?.());
+      }
+    },
     set(data,id,sourceFingerprint) {
-      if(record!==id || !rubric) {
+      if(record!==id) {
         const first=data?.dimensions?.find(d=>d.evidence.length) || data?.dimensions?.[0];
         openIds=new Set(first?[first.id]:[]);feedback='';readingOpen=false;pairedOpen=false;
       }

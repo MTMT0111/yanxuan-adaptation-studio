@@ -2,6 +2,7 @@ import {registerCopy, t} from './language.js';
 import {exchangeLinks, getAuthorContact, loadExchange, makeRequestUrl, makeSubmissionUrl} from './exchange-api.mjs';
 import {mountExchangeZhihu} from './exchange-zhihu.js';
 import {mountStoryShelf} from './story-shelf.js';
+import {storyShelf} from './story-shelf-data.mjs';
 import {makePickButton,mountShelfPicks} from './shelf-picks.js';
 import {staticPages} from './site-runtime.js';
 
@@ -270,16 +271,28 @@ export function setupExchange() {
   labels();
   setUpDraft(form,makeSubmissionUrl,()=>form.elements.directListingConsent.checked ? {directListingConsent:true,discussionConsent:true} : {});
   setUpDraft(request,makeRequestUrl,()=>({targetIssue:busy || error || stale() ? 0 : selected()?.number}));
-  document.addEventListener('shelf:source',e=>{if (!selected()) zhihu.setTitle(e.detail?.title || '');});
-  document.addEventListener('shelf:open-zhihu',e=>{
-    zhihu.setTitle(e.detail?.title || '');
-    const fold=get('exchange-zhihu').closest('details');
-    fold.open=true; location.hash='exchange-source-tools';
-    requestAnimationFrame(()=>fold.querySelector('input')?.focus({preventScroll:true}));
+  const sourceRoute = /^#exchange-source-tools(?:\/([a-z0-9-]+))?$/;
+  function syncSourceTools() {
+    const match = sourceRoute.exec(location.hash);
+    if (!match) return;
+    const work = storyShelf.find(row=>row.id===match[1]);
+    if (work) zhihu.openTitle(work.title);
+    else zhihu.setTitle('',true);
+  }
+  document.addEventListener('shelf:source',event=>{
+    // The catalogue deselects the reference during navigation to source tools.
+    if (!sourceRoute.test(location.hash) && !selected()) zhihu.setTitle(event.detail?.title || '');
+  });
+  document.addEventListener('shelf:open-zhihu',event=>{
+    location.hash = `#exchange-source-tools/${event.detail.id}`;
   });
   get('ex-refresh').onclick=()=>refresh(true);
   window.addEventListener('hashchange',enter);
-  document.addEventListener('desk:view',event=>{ if (event.detail==='exchange') enter(); else lastRoute=undefined; });
+  document.addEventListener('desk:view',event=>{
+    syncSourceTools();
+    if (event.detail==='exchange') enter(); else lastRoute=undefined;
+  });
   document.addEventListener('desk:language',()=>{labels();render();});
+  syncSourceTools();
   enter();
 }

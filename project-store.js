@@ -115,7 +115,7 @@ function metadata(project) {
   return { id, name, title, sample, planCount: plans.length, activePlanId, createdAt, updatedAt, revision };
 }
 
-function revisionConflict() {
+export function revisionConflict() {
   const error = new Error('The local project changed in another tab.');
   error.name = 'ProjectConflictError';
   return error;
@@ -222,6 +222,13 @@ export function addScreenedProject({text,title,fingerprint,summary}) {
         revision:1,decision:'pending',reason:'',adaptationStatus:'unknown'});
       setResult({projectId:project.id,duplicate:false});
     };
+  });
+}
+
+export function getScreening(projectId) {
+  return transact([screeningStore], 'readonly', (tx, setResult) => {
+    const request = tx.objectStore(screeningStore).get(projectId);
+    request.onsuccess = () => setResult(request.result);
   });
 }
 

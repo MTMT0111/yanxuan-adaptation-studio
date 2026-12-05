@@ -221,7 +221,7 @@ export function mountStoryShelf(root) {
         if(cited)footer.append(cited);
       }
       const lookup=button(t('按本作查知乎资料','Look up this title on Zhihu'),'ex-text');
-      lookup.onclick=()=>{lookupId=row.id;dialog.close();document.dispatchEvent(new CustomEvent('shelf:open-zhihu',{detail:{title:row.title}}));};
+      lookup.onclick=()=>{lookupId=row.id;dialog.close();document.dispatchEvent(new CustomEvent('shelf:open-zhihu',{detail:{id:row.id}}));};
       footer.append(lookup);
       notes.append(summary,el('p',val(row,'evidence')),footer);
       const trail=el('footer','','dossier-footer');

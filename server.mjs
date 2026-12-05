@@ -12,7 +12,8 @@ import { reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus } f
 
 const staticFiles = new Map([
   ['/market-front.js',['market-front.js','text/javascript; charset=utf-8']],
-  ...['platform-catalogue.css','market-front.css'].map(name=>['/'+name,[name,'text/css; charset=utf-8']]),
+  ...['platform-catalogue.css','market-front.css','first-review.css'].map(name=>['/'+name,[name,'text/css; charset=utf-8']]),
+  ['/first-review.js',['first-review.js','text/javascript; charset=utf-8']],
   ['/editorial-library.js', ['editorial-library.js', 'text/javascript; charset=utf-8']],
   ...['scout-library.js','prompt-trial.js'].map(name=>['/'+name,[name,'text/javascript; charset=utf-8']]),
   ['/scout-review.css',['scout-review.css','text/css; charset=utf-8']],

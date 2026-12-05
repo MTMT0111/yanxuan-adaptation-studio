@@ -11,6 +11,7 @@ const output = resolve(values.output ?? resolve(root, 'dist/pages'));
 // The artifact is public. Only reviewed static assets and browser modules belong here.
 const browserFiles = [
   'workspace-layout.css','workspace-layout.js','platform-catalogue.css','market-front.css','market-front.js',
+  'first-review.css', 'first-review.js',
   'intake-rubric.mjs','screening-rubric-view.js','global-routes.mjs','global-desk.js','global-desk.css','market-cases.mjs',
   'research/shelf-sources.json', 'editorial-library.js','scout-library.js','scout-review.css','prompt-trial.js',
   'research/scout-studies/drama.json','research/scout-studies/aigc.json','research/scout-studies/longform.json',

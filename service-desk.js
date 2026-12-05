@@ -1,4 +1,4 @@
-const destinations = new Set(['editorial-library','prompt-studio', 'craft-skills', 'cooperation', 'decisions', 'daily-research', 'workbench', 'screening', 'scene-review', 'pilot-review', 'pilot-field', 'buyer-desk', 'case-library', 'resources', 'reference-shelf', 'projects', 'materials', 'example-template', 'international-example']);
+const destinations = new Set(['editorial-library','prompt-studio', 'craft-skills', 'cooperation', 'decisions', 'daily-research', 'workbench', 'screening', 'scene-review', 'pilot-review', 'pilot-field', 'buyer-desk', 'case-library', 'resources', 'reference-shelf', 'projects', 'materials', 'example-template', 'international-example', 'first-review']);
 let methodsRequested = false;
 let exchangeStarted = false;
 async function startExchange() {
@@ -21,6 +21,7 @@ async function startExchange() {
 function route() {
   let anchor = location.hash.slice(1);
   try { anchor = decodeURIComponent(anchor); } catch { anchor = ''; }
+  if (/^exchange-source-tools\/[a-z0-9-]+$/.test(anchor)) anchor = 'exchange-source-tools';
   const isCase = /^(?:case-|study-|screen-studies$|audience-|works-index$)/u.test(anchor);
   const authorIntake = ['author-intake','exchange-submit'].includes(anchor);
   const publishing = ['publishing-desk','exchange-edit','exchange-editor-tools','exchange-source-tools'].includes(anchor);

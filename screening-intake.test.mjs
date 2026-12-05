@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { summarizeScreening, setScreeningDecision } from './screening-intake.mjs';
+import { resolveScreeningPairs, savedPairJudgments, screeningPairKey, setScreeningDecision, summarizeScreening } from './screening-intake.mjs';
 
 test('the first identifiable hook keeps its original offsets across section breaks', () => {
   const text = '第一章　漫步\n' + '晚风经过田野。'.repeat(30)
@@ -46,4 +46,24 @@ test('a request needs editor-entered material and a causal question',()=>{
       assert.throws(()=>setScreeningDecision('example',1,'insufficient','可定位还钱动作','unknown',{...profile,[key]:invalid}),/章段/);
     }
   }
+});
+
+
+test('paired handoff identifies both exact passages and distinguishes a judgment from an untouched pair', () => {
+  const first='你愿意陪我去吗？',second='我轻轻摇头：今天要照顾孩子。';
+  const text='第一章 约定\n'+first+'\n'+second+'\n'+'天色渐暗，窗外的街灯已经亮了。'.repeat(12);
+  const rubric=summarizeScreening(text).rubric;
+  const key=screeningPairKey(rubric.sceneCandidates[0]);
+  const unreviewed=resolveScreeningPairs(text,rubric,savedPairJudgments({fingerprint:'A'}));
+  assert.equal(unreviewed[0].judgment,'');
+  assert.deepEqual(unreviewed[0].passages.map(({start,end,excerpt})=>{
+    assert.equal(excerpt,text.slice(start,end));
+    return excerpt;
+  }),[first,second]);
+  const saved=JSON.parse(JSON.stringify({fingerprint:'A',pairReview:{fingerprint:'A',judgments:{[key]:'confirmed'}}}));
+  const reviewed=resolveScreeningPairs(text,rubric,savedPairJudgments(saved));
+  assert.equal(reviewed[0].judgment,'confirmed');
+  assert.equal(resolveScreeningPairs(text,rubric,savedPairJudgments({...saved,fingerprint:'B'}))[0].judgment,'');
+  assert.deepEqual(savedPairJudgments({}),{});
+  assert.throws(()=>resolveScreeningPairs(text.replace('摇头','点头'),rubric,savedPairJudgments(saved)),/paired-evidence-invalid/);
 });
