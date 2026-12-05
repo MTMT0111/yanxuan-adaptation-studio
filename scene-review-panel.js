@@ -26,7 +26,7 @@ function chapterOffsets(raw,base) {
   }
   return positions;
 }
-export function mountSceneReview(root,{source,ballots,save,compare}) {
+export function mountSceneReview(root,{source,ballots,save,compare,adopt}) {
   const initial=()=>({viewChapter:source.chapters[0]?.id||'',chapterId:'',start:null,end:null,reason:'',abstain:false});
   const drafts={A:initial(),B:initial()},submitted={};
   for(const slot of slots)if(ballots?.[slot])submitted[slot]=readBallot(ballots[slot],source);
@@ -70,6 +70,7 @@ export function mountSceneReview(root,{source,ballots,save,compare}) {
     capture.disabled=busy||draft.abstain||!currentChapter;
     chapter.disabled=busy||draft.abstain;
     reveal.disabled=busy||editing||!submitted.A||!submitted.B;
+    for(const button of results.querySelectorAll('button'))button.disabled=busy;
     set(completed,'独立提交 '+slots.filter(s=>submitted[s]).length+' / 2','Submitted independently · '+slots.filter(s=>submitted[s]).length+' / 2');
   }
   function showRange(){
@@ -122,7 +123,16 @@ export function mountSceneReview(root,{source,ballots,save,compare}) {
         match.textContent=dims.length?t('重叠的规则首条引文 · ','Overlapping first rule citations · ')+dims.join(' / '):t('与四项规则的首条引文均无重叠。','No overlap with the first citation from any of the four rules.');
         item.append(match);
       }else {const pass=el('p');set(pass,'本稿不试拍','Passed on this manuscript');item.append(pass);}
-      const reason=el('p','ballot-rationale');reason.textContent=t('编辑理由 · ','Editor’s rationale · ')+vote.reason;item.append(reason);rows.append(item);
+      const reason=el('p','ballot-rationale');reason.textContent=t('编辑理由 · ','Editor’s rationale · ')+vote.reason;item.append(reason);
+      if(adopt && vote.start!==null){
+        const button=control('button','adopt-'+s);
+        set(button,'采纳 '+s+' 的选段并打开采购简报','Use editor '+s+'’s passage in the acquisition brief');
+        button.onclick=()=>run(async()=>{
+          if(!await adopt(s,submitted))say('未采纳，请核对当前稿件和选场版本。','Passage not adopted. Check the manuscript and ballot versions.');
+        },['无法采纳，请重新打开本稿并核对选场。','Could not adopt the passage. Reopen this manuscript and check the ballots.']);
+        item.append(button);
+      }
+      rows.append(item);
     }
     results.append(rows);
     const evidence=el('details','ballot-evidence'),summary=el('summary'),list=el('dl');

@@ -81,6 +81,7 @@ export function buildScreeningBrief(record, source, language = 'zh', pageUrl = '
     [tr('初审方向','Review format'),tr(...intakeTasks[task])],
     [tr('编辑登记的改编情况','Adaptation history (editor record)'),tr(...(adaptationLabels[record.adaptationStatus] || adaptationLabels.unknown))]
   ];
+  if (record.submission?.id) facts.unshift([tr('投稿编号','Submission ID'),record.submission.id]);
   for (const item of material.cases) {
     // A local reviewer can always reopen the case. Only publish absolute links for hosted pages.
     try { const url = new URL(item.path,pageUrl); url.search=''; item.link = url.protocol === 'https:' ? url.href : item.path; }
@@ -95,6 +96,12 @@ export function buildScreeningBrief(record, source, language = 'zh', pageUrl = '
       excerpt
     }))
   }));
+  const request = requested ? [
+    [tr('需补读的章段或材料','Passage or material requested'),record.requestPassage.trim()],
+    [tr('希望核实的因果','Causal question to verify'),record.verifyQuestion.trim()]
+  ] : null;
+  const submissionId = record.submission?.id;
+  const authorRequestHeading = tr('作者补章请求','Request for additional material');
   return {
     title:record.title, decision:tr(...decisionLabels[record.decision]), hold, facts,
     observation:tr(...screeningObservationGoal(record.scope)),
@@ -105,10 +112,17 @@ export function buildScreeningBrief(record, source, language = 'zh', pageUrl = '
     pairedEvidence, pairedFingerprint:record.fingerprint,
     citationNotice:material.unmatched ? tr('一处或多处手录引文与当前原稿不符，交接前需编辑复核。','One or more manually entered citations do not match the source. Ask the editor to verify them.') : '',
     zhihu:citation ? {citation,labels:zhihuCitationLabels(tr),provenance:describeZhihuCitation(citation,tr),lines:zhihuCitationLines(citation,tr)} : null,
-    request:requested ? [
-      [tr('需补读的章段或材料','Passage or material requested'),record.requestPassage.trim()],
-      [tr('希望核实的因果','Causal question to verify'),record.verifyQuestion.trim()]
-    ] : null,
+    request,
+    authorRequest:requested ? {
+      heading:authorRequestHeading,
+      text:[
+        authorRequestHeading + ' · ' + record.title,
+        submissionId && tr('投稿编号','Submission ID') + ' · ' + submissionId,
+        ...request.map(([label,value]) => label + '\n' + value),
+        submissionId ? tr('请将补充材料私下交回编辑，并注明上述投稿编号。','Please return the additional material privately to the editor and include the submission ID above.')
+          : tr('请将补充材料私下交回编辑，并注明上述书名。','Please return the additional material privately to the editor and include the manuscript title above.')
+      ].filter(Boolean).join('\n\n'),
+    } : null,
     action:requested ? tr('收到材料后复核','Review when material arrives') : hold ? tr('补证后再议','Reconsider after follow-up') : tr(...plan.title),
     next:requested ? [tr('责编收到所列材料后，按上述问题回查原文，更新初筛结论。','On receipt, check the requested material against the question above and update the decision.')] : hold ? [
       tr('请责编与供稿方核对上面的暂缓理由，约定哪项补充材料足以重新评审。','Ask the editor and submitter which additional evidence would resolve the reason for holding this manuscript.'),

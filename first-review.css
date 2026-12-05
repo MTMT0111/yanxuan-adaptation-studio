@@ -21,14 +21,19 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 40px;
-  color: var(--link);
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 4px;
+  background: var(--primary);
+  color: var(--on-primary);
   font-size: 14px;
   font-weight: 650;
+  text-decoration: none;
 }
 
+.first-review-entry a:hover { background: var(--primary-hover); }
+
 #exchange.market-reading .first-review-entry,
-#exchange:has(.catalogue-refined) .first-review-entry,
 #exchange:has(#exchange-picks:not([hidden])) .first-review-entry {
   display: none;
 }

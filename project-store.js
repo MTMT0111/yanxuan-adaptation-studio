@@ -9,7 +9,7 @@ let database;
 function openDatabase() {
   if (database) return database;
   database = new Promise((resolve, reject) => {
-    const request = indexedDB.open('yanxuan-adaptation-projects', 4);
+    const request = indexedDB.open('yanxuan-adaptation-projects', 5);
     request.onupgradeneeded = ({oldVersion}) => {
       if (oldVersion < 1) {
         request.result.createObjectStore(projectStore, { keyPath: 'id' });
@@ -19,6 +19,7 @@ function openDatabase() {
         const screenings = request.result.createObjectStore(screeningStore, {keyPath:'projectId'});
         screenings.createIndex('fingerprint','fingerprint',{unique:true});
       }
+      if (oldVersion < 5) request.transaction.objectStore(screeningStore).createIndex('submissionId','submission.id');
       // Either v3 layout may already contain one of these stores.
       for (const name of [buyerBriefStore,'selectionBatches']) {
         if (!request.result.objectStoreNames.contains(name)) request.result.createObjectStore(name,{keyPath:'id'});
@@ -157,7 +158,17 @@ export function saveProject(record) {
         store.put(saved);
         tx.objectStore(catalogStore).put(metadata(saved));
         // The workbench detaches an edited manuscript. Other callers must not retain evidence for replaced text.
-        if (previous && previous.text !== saved.text) tx.objectStore(screeningStore).delete(project.id);
+        if (previous && previous.text !== saved.text) {
+          const screenings=tx.objectStore(screeningStore);
+          const read=screenings.get(project.id);
+          read.onsuccess=()=>{
+            const row=read.result;
+            if (row && (row.nextVersionId || row.parentProjectId || row.submission || row.decision==='insufficient')) {
+              return abort(new Error('这份正文已关联投稿或索章记录。请另存项目，或在来稿初筛中接收补章。'));
+            }
+            screenings.delete(project.id);
+          };
+        }
         else if (previous && previous.title !== saved.title) {
           const screenings = tx.objectStore(screeningStore);
           const lookup = screenings.get(project.id);
@@ -188,10 +199,25 @@ export function deleteProject(id, revision) {
         abort(revisionConflict());
         return;
       }
-      store.delete(key);
-      tx.objectStore(catalogStore).delete(key);
-      tx.objectStore(screeningStore).delete(key);
-      setResult(true);
+      const screenings=tx.objectStore(screeningStore);
+      const current=screenings.get(key);
+      current.onsuccess=()=>{
+        const row=current.result;
+        if (row?.nextVersionId) return abort(new Error('后续稿本仍引用这一版。请从作品的最新版开始依次移除。'));
+        if (row?.parentProjectId) {
+          const readParent=screenings.get(row.parentProjectId);
+          readParent.onsuccess=()=>{
+            const parent=readParent.result;
+            if (!parent || parent.nextVersionId!==key) return abort(revisionConflict());
+            delete parent.nextVersionId;
+            screenings.put({...parent,revision:parent.revision+1,updatedAt:new Date().toISOString()});
+          };
+        }
+        store.delete(key);
+        tx.objectStore(catalogStore).delete(key);
+        screenings.delete(key);
+        setResult(true);
+      };
     };
   });
 }
@@ -203,24 +229,67 @@ export function findScreenedProject(fingerprint) {
   });
 }
 
-export function addScreenedProject({text,title,fingerprint,summary}) {
-  return transact([projectStore,catalogStore,screeningStore], 'readwrite', (tx, setResult) => {
+function insertScreenedProject(tx,{text,title,fingerprint,summary},fields) {
+  const now = new Date().toISOString();
+  const plan = {id:crypto.randomUUID(),name:'初始方案',snapshot:null};
+  const suffix=fields.versionNumber>1 ? '（第 '+fields.versionNumber+' 版）' : '';
+  const project = normaliseProject({name:title.slice(0,160-suffix.length)+suffix,title,text,plans:[plan],revision:1});
+  project.createdAt = project.updatedAt = now;
+  tx.objectStore(projectStore).add(project);
+  tx.objectStore(catalogStore).add(metadata(project));
+  tx.objectStore(screeningStore).add({projectId:project.id,fingerprint,title,summary,createdAt:now,updatedAt:now,
+    rootProjectId:project.id,versionNumber:1,revision:1,decision:'pending',reason:'',adaptationStatus:'unknown',...fields});
+  return project.id;
+}
+
+export function addScreenedProject(source,submission) {
+  return transact([projectStore,catalogStore,screeningStore], 'readwrite', (tx, setResult, abort) => {
     const screenings = tx.objectStore(screeningStore);
-    const lookup = screenings.index('fingerprint').getKey(fingerprint);
+    const lookup = screenings.index('fingerprint').get(source.fingerprint);
     lookup.onsuccess = () => {
       if (lookup.result) {
-        setResult({projectId:lookup.result, duplicate:true});
+        if (submission && lookup.result.submission?.id !== submission.id) {
+          return abort(new Error('相同正文已作为另一份来稿保存。'));
+        }
+        if (submission && lookup.result.parentProjectId) return abort(new Error('这一投稿编号的原稿已入库。修改正文请从已保存的索章请求接收补章。'));
+        setResult({projectId:lookup.result.projectId, duplicate:true});
         return;
       }
-      const now = new Date().toISOString();
-      const plan = {id:crypto.randomUUID(),name:'初始方案',snapshot:null};
-      const project = normaliseProject({name:title,title,text,plans:[plan],revision:1});
-      project.createdAt = project.updatedAt = now;
-      tx.objectStore(projectStore).add(project);
-      tx.objectStore(catalogStore).add(metadata(project));
-      screenings.add({projectId:project.id,fingerprint,title,summary,createdAt:now,updatedAt:now,
-        revision:1,decision:'pending',reason:'',adaptationStatus:'unknown'});
-      setResult({projectId:project.id,duplicate:false});
+      function insert() {
+        const projectId = insertScreenedProject(tx,source,submission ? {submission} : {});
+        setResult({projectId,duplicate:false});
+      }
+      if (!submission) return insert();
+      const identity=screenings.index('submissionId').getKey(submission.id);
+      identity.onsuccess=()=>{
+        if (identity.result) return abort(new Error('这一投稿编号的原稿已入库。修改正文请从已保存的索章请求接收补章。'));
+        insert();
+      };
+    };
+  });
+}
+
+export function addScreeningSupplement(parentProjectId,revision,parentFingerprint,source) {
+  return transact([projectStore,catalogStore,screeningStore],'readwrite',(tx,done,abort)=>{
+    const store=tx.objectStore(screeningStore);
+    const read=store.get(parentProjectId);
+    read.onsuccess=()=>{
+      const parent=read.result;
+      if (!parent || parent.revision!==revision || parent.fingerprint!==parentFingerprint || parent.nextVersionId) return abort(revisionConflict());
+      if (parent.decision!=='insufficient' || !parent.requestPassage || !parent.verifyQuestion) return abort(new Error('请先保存本稿的索章请求。'));
+      const lookup=store.index('fingerprint').getKey(source.fingerprint);
+      lookup.onsuccess=()=>{
+        if (lookup.result) return abort(new Error('这个版本的正文已经在库中，请核对补章文件。'));
+        const {requestPassage,verifyQuestion,reason,projectId,fingerprint,updatedAt}=parent;
+        const previousRequest={requestPassage,verifyQuestion,reason,projectId,fingerprint,revision,updatedAt};
+        const project=insertScreenedProject(tx,{...source,title:parent.title},{
+          parentProjectId,previousRequest,rootProjectId:parent.rootProjectId || parentProjectId,
+          versionNumber:(parent.versionNumber || 1)+1,adaptationStatus:parent.adaptationStatus,
+          origin:parent.origin,scope:parent.scope,task:parent.task,submission:parent.submission
+        });
+        store.put({...parent,nextVersionId:project,revision:revision+1,updatedAt:new Date().toISOString()});
+        done({projectId:project,duplicate:false});
+      };
     };
   });
 }
@@ -318,6 +387,7 @@ function persistSelectionBatch(batch,history,isPracticeText,locateSelection) {
         const check = tx.objectStore(screeningStore).get(entry.projectId);
         check.onsuccess = () => {
           if (check.result?.fingerprint !== entry.fingerprint) return abort(new Error('missing'));
+          if (check.result.nextVersionId && previous.get(entry.projectId)?.fingerprint!==entry.fingerprint) return abort(new Error('superseded'));
           const source = tx.objectStore(projectStore).get(entry.projectId);
           source.onsuccess = () => {
             if (!source.result) return abort(new Error('missing'));
@@ -340,8 +410,11 @@ export function updateScreening(projectId, revision, changes) {
     const request = store.get(projectId);
     request.onsuccess = () => {
       const row = request.result;
-      if (!row || row.revision !== revision) { abort(revisionConflict()); return; }
+      if (!row || row.revision !== revision || row.nextVersionId) { abort(revisionConflict()); return; }
       const updated = {...row,...changes,revision:revision + 1,updatedAt:new Date().toISOString()};
+      if (row.previousRequest && !row.requestReview && changes.decision && changes.decision!=='pending' && changes.reason?.trim()) {
+        updated.requestReview={decision:changes.decision,reason:changes.reason.trim(),updatedAt:updated.updatedAt};
+      }
       store.put(updated);
       setResult(updated);
     };

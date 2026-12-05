@@ -116,7 +116,7 @@
 .screening-brief-dialog::backdrop { background:rgb(13 16 20 / .45); }
 .screening-brief-bar { display:flex; flex:0 0 auto; align-items:center; justify-content:space-between; gap:12px; padding:12px clamp(14px,4vw,28px); }
 .screening-brief-bar:first-child { border-bottom:1px solid var(--line); }
-.screening-brief-bar:last-child { border-top:1px solid var(--line); }
+.screening-brief-bar:last-child { flex-wrap:wrap; border-top:1px solid var(--line); }
 .screening-brief-bar strong { font-size:14px; }
 .screening-brief-bar button { flex-shrink:0; min-height:36px; }
 .screening-brief-page { min-height:0; overflow:auto; overscroll-behavior:contain; overflow-wrap:anywhere; padding:clamp(16px,4vw,28px); line-height:1.55; }

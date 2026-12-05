@@ -26,7 +26,9 @@ export function mountScreeningBrief(header,load) {
   const page=element('article','screening-brief-page');
   const footer=element('footer','screening-brief-bar'),status=element('small'),download=element('button','primary');
   status.setAttribute('role','status');download.id='screening-brief-download';download.type='button';
-  footer.append(status,download);dialog.append(top,page,footer);
+  const authorDownload=element('button','import-action');
+  authorDownload.id='screening-author-request-download';authorDownload.type='button';authorDownload.hidden=true;
+  footer.append(status,download,authorDownload);dialog.append(top,page,footer);
   document.body.append(dialog);
   close.onclick=()=>dialog.close();
   window.addEventListener('hashchange',()=>{if(dialog.open)dialog.close();});
@@ -126,30 +128,38 @@ export function mountScreeningBrief(header,load) {
     close.textContent=t('关闭','Close');
     status.textContent=t('正在核对本机已存版本…','Checking the saved local version…');
     download.textContent=t('下载简报 TXT','Download TXT');download.disabled=true;
+    authorDownload.textContent=t('下载给作者的补章请求','Download request for the author');
+    authorDownload.hidden=true;authorDownload.disabled=true;
     page.replaceChildren();dialog.showModal();
     try {
       const brief=await readBrief();
       if(token!==generation || !dialog.open)return;
       currentBrief=brief;showBrief(brief);
       status.textContent=brief.labels.internal;download.disabled=false;
+      authorDownload.hidden=!brief.authorRequest;authorDownload.disabled=!brief.authorRequest;
     } catch(error){if(token===generation)status.textContent=failure(error);}
     finally {if(token===generation){reading=false;trigger.disabled=false;}}
   };
-  download.onclick=async()=>{
-    if(!currentBrief || download.disabled)return;
+  async function downloadCopy(forAuthor) {
+    if(!currentBrief || download.disabled || (forAuthor && !currentBrief.authorRequest))return;
     const token=generation;
-    download.disabled=true;
+    download.disabled=true;authorDownload.disabled=true;
     try {
       const refreshed=await readBrief();
       if(token!==generation || !dialog.open)return;
-      const content=screeningBriefText(refreshed);
-      if(content!==screeningBriefText(currentBrief))throw new Error('revision-changed');
+      const internalText=screeningBriefText(refreshed);
+      if(internalText!==screeningBriefText(currentBrief) || (forAuthor && refreshed.authorRequest?.text!==currentBrief.authorRequest.text))throw new Error('revision-changed');
+      const content=forAuthor ? refreshed.authorRequest.text : internalText;
+      const heading=forAuthor ? refreshed.authorRequest.heading : refreshed.labels.heading;
       const url=URL.createObjectURL(new Blob(['\uFEFF',content],{type:'text/plain;charset=utf-8'}));
       const link=element('a');
-      link.href=url;link.download=refreshed.title.replace(/[<>:"/\\|?*\u0000-\u001f]/gu,'_').slice(0,80)+'-'+refreshed.labels.heading+'-v'+state.record.revision+'.txt';
+      link.href=url;link.download=refreshed.title.replace(/[<>:"/\\|?*\u0000-\u001f]/gu,'_').slice(0,80)+'-'+heading+'-v'+state.record.revision+'.txt';
       link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       status.textContent=t('已下载当前版本','Current version downloaded');download.disabled=false;
+      authorDownload.disabled=!currentBrief.authorRequest;
     } catch(error){if(token===generation){status.textContent=failure(error);currentBrief=null;}}
-  };
+  }
+  download.onclick=()=>downloadCopy(false);
+  authorDownload.onclick=()=>downloadCopy(true);
   return {set};
 }

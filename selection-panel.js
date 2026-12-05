@@ -2,7 +2,7 @@ import { t } from './language.js';
 import { getProject, listSelectionBatches, saveSelectionBatch } from './project-store.js';
 import { newBatch, newEntry, orderedEntries, pilotMetrics, resourceChecks, locateSelection } from './selection-batch.mjs';
 import { listSelectionSubmissions, eventLabel } from './development.js';
-import { submissionId } from './submission-history.mjs';
+import { submissionId, submittedCopies } from './submission-history.mjs';
 
 const choices = {
   kind:{practice:['演练','Rehearsal'],live:['真实试点','Live pilot']},
@@ -29,6 +29,7 @@ const errors = {
   receipt:['登记实收须有候选稿、订单号和收款凭据编号。','A payment requires a manuscript, order ID and receipt reference.'],
   paymentConflict:['此客户的订单号或收款凭据已登记在另一批次。','Another batch already contains this client’s order or receipt.'],
   missing:['新增候选的原稿版本已移除，请重新选择。','The manuscript version is unavailable. Select a current candidate.'],
+  superseded:['该稿已有补章版本，请从来稿库选择最新版加入本批。','A supplement has arrived. Add the current version from the manuscript library.'],
   demo:['内置样稿只能用于演练批次。','Built-in samples belong in rehearsal batches.'],
   ProjectConflictError:['另一标签页已保存新版。当前草稿仍在，可复制所需记录后点击「重载已存批次」。','Another tab saved a newer version. Your draft is still here. Copy needed edits before reloading the saved batch.'],
 };
@@ -324,7 +325,7 @@ export function setupSelectionDesk(openReview) {
       [optionText('producer',entry.producer),optionText('reading',entry.reading),entry.feedback,entry.source].filter(Boolean).join(' · ')));
     if (history) {
       const list = node('ol');
-      for (const event of history.events) list.append(node('li',eventLabel(event)));
+      for (const event of history.events) list.append(node('li',eventLabel(event,history.events)));
       const review = command(t('查看送审正文与登记反馈','Review submissions and record feedback'),() => {
         document.dispatchEvent(new CustomEvent('development:inspect',{detail:history.id}));
       });
@@ -333,12 +334,11 @@ export function setupSelectionDesk(openReview) {
   }
   function metricsLines() {
     const entries = batch.entries.map(entry => {
-      const events = historyFor(entry)?.events;
-      if (!events) return entry;
-      const version = events.filter(e => e.brief).at(-1)?.version;
-      const latest = events.filter(e => e.version === version).at(-1);
+      const history = historyFor(entry);
+      const version = history && submittedCopies(history).at(-1)?.version;
+      const latest = version && history.events.filter(e => e.version === version && (e.stage === 'submitted' || (e.feedback?.trim() && e.reference?.trim()))).at(-1);
       const producer = {submitted:'pending',agreed:'try',started:'try',evidence:'more',held:'stop'}[latest?.stage];
-      return {...entry,producer:producer || entry.producer};
+      return {...entry,producer:producer || 'pending'};
     });
     const {counts,minutesDifference,orders} = pilotMetrics({...batch,entries},saved);
     return [
@@ -357,6 +357,7 @@ export function setupSelectionDesk(openReview) {
       optionText('kind',batch.kind) + ' · ' + batch.client,batch.brief,t('复审名额','Review slots') + ' · ' + batch.slots,''];
     for (const entry of orderedEntries(batch)) {
       const record = current(entry);
+      const history = historyFor(entry);
       const s = record && (entry.anchor || record.summary);
       lines.push(entry.title + ' · ' + optionText('outcome',entry.outcome) + (entry.outcome === 'pick' ? ' #' + entry.rank : ''),
         ...productionLines(batch,entry),t('估算依据','Estimate basis') + ' · ' + (entry.estimateSource || none()),
@@ -365,7 +366,7 @@ export function setupSelectionDesk(openReview) {
         t('复核','Second read') + ' · ' + (entry.reviewNote || none()),
         ...(entry.producer !== 'pending' || entry.feedback || entry.source ? [t('旧反馈（版本及登记时间未知）','Earlier feedback (version and time unknown)'),
           optionText('producer',entry.producer),optionText('reading',entry.reading),entry.feedback,entry.source] : []),
-        ...(historyFor(entry)?.events.map(eventLabel) || [t('尚无版本化送审记录','No versioned submission recorded')]),'');
+        ...(history?.events.map(event => eventLabel(event,history.events)) || [t('尚无版本化送审记录','No versioned submission recorded')]),'');
     }
     const measured = value => value === '' ? none() : value;
     lines.push(...metricsLines(),
@@ -391,7 +392,7 @@ export function setupSelectionDesk(openReview) {
       command(t('重载已存批次','Reload saved batch'),() => load(true)));
     const brief = row('selection-fields',field(batch,'name','批次名称','Batch name'),
       field(batch,'slots','复审名额','Review slots','number'));
-    const available = [...candidates.values()].filter(r => !batch.entries.some(e => e.projectId === r.projectId));
+    const available = [...candidates.values()].filter(r => !r.nextVersionId && !batch.entries.some(e => e.projectId === r.projectId));
     const pick = node('select');
     for (const r of available) pick.add(new Option(r.title,r.projectId));
     if (!available.length) pick.add(new Option(t('暂无可加入的稿件','No available manuscripts'),''));

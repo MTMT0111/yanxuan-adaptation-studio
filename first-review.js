@@ -2,7 +2,9 @@ import {registerCopy, t} from './language.js';
 
 registerCopy({
   '原创样稿练习': 'Original manuscript exercise',
-  '用原创样稿《末场放映》完成一份改编初审单。': 'Write an adaptation brief for the original story The Last Screening.',
+  '从原创样稿《末场放映》选一场戏，用原文说明是否值得试改，下载给制片人的初审单。':
+    'Choose a scene from The Last Screening, use the original text to explain your decision, and download a brief for a producer.',
+  '用原创样稿练习并下载初审单': 'Try an original manuscript and download a practice brief',
   '开始改编初审': 'Start the adaptation review',
   '← 返回作品市场': '← Back to the catalogue',
   '《末场放映》改编初审': 'The Last Screening · Adaptation review',
@@ -25,6 +27,7 @@ registerCopy({
   '下一步要核实的问题或制作条件': 'Question or production condition to verify',
   '看片时问什么，或试改前还缺哪项材料？': 'What should a viewing test ask, or what is missing before a pilot?',
   '下载练习初审单 TXT': 'Download practice brief (TXT)',
+  '看第一章的英文采购简报示例 →': 'Read the sample English acquisition brief for chapter one →',
   '在工作台继续审阅本场 →': 'Continue reviewing this scene in the workbench →',
   '查看样稿的任务模板 →': 'Explore the sample’s task templates →',
   '继续审阅练习场景': 'Continue reviewing the practice scene',
@@ -133,7 +136,7 @@ function persistDraft() {
     sessionStorage.setItem(draftKey, JSON.stringify({active:passage.quote, drafts:Object.fromEntries(drafts)}));
     showNotice(drafts.has(passage.quote) ? 'saved' : '');
   } catch {
-    showNotice('memory');
+    showNotice(drafts.size ? 'memory' : '');
   }
 }
 

@@ -45,7 +45,7 @@ export function createSceneDialog() {
     const valid = context && Number.isInteger(start) && Number.isInteger(end)
       && start >= 0 && end <= context.chapter.end - context.chapter.start && end - start >= 12 && end - start <= 6000;
     get('excerpt').textContent = valid ? context.text.slice(context.chapter.start + start, context.chapter.start + end) : '请选择 12 至 6,000 字符的连续范围。';
-    for (const id of ['prepare','import']) get(id).disabled = !valid || !!job;
+    for (const id of ['prepare','draft-import']) get(id).disabled = !valid || !!job;
     const service = services.find(item => item.id === get('provider').value);
     get('generate').disabled = !valid || !service?.configured || !!job;
     get('provider-note').textContent = service?.configured ? '发送内容为当前选段和艺术方向。'
@@ -89,7 +89,7 @@ export function createSceneDialog() {
   get('provider').onchange = update;
   get('prepare').onclick = () => execute('prepare');
   get('generate').onclick = () => execute('generate');
-  get('import').onclick = () => get('file').click();
+  get('draft-import').onclick = () => get('file').click();
   get('file').onchange = async () => {
     const file = get('file').files[0], guard = version;
     get('file').value = '';

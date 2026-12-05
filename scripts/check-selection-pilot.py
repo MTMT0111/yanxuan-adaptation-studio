@@ -51,7 +51,8 @@ with sync_playwright() as p:
     print('both v3 layouts retained the original record and acquired the missing store')
     seed_library(ctx)
     page = ctx.new_page(); page.on('pageerror', lambda error: errors.append(str(error)))
-    page.goto(base+'#screening'); page.wait_for_selector('#screening-import')
+    page.goto(base+'#screening')
+    expect(page.locator('#screening-count')).to_contain_text('0 / 0', timeout=15000)
     assert page.evaluate("async base => (await (await import(base+'project-store.js')).listProjects()).some(x=>x.id==='legacy')",base)
     print('migration retained v2 catalog')
     scene1 = '柜台只剩一张没有签字的单据。'
@@ -59,7 +60,9 @@ with sync_playwright() as p:
     source1 = '第一章 库房\n' + scene1 + '\n' + '她拒绝签字，要先核对箱内账本。'*30 + '\n' + scene2
     source2 = '第一章 外景\n' + '门外的雪落下来，他推开木门。'*30
     demo = page.evaluate("async base => (await import(base+'samples.mjs')).samples[0].text",base)
-    page.locator('#screening-files').set_input_files([{'name':n+'.txt','mimeType':'text/plain','buffer':s.encode()} for n,s in [('甲',source1),('乙',source2),('样本',demo)]])
+    with page.expect_file_chooser() as picker:
+        page.locator('#screening-import').click()
+    picker.value.set_files([{'name':n+'.txt','mimeType':'text/plain','buffer':s.encode()} for n,s in [('甲',source1),('乙',source2),('样本',demo)]])
     expect(page.locator('#screening-count')).to_contain_text('3 / 3')
     open_selection_desk(page)
     f = lambda key: page.locator('#selection-controls [data-field="'+key+'"]')
@@ -155,6 +158,8 @@ with sync_playwright() as p:
     respond('1','evidence','需要核实场租','会01')
     page.locator('#decisions a[href="#cooperation"]').click()
     page.locator('#coop-editor').fill('场地方已提供排练档期')
+    with page.expect_download():
+        page.locator('#coop-export').click()
     page.locator('.coop-foot a').click(); register.click()
     expect(page.locator('#decision-status')).to_contain_text('补证依据')
     page.locator('#decision-revision').fill('根据场地档期补充说明'); register.click()
@@ -203,7 +208,10 @@ with sync_playwright() as p:
     add('样本'); f('outcome').select_option('pick'); f('fit').fill('道具可复用')
     btn('用本段起草采购简报').click(); page.wait_for_url('**/#cooperation')
     page.locator('#coop-toggle').click(); page.locator('#coop-buyer').fill('演练读者')
-    page.locator('#coop-show-preview').click(); page.locator('.coop-foot a').click()
+    page.locator('#coop-show-preview').click()
+    with page.expect_download():
+        page.locator('#coop-export').click()
+    page.locator('.coop-foot a').click()
     expect(page.locator('#decision-practice')).to_be_checked()
     expect(page.locator('#decision-practice')).to_be_disabled()
     register.click(); expect(page.locator('#decision-status')).to_contain_text('已登记演练')

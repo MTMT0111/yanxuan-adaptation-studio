@@ -87,7 +87,7 @@
       <section id="exchange" class="ex" data-pane="exchange" aria-labelledby="ex-heading" hidden>
         <h1 id="ex-heading" class="sr-only">作品选片厅</h1>
         <aside class="first-review-entry shell" aria-label="原创样稿练习">
-          <p>用原创样稿《末场放映》完成一份改编初审单。</p>
+          <p>从原创样稿《末场放映》选一场戏，用原文说明是否值得试改，下载给制片人的初审单。</p>
           <a id="first-review-start" href="#first-review">开始改编初审 <span aria-hidden="true">→</span></a>
         </aside>
         <section class="feature-program shell" id="market-feature" aria-labelledby="feature-label">
@@ -193,6 +193,7 @@
           </form>
         </div>
         <footer class="first-review-footer">
+          <a href="#international-example">看第一章的英文采购简报示例 →</a>
           <a href="#example-template">查看样稿的任务模板 →</a>
           <a href="#screening">初筛自己的稿件 →</a>
         </footer>
@@ -214,6 +215,12 @@
               <label class="ex-consent"><input name="directListingConsent" type="checkbox">我允许作品直接上架，并接受采购方在公开投稿页具名洽谈。仅需编辑初评时可留空。</label>
               <div class="ex-form-actions"><button class="ex-solid" type="submit">准备投稿草稿</button><span role="status" class="ex-result" translate="no"></span></div>
             </form>
+            <section class="ex-form" aria-labelledby="ex-private-title">
+              <h2 id="ex-private-title">私下提交原稿</h2>
+              <p>填好上方作品名称和署名，选择正文。下载的投稿包包含完整原稿，请私下交给编辑，在「来稿初筛」中导入。</p>
+              <label>原稿文件<input id="ex-manuscript" type="file" accept=".docx,.txt,.md,.markdown,.fountain"></label>
+              <div class="ex-form-actions"><button type="button" id="ex-private-download" class="ex-solid">下载私下投稿包</button><span id="ex-private-status" role="status"></span></div>
+            </section>
       </section>
       <section id="publishing-desk" class="ex shell market-form-page" data-pane="publishing-desk" aria-labelledby="publishing-title" hidden>
           <header><h1 id="publishing-title">投稿管理</h1><a href="#exchange">返回作品市场</a></header>
@@ -762,7 +769,7 @@
         <div class="screening-toolbar">
           <label>本次来稿<select id="scene-source"></select></label>
           <button type="button" class="import-action" id="scene-sample">试读《孔乙己》</button>
-          <button type="button" class="import-action" id="scene-import"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileUp"></use></svg> 导入本机稿件</button>
+          <button type="button" class="import-action" id="scene-manuscript-import"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileUp"></use></svg> 导入本机稿件</button>
           <input id="scene-files" type="file" accept=".docx,.txt,.md,.markdown,.fountain" hidden>
         </div>
         <p id="scene-source-status" class="field-status" role="status" translate="no"></p>
@@ -775,8 +782,8 @@
           <div class="screening-import">
             <button type="button" id="screening-import" class="primary"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileUp"></use></svg> 导入并保存来稿</button>
             <button type="button" class="import-action" id="screening-demo-toggle" aria-expanded="false" aria-controls="screening-demo">试评公版《孔乙己》</button>
-            <input type="file" multiple id="screening-files" accept=".docx,.txt,.md,.markdown,.fountain" hidden>
-            <small>授权稿件 · 保存在此浏览器</small>
+            <input type="file" multiple id="screening-files" accept=".docx,.txt,.md,.markdown,.fountain,.json" hidden>
+            <small>支持私下投稿包和原稿文件，保存在此浏览器。</small>
           </div>
         </header>
         <aside id="scout-criterion" class="scout-criterion" hidden></aside>
@@ -789,7 +796,7 @@
         <details id="screening-receipt" hidden><summary>导入记录</summary><ul></ul></details>
         <div id="screening-empty" class="screening-empty" hidden>
           <div><h2>还没有来稿</h2><p>可一次选择多篇 DOCX、TXT、Markdown 或 Fountain 文件。</p></div>
-
+          <a href="#first-review">用原创样稿练习并下载初审单</a>
         </div>
         <div id="screening-workspace" hidden>
           <div class="screening-toolbar">
@@ -917,6 +924,7 @@
               <fieldset><legend>提案设置</legend>
                 <label for="coop-chapter">试改章节</label><select id="coop-chapter"></select>
                 <label for="coop-quote">试改选段</label><select id="coop-quote"></select>
+                <p id="coop-ballot-source" class="field-status" hidden></p>
                 <label for="coop-format">试做形式</label><select id="coop-format"><option>AIGC 竖屏短剧</option><option>真人竖屏短剧</option><option>二维动画短剧</option><option>剧集试播场</option><option>电影或短片概念场</option></select>
                 <label for="coop-editor">选中这段的理由 <small>编辑补充</small></label><textarea id="coop-editor" rows="2" maxlength="600" placeholder="这个动作改变了什么？哪一层情绪值得保留？"></textarea>
                 <div class="coop-buyer-field"><label for="coop-audience">观众与卖点假设 <small>编辑补充</small></label><textarea id="coop-audience" rows="2" maxlength="400" placeholder="写明可能吸引谁，以及打算怎样验证"></textarea></div>
@@ -1011,7 +1019,7 @@
       <div class="scene-range"><label for="scene-choice">原文选段</label><select id="scene-choice"></select></div>
       <div class="scene-range" id="scene-custom" hidden><label>起点 <input type="number" min="0" id="scene-start"></label><label>终点（不含） <input type="number" min="1" id="scene-end"></label></div>
       <pre id="scene-excerpt" aria-label="本次所选原文"></pre>
-      <div class="scene-tools"><button id="scene-prepare" class="import-action" type="button">制取证据包</button><button id="scene-import" class="import-action" type="button">导入试写稿</button><input type="file" id="scene-file" accept=".json" hidden></div>
+      <div class="scene-tools"><button id="scene-prepare" class="import-action" type="button">制取证据包</button><button id="scene-draft-import" class="import-action" type="button">导入试写稿</button><input type="file" id="scene-file" accept=".json" hidden></div>
       <details><summary>模型试写</summary><div class="scene-tools"><select id="scene-provider" aria-label="试写服务"></select><button type="button" id="scene-generate" class="primary">发送选段试写</button></div><p id="scene-provider-note" class="field-status"></p></details>
       <details id="scene-demo"><summary>查看《末场放映》原创试写样例</summary><pre id="scene-demo-text"></pre></details>
       <p class="field-status" id="scene-status" role="status"></p>

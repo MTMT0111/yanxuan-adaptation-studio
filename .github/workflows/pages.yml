@@ -51,6 +51,28 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/build-exchange-catalogue.mjs
+      - name: Verify the editorial workflow on the Pages artifact
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          PAGES_BASE: ${{ steps.pages.outputs.base_path }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pages-e2e"
+          python="$RUNNER_TEMP/pages-e2e/bin/python"
+          "$python" -m pip install "playwright==1.58.0"
+          "$python" -m playwright install --with-deps --only-shell chromium
+
+          preview_root="$(mktemp -d)"
+          base="${PAGES_BASE%/}/"
+          mkdir -p "$preview_root$base"
+          cp -a dist/pages/. "$preview_root$base"
+          "$python" -c 'import mimetypes, runpy; mimetypes.add_type("text/javascript", ".mjs"); runpy.run_module("http.server", run_name="__main__")' \
+            4175 --bind 127.0.0.1 --directory "$preview_root" > "$RUNNER_TEMP/pages-preview.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          url="http://127.0.0.1:4175$base"
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 --output /dev/null "${url}index.html"
+          "$python" scripts/check-editorial-first-review.py "$url"
+          "$python" scripts/check-submission-loop.py "$url"
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: dist/pages

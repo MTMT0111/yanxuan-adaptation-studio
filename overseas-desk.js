@@ -44,7 +44,7 @@ function download(text,filename) {
   setTimeout(() => URL.revokeObjectURL(url),1000);
 }
 
-export function createOverseasDesk(onChange,onMarketChange,workIdentity) {
+export function createOverseasDesk(onChange,onMarketChange,workIdentity,onBriefDownload) {
   const root = get('desk');
   const records = new Map();
   const activeRequests = new Map();
@@ -266,16 +266,22 @@ export function createOverseasDesk(onChange,onMarketChange,workIdentity) {
     changed();
     get('model-status').textContent = t('建议已写入英文提案。','Suggestion applied to the English pitch.');
   };
-  for (const [action,builder] of [['download',buildInternationalBrief],['task',buildLocalizationTask]]) {
-    get(action).onclick = () => {
-      if (!context?.range || context.material !== 'buyer') return;
-      const type = action === 'task' ? 'localization-task' : 'buyer-brief';
-      download(builder(context,market,review), type + '-' + market + '-' + context.chapter.id + '.txt');
-      get('message').textContent = action === 'task'
-        ? t('任务文件已导出，含选段位置与任务要求。','Task exported with a source locator and instructions.')
-        : t('英文简报已导出。','English brief exported.');
-    };
+  function recipientCopy() {
+    if (!context?.range || context.material !== 'buyer') return null;
+    return {locale:market,includesPassage:shareable(context),text:buildInternationalBrief(context,market,review)};
   }
+  get('download').onclick = () => {
+    const copy = recipientCopy();
+    if (!copy) return;
+    download(copy.text, 'buyer-brief-' + market + '-' + context.chapter.id + '.txt');
+    onBriefDownload(copy);
+    get('message').textContent = t('英文简报已导出。','English brief exported.');
+  };
+  get('task').onclick = () => {
+    if (!context?.range || context.material !== 'buyer') return;
+    download(buildLocalizationTask(context,market,review),'localization-task-' + market + '-' + context.chapter.id + '.txt');
+    get('message').textContent = t('任务文件已导出，含选段位置与任务要求。','Task exported with a source locator and instructions.');
+  };
   function clear() {
     invalidateSuggestion();
     modelSignature = undefined;
@@ -292,7 +298,7 @@ export function createOverseasDesk(onChange,onMarketChange,workIdentity) {
     for (const row of rows.values()) { row.note.value = ''; row.select.value = 'pending'; row.include.checked = false; }
   }
   return {
-    render,clear,validSnapshot,
+    render,clear,validSnapshot,recipientCopy,
     bindRequest(next,brief) {
       market = brief.market;
       const baseKey = sceneKey(next,market);

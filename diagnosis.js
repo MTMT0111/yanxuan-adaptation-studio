@@ -12,6 +12,7 @@ import { setupBuyerDesk } from './buyer-desk.js';
 import { assessBuyerFit, listBuyerBriefs } from './buyer-fit.mjs';
 import { listScreeningCandidates, screeningDecisions } from './screening-intake.mjs';
 import { createSceneDialog } from './scene-dialog.js';
+import { setupSceneAdoption } from './scene-review.js';
 import { setupDevelopment } from './development.js';
 import { setupAdaptationSpec } from './adaptation-spec.js';
 import { mountEvaluationPanel } from './evaluation-panel.js';
@@ -126,12 +127,12 @@ function renderEvaluationPanel() {
 let projects;
 const cooperation = createCooperation(() => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes, spec:adaptationSpec.snapshot() }), syncReviewProtection, () => projects?.sourceProjectId());
 const adaptationSpec = setupAdaptationSpec(syncReviewProtection, spec => cooperation.recommendChapter(chapterIndex, spec.medium));
-setupDevelopment(() => ({
+setupDevelopment(documentKind => ({
   report: currentReport, text: story.value, title: manuscriptTitle.value.trim() || '未命名稿件',
   sample: isSample(),
   chapter: document.querySelector('#coop-chapter').selectedIndex,
   medium: document.querySelector('#coop-format').value,
-  brief:cooperation.submissionBrief(), hasSelection:cooperation.hasSelection(),
+  brief:cooperation.submissionBrief(documentKind), hasSelection:cooperation.hasSelection(),
 }));
 const reviewTransfer = createReviewTransfer(
   () => ({ report: currentReport, text: story.value, title: manuscriptTitle.value.trim(), notes: chapterNotes }),
@@ -303,6 +304,14 @@ async function openIntakeReview(id, chapterId, range, candidate, {selection,mand
   return true;
 }
 setupScreening((id,chapterId,range,candidate,selection) => openIntakeReview(id,chapterId,range,candidate,{selection}));
+setupSceneAdoption(async (id,source,vote,verify) => {
+  if (!await verify()) return false;
+  const project = await projects.openForReview(id);
+  if (!project || project.text !== source.text || !await verify()) return false;
+  if (story.value !== source.text || projects.sourceProjectId() !== id) return false;
+  const index = currentReport?.chapters.findIndex(chapter => chapter.id === vote.chapterId);
+  return cooperation.openBallot(index,{projectId:id,...vote});
+});
 setupBuyerDesk((candidate,brief) => openIntakeReview(candidate.projectId,candidate.summary.chapterId,candidate.summary,candidate,{mandate:brief}));
 document.getElementById('mandate-prepare').onclick = async () => {
   const brief = intakeMandate;
