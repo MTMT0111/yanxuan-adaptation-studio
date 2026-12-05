@@ -1,5 +1,7 @@
 import { registerCopy, t } from './language.js';
-import { getScreeningRubric, importScreeningFile, listScreeningCandidates, requestFieldLimit, screeningDecisions as decisions, setScreeningDecision, summarizeScreening, verifiedScreeningSource } from './screening-intake.mjs';
+import { getScreeningPairHandoff, getScreeningRubric, importScreeningFile, listScreeningCandidates,
+  requestFieldLimit, savedPairJudgments, scenePairJudgments, screeningDecisions as decisions, setScreeningDecision,
+  summarizeScreening, validPairJudgmentPatch, verifiedScreeningSource } from './screening-intake.mjs';
 import { mountScreeningBrief } from './screening-brief-view.js';
 import { screeningObservationGoal } from './screening-brief.mjs';
 import { setupSelectionDesk } from './selection-panel.js';
@@ -142,7 +144,8 @@ export function setupScreening(openReview) {
           && Object.keys(requestInputs).every(key=>draft[key]===undefined || typeof draft[key]==='string' && draft[key].length<=requestFieldLimit)
           && (draft.origin===undefined || Object.hasOwn(manuscriptOrigins,draft.origin))
           && (draft.scope===undefined || Object.hasOwn(manuscriptScopes,draft.scope))
-          && (draft.task===undefined || Object.hasOwn(intakeTasks,draft.task)))drafts.set(draft.projectId,draft);
+          && (draft.task===undefined || Object.hasOwn(intakeTasks,draft.task))
+          && (draft.pairJudgmentPatch===undefined || validPairJudgmentPatch(draft.pairJudgmentPatch)))drafts.set(draft.projectId,draft);
     }
   } catch {storageFailed=true;}
   let records = [], selectedId, busy = false, sequence = 0, receipt = [];
@@ -166,23 +169,35 @@ export function setupScreening(openReview) {
     if(storageFailed && drafts.size){event.preventDefault();event.returnValue='';}
   });
   let activeRubricKey, rubricOrder=0, sampleText='', sampleBusy=false;
-  const rubric = mountRubric(field('rubric'),{isLocked:()=>busy,onTaskChange(task){edit(task);},async openEvidence(evidence) {
-    const candidate=records.find(row=>row.projectId===selectedId);
-    if(!candidate||busy)return;
-    busy=true; updateButtons();
-    try {await openReview(candidate.projectId,evidence.chapterId,evidence,candidate);}
-    catch {field('status').textContent=t('暂时无法定位原文，请重试。','Could not open the source passage. Please retry.');}
-    finally {busy=false;updateButtons();}
-  },citeEvidence(evidence) {
-    if(busy)return t('当前操作完成后即可引用。','Wait for the current action to finish.');
-    const reason=field('reason');
-    const cite=evidence.chapterTitle+' ['+evidence.start+', '+evidence.end+') «'+evidence.excerpt+'»';
-    if(reason.value.includes(cite)) return t('判断依据已包含这处引文。','The rationale already includes this citation.');
-    const next=reason.value+(reason.value?'\n':'')+cite;
-    if(next.length>reason.maxLength)return t('现有判断加上引文超过 500 字符，请缩短文字后再引用。','Adding this citation exceeds 500 characters. Shorten the rationale and try again.');
-    reason.value=next;edit();
-    return t('已追加到判断依据，待编辑保存。','Citation appended. Save the decision to keep it.');
-  }});
+  const rubric = mountRubric(field('rubric'),{
+    isLocked:()=>busy,onTaskChange(task){edit(task);},
+    pairJudgment(key) {
+      const record=records.find(row=>row.projectId===selectedId);
+      const patch=drafts.get(selectedId)?.pairJudgmentPatch;
+      return patch?.[key] ?? (record && savedPairJudgments(record)[key]) ?? '';
+    },
+    onPairJudgment(key,judgment) {
+      if (!busy) edit(undefined,{key,judgment});
+    },
+    async openEvidence(evidence) {
+      const candidate=records.find(row=>row.projectId===selectedId);
+      if(!candidate||busy)return;
+      busy=true; updateButtons();
+      try {await openReview(candidate.projectId,evidence.chapterId,evidence,candidate);}
+      catch {field('status').textContent=t('暂时无法定位原文，请重试。','Could not open the source passage. Please retry.');}
+      finally {busy=false;updateButtons();}
+    },
+    citeEvidence(evidence) {
+      if(busy)return t('当前操作完成后即可引用。','Wait for the current action to finish.');
+      const reason=field('reason');
+      const cite=evidence.chapterTitle+' ['+evidence.start+', '+evidence.end+') «'+evidence.excerpt+'»';
+      if(reason.value.includes(cite)) return t('判断依据已包含这处引文。','The rationale already includes this citation.');
+      const next=reason.value+(reason.value?'\n':'')+cite;
+      if(next.length>reason.maxLength)return t('现有判断加上引文超过 500 字符，请缩短文字后再引用。','Adding this citation exceeds 500 characters. Shorten the rationale and try again.');
+      reason.value=next;edit();
+      return t('已追加到判断依据，待编辑保存。','Citation appended. Save the decision to keep it.');
+    }
+  });
   const demo = mountRubric(field('demo-rubric'),{preview:true,openEvidence(evidence) {
     const out=field('demo-context'),quote=document.createElement('p'),mark=document.createElement('mark'),caption=document.createElement('strong');
     mark.textContent=sampleText.slice(evidence.start,evidence.end);
@@ -239,24 +254,32 @@ export function setupScreening(openReview) {
     source.select.disabled=busy;scope.select.disabled=busy;
     const taskSelect=field('rubric').querySelector('.rubric-head select');
     if(taskSelect)taskSelect.disabled=busy;
+    rubric.syncPairJudgments();
     field('import').disabled = busy;
     refreshCaseAction();
   }
 
-  function edit(chosenTask) {
+  function edit(chosenTask,pairChange) {
     const record = records.find(r => r.projectId === selectedId);
     if (!record) return;
+    const pairJudgmentPatch={...drafts.get(selectedId)?.pairJudgmentPatch};
+    if (pairChange) {
+      const {key,judgment}=pairChange;
+      if ((savedPairJudgments(record)[key] || '')===judgment) delete pairJudgmentPatch[key];
+      else pairJudgmentPatch[key]=judgment;
+    }
     const decision = field('decision').value, adaptationStatus = field('adaptation').value, reason = field('reason').value;
     const origin=source.select.value,sampleScope=scope.select.value;
     const requestPassage=requestInputs.requestPassage.input.value,verifyQuestion=requestInputs.verifyQuestion.input.value;
     const task=typeof chosenTask==='string' ? chosenTask : drafts.get(selectedId)?.task || record.task || 'vertical-live';
     if (decision === record.decision && adaptationStatus === record.adaptationStatus && reason === record.reason
         && origin===(record.origin || 'unknown') && sampleScope===(record.scope || 'unknown') && task===(record.task || 'vertical-live')
-        && (decision!=='insufficient' || requestPassage===(record.requestPassage || '') && verifyQuestion===(record.verifyQuestion || ''))) {
+        && (decision!=='insufficient' || requestPassage===(record.requestPassage || '') && verifyQuestion===(record.verifyQuestion || ''))
+        && !Object.keys(pairJudgmentPatch).length) {
       drafts.delete(selectedId);
     } else {
       const revision = drafts.get(selectedId)?.revision ?? record.revision;
-      drafts.set(selectedId,{revision,decision,adaptationStatus,reason,origin,scope:sampleScope,task,requestPassage,verifyQuestion});
+      drafts.set(selectedId,{revision,decision,adaptationStatus,reason,origin,scope:sampleScope,task,requestPassage,verifyQuestion,pairJudgmentPatch});
     }
     preferredId=selectedId;
     persistDrafts();
@@ -359,7 +382,8 @@ export function setupScreening(openReview) {
           row.adaptationStatus===draft.adaptationStatus && row.reason===draft.reason.trim()
           && (draft.decision!=='insufficient' || Object.keys(requestInputs).every(key=>(row[key] || '')===(draft[key] || '').trim()))
           && (row.origin || 'unknown')===(draft.origin || 'unknown') && (row.scope || 'unknown')===(draft.scope || 'unknown')
-          && (row.task || 'vertical-live')===(draft.task || 'vertical-live'))) {
+          && (row.task || 'vertical-live')===(draft.task || 'vertical-live')
+          && Object.entries(draft.pairJudgmentPatch || {}).every(([key,value])=>(savedPairJudgments(row)[key] || '')===value))) {
           drafts.delete(id);removedDraft=true;
         }
       }
@@ -448,7 +472,7 @@ export function setupScreening(openReview) {
       if (draft) {
         await setScreeningDecision(id,record.revision,draft.decision,draft.reason,draft.adaptationStatus,{
           origin:draft.origin || record.origin || 'unknown',scope:draft.scope || record.scope || 'unknown',task:draft.task || record.task || 'vertical-live',
-          requestPassage:draft.requestPassage,verifyQuestion:draft.verifyQuestion
+          requestPassage:draft.requestPassage,verifyQuestion:draft.verifyQuestion,pairJudgmentPatch:draft.pairJudgmentPatch
         });
         drafts.delete(id);
         persistDrafts();
@@ -497,7 +521,31 @@ export function setupScreening(openReview) {
     for (const [index,record] of items.entries()) {
       const s = record.summary;
       let evidence;
-      try {evidence=await getScreeningRubric(record);} catch {}
+      const unavailable=t('本次导出未能核对成对原文，请重新打开当前稿件后再导出。','Paired passages could not be verified. Reopen the current manuscript and export again.');
+      let pairedEvidence=[unavailable];
+      try {
+        evidence=await getScreeningRubric(record);
+        pairedEvidence=[t('未定位成对原文，待人工复核。','No paired passages located. Manual review is needed.')];
+      } catch {}
+      if (evidence?.sceneCandidates?.length) {
+        try {
+          const pairs=await getScreeningPairHandoff(record,evidence);
+          pairedEvidence=[
+            t('成对原文 · 导入正文指纹','Paired passages · imported text fingerprint')+' · SHA-256 '+record.fingerprint,
+            ...pairs.flatMap(({passages,judgment},index)=>[
+              t('第 '+(index+1)+' 组编辑判断','Editorial judgment for pair '+(index+1))+' · '
+                +(judgment?t(...scenePairJudgments[judgment]):t('尚未判断','Not yet reviewed')),
+              ...passages.flatMap(({chapterTitle,start,end,excerpt},side)=>[
+                t(side===0?'先读原文':'再核对原文',side===0?'Read first':'Then verify')
+                  +' · '+chapterTitle+' ['+start+', '+end+')',
+                excerpt
+              ])
+            ])
+          ];
+        } catch {
+          pairedEvidence=[unavailable];
+        }
+      }
       const plan=planIntakeReview(evidence,record.scope,s.genre);
       sections.push([
         (index + 1) + '. ' + record.title,
@@ -510,6 +558,7 @@ export function setupScreening(openReview) {
           t('希望核实的因果','Causal question to verify')+' · '+record.verifyQuestion
         ] : []),
         t('复核位置','Source locator') + ' · ' + s.chapterTitle + ' · [' + s.start + ', ' + s.end + ')',
+        ...pairedEvidence,
         ...(evidence?[
           t('建议复读','Suggested next read')+' · '+t(...plan.title)+' · '+t(...plan.reason),
           t('初审任务','Screening task')+' · '+t(...intakeTasks[record.task || 'vertical-live']),

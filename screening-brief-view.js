@@ -87,7 +87,7 @@ export function mountScreeningBrief(header,load) {
     }
   }
   function failure(error) {
-    if(error.message==='revision-changed')return t('已存判断发生变化。请关闭简报，重新核对最新版本。','The saved decision changed. Close the brief and review the latest version.');
+    if(error.name==='ProjectConflictError'||error.message==='revision-changed')return t('已存判断发生变化。请关闭简报，重新核对最新版本。','The saved decision changed. Close the brief and review the latest version.');
     if(error.message==='rationale-contains-manuscript')return t('简报字段包含整篇原稿。请简写为判断或问题后保存。','A brief field contains the full manuscript. Save a concise judgment or question first.');
     if(error.message==='request-required')return t('请补齐所需章段和待核因果，再保存判断。','Save the requested passage and causal question before previewing.');
     return t('无法核对本稿及其已存判断，请重新打开来稿复核。','The saved manuscript and decision could not be verified. Reopen the manuscript to review them.');

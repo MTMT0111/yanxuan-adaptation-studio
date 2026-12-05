@@ -37,11 +37,13 @@
     <link rel="stylesheet" href="/workspace-layout.css">
     <link rel="stylesheet" href="/platform-catalogue.css">
     <link rel="stylesheet" href="/market-front.css">
+    <link rel="stylesheet" href="/first-review.css">
     <link rel="stylesheet" href="/scout-review.css">
     <link rel="stylesheet" href="/scout-media.css">
     <script type="module" src="/market-front.js"></script>
     <script type="module" src="/workspace-layout.js"></script>
     <script type="module" src="/service-desk.js"></script>
+    <script type="module" src="/first-review.js"></script>
     <script type="module" src="/language.js"></script>
     <script type="module" src="/material-library.js"></script>
     <script type="module" src="/editorial-library.js"></script>
@@ -84,6 +86,10 @@
     <main>
       <section id="exchange" class="ex" data-pane="exchange" aria-labelledby="ex-heading" hidden>
         <h1 id="ex-heading" class="sr-only">作品选片厅</h1>
+        <aside class="first-review-entry shell" aria-label="原创样稿练习">
+          <p>用原创样稿《末场放映》完成一份改编初审单。</p>
+          <a id="first-review-start" href="#first-review">开始改编初审 <span aria-hidden="true">→</span></a>
+        </aside>
         <section class="feature-program shell" id="market-feature" aria-labelledby="feature-label">
           <header class="feature-tools">
             <h2 id="feature-label">选片参考</h2>
@@ -144,6 +150,49 @@
           </details>
           <div class="ex-sync"><div id="ex-state" role="status" class="ex-state" translate="no"></div><button type="button" id="ex-refresh" class="ex-text">刷新目录</button></div>
         </div>
+      </section>
+      <section id="first-review" class="shell" data-pane="first-review" aria-labelledby="first-review-title" hidden>
+        <header class="first-review-header">
+          <a href="#exchange">← 返回作品市场</a>
+          <h1 id="first-review-title" tabindex="-1">《末场放映》改编初审</h1>
+          <p>选一场戏，读原文，写下决定与试改条件。完成后可下载给制片人看的练习初审单。</p>
+        </header>
+        <p id="first-review-load" role="status">正在读取原创样稿…</p>
+        <button type="button" id="first-review-retry" class="import-action" hidden>重试读取样稿</button>
+        <div id="first-review-content" class="first-review-grid" hidden>
+          <section class="first-review-panel" aria-labelledby="first-review-evidence">
+            <h2 id="first-review-evidence">选择场景并读原文</h2>
+            <label for="first-review-passage">候选场景</label>
+            <select id="first-review-passage" aria-describedby="first-review-source"></select>
+            <p id="first-review-source"></p>
+            <p id="first-review-context"></p>
+            <blockquote id="first-review-quote" lang="zh-CN" translate="no"></blockquote>
+            <details>
+              <summary>连读本章，查看选段前后</summary>
+              <p id="first-review-chapter" lang="zh-CN" translate="no"></p>
+            </details>
+          </section>
+          <form id="first-review-form" class="first-review-panel" aria-labelledby="first-review-opinion">
+            <h2 id="first-review-opinion">记录编辑决定</h2>
+            <label for="first-review-decision">编辑决定</label>
+            <select id="first-review-decision" required>
+              <option value="">请选择初审决定</option>
+              <option value="pilot">建议进入试改</option>
+              <option value="revise">建议补强后复审</option>
+              <option value="hold">建议暂缓开发</option>
+            </select>
+            <label for="first-review-reason">判断依据</label>
+            <textarea id="first-review-reason" rows="3" maxlength="300" required placeholder="这段可拍的动作、人物选择或证物如何支持你的决定？"></textarea>
+            <label for="first-review-check">下一步要核实的问题或制作条件</label>
+            <textarea id="first-review-check" rows="2" maxlength="220" required placeholder="看片时问什么，或试改前还缺哪项材料？"></textarea>
+            <button type="submit" class="primary" id="first-review-download">下载练习初审单 TXT</button>
+            <p id="first-review-status" role="status"></p>
+          </form>
+        </div>
+        <footer class="first-review-footer">
+          <a href="#example-template">在工作台继续审阅样稿 →</a>
+          <a href="#screening">初筛自己的稿件 →</a>
+        </footer>
       </section>
       <section id="exchange-submit" class="ex shell market-form-page" data-pane="author-intake" aria-labelledby="submission-title" hidden>
         <header><h1 id="submission-title">作者投稿</h1><a href="#exchange">返回作品市场</a></header>

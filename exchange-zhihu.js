@@ -145,12 +145,16 @@ export function mountExchangeZhihu(root) {
   if (!staticPages) siteFetch('/api/zhihu/status').then(response => response.ok && response.json()).then(state => {
     if (state?.configured) { mode.add(searchMode); mode.add(agentMode); render(); }
   }).catch(() => {});
-  return {setTitle(next) {
+  function setTitle(next, replaceQuery = false) {
     const value = typeof next === 'string' ? next.trim().replace(/[\r\n]+/g,' ').slice(0,80) : '';
-    if (title === value) return;
+    if (title === value && !replaceQuery) return;
     title = value;
     query.value = title;
     clearSearch();
     render();
+  }
+  return {setTitle, openTitle(next) {
+    setTitle(next, true);
+    query.focus();
   }};
 }
