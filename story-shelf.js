@@ -41,7 +41,8 @@ function artwork(row,showCaption=false) {
   const cover=el('div','','shelf-art');
   if(row.frame) {
     const img=el('img');
-    img.src=new URL(row.frame,import.meta.url).href;img.alt='';img.loading='lazy';img.decoding='async';
+    const source=showCaption ? row.frame : row.cover || row.frame;
+    img.src=new URL(source,import.meta.url).href;img.alt='';img.loading='lazy';img.decoding='async';
     cover.classList.add('has-still');
     if(row.frame.includes('qianjinmou'))cover.classList.add('portrait-still');
     cover.append(img);
@@ -74,12 +75,13 @@ function card(row) {
     el('p',row.author,'shelf-author'),
     el('div',[val(row,'genre'),val(row,'format')].filter(Boolean).join(' · '),'shelf-meta')
   );
+  body.append(el('p',val(row,'hook'),'shelf-hook'));
   if(!row.frame) {
     const action=el('span',row.source?t('查看来稿','View submission'):t('查看作品资料','View work'),'catalogue-card-action');
     const arrow=el('span','↗');
     arrow.setAttribute('aria-hidden','true');
     action.append(arrow);
-    body.append(el('p',val(row,'hook'),'shelf-hook'),action);
+    body.append(action);
   }
   coverLink.append(body);
   item.append(coverLink,makePickButton(row.key));
@@ -107,8 +109,6 @@ export function mountStoryShelf(root) {
   const layout=el('div','','catalogue-layout');
   const sidebar=el('aside','','catalogue-sidebar'),filter=el('details','','catalogue-filters'),filterCaption=el('summary');
   const narrow=matchMedia('(max-width: 760px)');
-  filter.open=!narrow.matches;
-  narrow.addEventListener('change',event=>{filter.open=!event.matches;});
   const facets=el('div','','catalogue-facets'),reset=button('','ex-text'),done=button('','ex-solid');
   done.onclick=()=>{filter.open=false;filterCaption.focus();};
   const clearFilters=()=>change({type:'all',q:'',genre:'',format:'',page:1});
@@ -126,6 +126,19 @@ export function mountStoryShelf(root) {
   toolbar.append(searchLabel,count,sortLabel);
   results.append(head,toolbar,chips,grid,nav);layout.append(sidebar,results);
   const dialog=el('dialog','','shelf-dialog');dialog.setAttribute('aria-labelledby','shelf-ref-title');
+  function arrangeFilters(){
+    filter.open=!narrow.matches;
+    if(narrow.matches){
+      head.append(count);
+      toolbar.prepend(filter);
+    }else{
+      sidebar.append(filter);
+      toolbar.insertBefore(count,sortLabel);
+    }
+    sidebar.hidden=narrow.matches;
+  }
+  arrangeFilters();
+  narrow.addEventListener('change',arrangeFilters);
   root.replaceChildren(layout,dialog);
   const facetGroups={};
   for(const key of ['type','genre','format']){

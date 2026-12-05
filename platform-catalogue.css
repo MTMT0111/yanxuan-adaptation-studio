@@ -183,7 +183,8 @@
   transform: rotate(45deg);
 }
 
-.catalogue-tools :is(input, select) {
+.catalogue-search input,
+.catalogue-sort select {
   display: block;
   min-width: 0;
   max-width: 100%;
@@ -197,12 +198,12 @@
   font-size: 12px;
 }
 
-.catalogue-tools input {
+.catalogue-search input {
   width: 100%;
   padding-inline-start: 34px;
 }
 
-.catalogue-tools select {
+.catalogue-sort select {
   cursor: pointer;
 }
 
@@ -280,13 +281,13 @@ body:has(.platform-topbar #market-search) .catalogue-tools .shelf-count {
 
 .catalogue-results .shelf-card .shelf-art {
   flex: none;
-  aspect-ratio: 1.83;
+  aspect-ratio: 16 / 9;
   border-radius: 5px;
 }
 
 .catalogue-results .shelf-card .shelf-art.has-still:not(.portrait-still) img {
-  height: 113%;
-  object-position: center top;
+  object-view-box: inset(12% 0 15%);
+  object-position: center;
 }
 
 .catalogue-results .shelf-card .shelf-copy {
@@ -562,11 +563,32 @@ body:has(.platform-topbar #market-search) .catalogue-tools .shelf-count {
     margin-inline-end: 18px;
   }
 
-  .catalogue-tools {
-    margin-block: 7px 12px;
+  .catalogue-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
   }
 
-  .catalogue-tools :is(input, select) {
+  .catalogue-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    margin-block: 10px 14px;
+    gap: 8px;
+  }
+
+  .catalogue-tools .catalogue-filters[open] {
+    grid-column: 1 / -1;
+  }
+
+  .catalogue-sort {
+    justify-self: end;
+    grid-column: 2;
+  }
+
+  .catalogue-search input,
+  .catalogue-sort select {
     min-height: 40px;
     font-size: 13px;
   }
@@ -576,7 +598,7 @@ body:has(.platform-topbar #market-search) .catalogue-tools .shelf-count {
   }
 
   .catalogue-results .shelf-card .shelf-art {
-    aspect-ratio: 1.64;
+    aspect-ratio: 16 / 9;
   }
 
   .catalogue-results .shelf-copy h3 {
@@ -601,11 +623,5 @@ body:has(.platform-topbar #market-search) .catalogue-tools .shelf-count {
 
   .catalogue-results .shelf-card--text .shelf-availability {
     max-width: calc(100% - 30px);
-  }
-}
-
-@media (max-width: 355px) {
-  .catalogue-results .shelf-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -4,11 +4,11 @@ const formatLabels = {
   '盐言公开试读':'Salt Story preview','公版短篇':'Public-domain short story','开放制作剧本':'Open production script',
 };
 const genreLabels = {古装:'Period drama',悬疑:'Mystery',家庭:'Family',历史:'Historical fiction',现实:'Realism',奇幻:'Fantasy'};
-function item({id,title,screenTitle,author,genre,format,hook,scene,limit,evidence,sources,detailHref,frame}) {
+function item({id,title,screenTitle,author,genre,format,hook,scene,limit,evidence,sources,detailHref,frame,cover}) {
   const [sourceLabel,englishLabel,sourceUrl] = sources[0];
   return {id,title,screenTitle,author,genre,format,hook:hook[0],scene:scene[0],limit:limit[0],evidence:evidence[0],
     sourceUrl,sourceLabel,sources:sources.map(([label,en,url])=>({label,en,url})),detailHref,
-    frame:frame?.[0],frameLabel:frame?.[1],
+    cover,frame:frame?.[0],frameLabel:frame?.[1],
     en:{genre:genreLabels[genre],format:formatLabels[format],hook:hook[1],scene:scene[1],limit:limit[1],
       evidence:evidence[1],sourceLabel:englishLabel,frameLabel:frame?.[2]}};
 }
@@ -30,6 +30,7 @@ export const storyShelf = [
     limit:['剪出前后两段时空，试看片时请观众指出何时看懂。','Test the transition between timelines with first-time viewers.'],
     evidence:['首章试读与优酷首集','Book opening and Youku episode 1'],
     sources:[['首章试读','Book preview','https://wenxuanbookstore.com/products/9787559455062'],['优酷首集','Youku episode 1','https://v.youku.com/v_show/id_XNTk2MTU4OTI3Mg==.html']],
+    cover:'./study-media/wash-0739.webp',
     frame:['./study-media/wash-0800.webp','《为有暗香来》首集 08:00','Scent of Time, episode 1, 08:00'],detailHref:'#study-scent-of-time-wedding'}),
   item({id:'author-of-fate',title:'执笔者',screenTitle:['执笔','Fortune Writer'],author:'林言年',genre:'奇幻',format:'真人短剧',
     hook:['当别人替她写好结局，她能亲手改掉哪一步？','Someone else has written her ending. Which choice can she still make?'],
@@ -37,6 +38,7 @@ export const storyShelf = [
     limit:['首集图仅支持站位分析；告别戏的具体镜头要另查。','The still supports the blocking observation. The farewell needs its own episode locator.'],
     evidence:['原作者访谈与 WeTV 正片','Original writer interview and WeTV episode'],
     sources:[['原作者谈改编','Original writer interview','https://k.sina.cn/article_1642591402_61e7f4aa019018una.html?from=ent&subch=oent'],['WeTV 首集','WeTV episode 1','https://wetv.vip/zh-cn/play/rxduxs2spk1qw5i/h004877kg3b-%E6%89%A7%E7%AC%94_01']],
+    cover:'./study-media/zhibi-0844.webp',
     frame:['./study-media/zhibi-1532.webp','《执笔》首集对峙站位 15:32','Episode 1, confrontation blocking, 15:32'],detailHref:'#study-zhibi-visible-agency'}),
   item({id:'scorpion-house',title:'替罪羊',author:'核融炉',genre:'悬疑',format:'盐言公开试读',
     hook:['夫妻共同照料爬宠，这是外人能看见的生活。','The couple care for their reptiles together. That is what an outsider sees.'],

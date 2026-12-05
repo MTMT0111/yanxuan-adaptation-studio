@@ -11,18 +11,21 @@ registerCopy({
 const programme = [
   {id:'scent-of-time',
     note:['原作写她听见婚礼，镜头拍她抬眼。看同一场大婚如何交代两段人生。','The novel opens with wedding calls. A bride’s startled look carries the shift between timelines on screen.'],
+    action:['看大婚这场怎么拍','Explore the wedding scene'],
     stamp:['优酷 · 第 1 集 08:00','Youku · Ep. 1, 08:00'],position:'57% 38%'},
   {id:'author-of-fate',
     note:['台阶、席案与侍卫的站位，让一场对峙中的权力关系清晰可见。','Steps, tables and guards establish the balance of power before anyone speaks.'],
+    action:['看这场对峙的站位','Explore the confrontation'],
     stamp:['腾讯视频 · 第 1 集 15:32','Tencent Video · Ep. 1, 15:32'],position:'50% 50%'},
   {id:'consorts-diary',
     note:['红色背光掩去面孔，林间的剪影先交代危险。对照预告的用光和原作设定。','Red backlight conceals the figures. Read the trailer’s forest silhouettes alongside the novel’s premise.'],
+    action:['看林间剪影的用光','Explore the forest lighting'],
     stamp:['WeTV · 定档预告 00:31','WeTV · Release trailer, 00:31'],position:'50% 49%'}
 ].map(entry=>{
   const work=storyShelf.find(row=>row.id===entry.id);
   return {
     title:work.screenTitle,subtitle:['原作《'+work.title+'》','From 《'+work.title+'》'],
-    kind:[work.format,work.en.format],note:entry.note,stamp:entry.stamp,
+    action:entry.action,kind:[work.format,work.en.format],note:entry.note,stamp:entry.stamp,
     alt:[work.frameLabel,work.en.frameLabel],position:entry.position,image:new URL(work.frame,import.meta.url).href,href:work.detailHref
   };
 });
@@ -65,7 +68,7 @@ function pick(index,animate=true){
   document.getElementById('feature-kind').textContent=[t(...entry.subtitle),t(...entry.kind)].join(' · ');
   document.getElementById('feature-copy').textContent=t(...entry.note);
   document.getElementById('feature-caption').textContent=t(...entry.stamp);
-  action.textContent=mode==='scene'?t('查看镜头对照','Read scene study'):t('查看观众反馈','Read audience notes');
+  action.textContent=entry.action?t(...entry.action):t('查看观众反馈','Read audience notes');
   action.href=entry.href;
   const imageLink=document.getElementById('feature-image-action');
   imageLink.href=entry.href;
@@ -161,6 +164,19 @@ document.addEventListener('desk:language',paint);
 
 const form=document.getElementById('market-search');
 const query=document.getElementById('market-query');
+const searchToggle=document.getElementById('market-search-toggle');
+function setSearchOpen(open) {
+  searchToggle.setAttribute('aria-expanded',String(open));
+  if(open)query.focus();
+}
+searchToggle.addEventListener('click',()=>setSearchOpen(searchToggle.getAttribute('aria-expanded')!=='true'));
+form.addEventListener('keydown',event=>{
+  if(event.key==='Escape' && searchToggle.getAttribute('aria-expanded')==='true'){
+    event.preventDefault();
+    setSearchOpen(false);
+    if(searchToggle.offsetWidth)searchToggle.focus();
+  }
+});
 let displayedQuery;
 function syncSearch(){
   const current=new URLSearchParams(location.search).get('shelfQuery')||'';
@@ -207,5 +223,6 @@ form.addEventListener('submit',event=>{
   if(new URL(oldURL).hash!==url.hash)window.dispatchEvent(new HashChangeEvent('hashchange',{oldURL,newURL:url.href}));
   window.dispatchEvent(new PopStateEvent('popstate'));
   query.value=text;
+  if(searchToggle.offsetWidth){setSearchOpen(false);searchToggle.focus({preventScroll:true});}
   document.getElementById('story-shelf')?.scrollIntoView({block:'start'});
 });
