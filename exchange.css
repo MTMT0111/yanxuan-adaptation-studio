@@ -15,6 +15,7 @@
 .ex-mast-links a { color: white; text-shadow: 0 1px 4px #181818; font-size: 13px; }
 .ex a.ex-light { background: #fff; color: #17191a; text-shadow: none; }
 .ex button.ex-solid,.ex a.ex-solid { background: var(--ink); color: var(--inverse); border: 1px solid var(--ink); }
+.ex button.ex-solid:disabled { opacity: .6; }
 .ex button.ex-outline { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
 .ex :is(button,a):focus-visible,.ex select:focus-visible,.ex summary:focus-visible { outline-color: var(--accent); }
 .ex button.ex-outline:hover,.ex button.ex-solid:hover,.ex a.ex-solid:hover,.ex a.ex-light:hover { outline: 1px solid currentColor; outline-offset: 2px; }
