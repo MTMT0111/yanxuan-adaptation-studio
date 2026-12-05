@@ -137,7 +137,10 @@ export function buildInternationalBrief(context, market, review) {
       'Editorial rationale · ' + (review.rationale.trim() || 'English rationale pending editorial input.'),
       'Localization approach · ' + (review.localization.trim() || 'English localization note pending editorial input.'));
     const excerpt = Array.from(context.quote || '');
-    if (excerpt.length) output.push('', 'Source excerpt (original language)', excerpt.slice(0,180).join('') + (excerpt.length > 180 ? '…' : ''));
+    if (excerpt.length) {
+      const displayed = !context.adoptedPassage && excerpt.length > 180 ? excerpt.slice(0,180).join('') + '…' : context.quote;
+      output.push('', 'Source excerpt (original language)', displayed);
+    }
   } else {
     output.push('', 'Sharing scope · Internal review. The source passage and editorial pitch are withheld pending clearance for the named recipient.');
   }

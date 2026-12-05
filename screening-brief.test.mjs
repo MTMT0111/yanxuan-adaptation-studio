@@ -41,7 +41,7 @@ test('draft-only, missing-source and full-manuscript rationales cannot generate 
 });
 
 test('material requests retain the editor’s precise question and chapter in both languages',()=>{
-  const record={...saved,decision:'insufficient',requestPassage:'索站长接过照片之后的连续一章。',verifyQuestion:'女孩是否因被退票而换乘？'};
+  const record={...saved,submission:{id:'private-submission-23'},decision:'insufficient',requestPassage:'索站长接过照片之后的连续一章。',verifyQuestion:'女孩是否因被退票而换乘？'};
   for(const locale of ['zh','en']) {
     const brief=buildScreeningBrief(record,source,locale),text=screeningBriefText(brief);
     assert.equal(brief.hold,false);
@@ -50,6 +50,9 @@ test('material requests retain the editor’s precise question and chapter in bo
     assert.equal(brief.rationale,'退回照片改变了站长的选择。');
     assert.ok(text.includes(brief.labels.heading));
     assert.ok(text.includes(record.verifyQuestion));
+    assert.ok(text.includes(record.submission.id));
+    const legacy=screeningBriefText(buildScreeningBrief({...record,submission:undefined},source,locale));
+    assert.doesNotMatch(legacy,/投稿编号|Submission ID/u);
     assert.doesNotMatch(text,/授权费|production budget|暂缓推进/u);
   }
   for(const key of ['requestPassage','verifyQuestion']) {
@@ -72,6 +75,26 @@ test('unmatched citations are flagged and excluded; additional confirmed citatio
   assert.equal(brief.passage.excerpt,quote);
   assert.deepEqual(brief.otherLocators,['第一章 [0, 3)']);
   assert.ok(!screeningBriefText(brief).includes('虚构句'));
+});
+
+test('the author copy contains only the request, its return identifier and private handoff instructions',()=>{
+  const record={...saved,decision:'insufficient',requestPassage:'请补第二章。',verifyQuestion:'是谁换了车票？',submission:{id:'SUB-23'}};
+  for(const locale of ['zh','en']) {
+    const brief=buildScreeningBrief(record,source,locale);
+    const copy=brief.authorRequest.text;
+    assert.deepEqual(copy.split('\n\n'),[
+      brief.authorRequest.heading+' · '+record.title,
+      (locale==='en'?'Submission ID':'投稿编号')+' · SUB-23',
+      ...brief.request.map(([label,value])=>label+'\n'+value),
+      locale==='en'?'Please return the additional material privately to the editor and include the submission ID above.':'请将补充材料私下交回编辑，并注明上述投稿编号。',
+    ]);
+    assert.ok(screeningBriefText(brief).includes(brief.rationale));
+    for(const privateText of [brief.rationale,quote,brief.observation,'参考作品','https://',brief.labels.internal])assert.ok(!copy.includes(privateText),privateText);
+    const legacy=buildScreeningBrief({...record,submission:undefined},source,locale).authorRequest.text;
+    assert.match(legacy,locale==='en'?/privately.*manuscript title/:/私下.*书名/u);
+    assert.doesNotMatch(legacy,/投稿编号|submission ID/iu);
+    for(const decision of ['shortlist','hold'])assert.equal(buildScreeningBrief({...record,decision},source,locale).authorRequest,null);
+  }
 });
 
 test('a v3 or missing rubric gets the same assignment and follow-up as a new screening without revising the saved decision',()=>{

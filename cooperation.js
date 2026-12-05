@@ -4,6 +4,7 @@ import { getBuyerDecision } from './editorial-decision.mjs';
 import { createOverseasDesk } from './overseas-desk.js';
 import { resourceChecks } from './selection-batch.mjs';
 import { proposalRequirements } from './international-review.mjs';
+import { readBallot } from './scene-ballot.mjs';
 
 registerCopy({
   '选择提案来源': 'Choose a proposal source',
@@ -75,7 +76,9 @@ export function createCooperation(getContext, onEdit, getProjectId) {
   let lines = [];
   let choices = [];
   let selection = null;
+  let adoptedBallot = null;
   const deliveries = new Map();
+  const exportedBriefs = new Map();
   const sceneDrafts = new Map();
   const memos = new Map();
   const replies = new Map();
@@ -95,7 +98,7 @@ export function createCooperation(getContext, onEdit, getProjectId) {
     if (id) return {kind:'project',id};
     const hash=await hashManuscript(text);
     if (getContext().text === text && !getProjectId?.()) return {kind:'manuscript',id:hash};
-  });
+  },copy => rememberExport('international',copy));
   function editOnMobile(open) {
     $('content').dataset.mobileEdit = String(open);
     $('toggle').setAttribute('aria-expanded', String(open));
@@ -107,6 +110,10 @@ export function createCooperation(getContext, onEdit, getProjectId) {
     $('letter').focus();
   };
   function chapter() { return current?.chapters[Number(value('chapter'))]; }
+  function matchingBallot(range) {
+    return adoptedBallot && adoptedBallot.projectId === getProjectId?.() && adoptedBallot.chapterId === chapter()?.id
+      && range?.start === adoptedBallot.start && range.end === adoptedBallot.end ? adoptedBallot : null;
+  }
   function selected() { return choices[Number(value('quote'))]?.text || ''; }
   function replyKey() {
     const range = choices[Number(value('quote'))];
@@ -147,6 +154,11 @@ export function createCooperation(getContext, onEdit, getProjectId) {
       choices = [{ label:'本章开头', start:entry.start, end, text:text.slice(entry.start,end) }];
     }
     const scene = sceneDrafts.get(entry.id)?.source;
+    if (adoptedBallot?.chapterId === entry.id && adoptedBallot.projectId === getProjectId?.() &&
+        !choices.some(q => q.start === adoptedBallot.start && q.end === adoptedBallot.end)) {
+      const {start,end} = adoptedBallot;
+      choices.push({label:t('双人选场采纳段','Adopted passage'),start,end,text:text.slice(start,end)});
+    }
     if (scene && !choices.some(q => q.start === scene.start && q.end === scene.end)) {
       choices.push({label:'试改剧本选段', start:scene.start, end:scene.end, text:text.slice(scene.start,scene.end)});
     }
@@ -177,7 +189,12 @@ export function createCooperation(getContext, onEdit, getProjectId) {
     const buyer = value('buyer');
     const range = choices[Number(value('quote'))];
     const linked = selection?.chapterId === c.id && range?.start === selection.start && range?.end === selection.end;
-    const blocked = !buyer || ((linked || reply) && !canShareReply(reply || {}, buyer)) || (linked && selection.rights === 'restricted');
+    const ballot = matchingBallot(range);
+    const sourceNote = $('ballot-source');
+    sourceNote.hidden = !ballot;
+    sourceNote.textContent = ballot ? t('双人选场 · 已采纳编辑 ','Independent review · Adopted editor ') + ballot.slot
+      + ' · ' + c.title + ' [' + ballot.start + ', ' + ballot.end + ') · ' + ballot.reason : '';
+    const blocked = !buyer || ((linked || ballot || reply) && !canShareReply(reply || {}, buyer)) || (linked && selection.rights === 'restricted');
     if (blocked) $('rights').value = 'pending';
     $('rights').disabled = Boolean(blocked);
     const rights = value('rights') === 'approved';
@@ -198,7 +215,7 @@ export function createCooperation(getContext, onEdit, getProjectId) {
     const target = value('format');
     const format = t(target, interfaceCopy[target] || target);
     overseas.render({title, chapter:c, range, quote, sourceText:context.text, assessment, assessmentChapterTitle:supportingChapter?.title,
-      decision, rights, buyer, format:target, material, reply});
+      decision, rights, buyer, format:target, material, reply, adoptedPassage:Boolean(ballot)});
     $('reply-context').textContent = [c.title, format, range && excerpt(range.text, 30)].filter(Boolean).join(' · ');
     $('reply-status').textContent = replyStatus(reply, buyer);
     const draft = $('letter');
@@ -206,7 +223,7 @@ export function createCooperation(getContext, onEdit, getProjectId) {
     lines = [];
     function write(tag, text, isCopy = true) {
       let localized = isCopy ? t(text, interfaceCopy[text] || text) : text;
-      if (linked && !author && !rights && quote) localized = localized.replaceAll(quote,t('［原文待授权］','[Passage withheld]'));
+      if ((linked || ballot) && !author && !rights && quote) localized = localized.replaceAll(quote,t('［原文待授权］','[Passage withheld]'));
       const block = part(tag, localized);
       block.translate = false;
       draft.append(block);
@@ -247,7 +264,9 @@ export function createCooperation(getContext, onEdit, getProjectId) {
       if (selection.estimateSource) write('p',t('估算依据 · ','Estimate basis · ') + selection.estimateSource,false);
       write('p',t('原文位置 · ','Source range · ') + c.title + ' [' + range.start + ', ' + range.end + ')',false);
     }
-    if (author || rights) write('blockquote', linked ? quote : excerpt(quote), false);
+    if (ballot && !author) write('p',t('双人选场 · 已采纳编辑 ','Independent review · Adopted editor ') + ballot.slot
+      + ' · ' + c.title + ' [' + ballot.start + ', ' + ballot.end + ')',false);
+    if (author || rights) write('blockquote', linked || ballot ? quote : excerpt(quote), false);
     if (assessment?.decision && supportingChapter && assessment.reason?.trim()) {
       write('p', t('编辑结论 · ', 'Editorial decision · ') + t(...decisionLabels[assessment.decision]), false);
     }
@@ -289,6 +308,9 @@ export function createCooperation(getContext, onEdit, getProjectId) {
   }
   function clear() {
     selection = null;
+    adoptedBallot = null;
+    $('ballot-source').textContent = '';
+    $('ballot-source').hidden = true;
     overseas.clear();
     $('form').reset();
     opened = false;
@@ -301,6 +323,7 @@ export function createCooperation(getContext, onEdit, getProjectId) {
     dirty = false;
     current = documentText = undefined;
     deliveries.clear();
+    exportedBriefs.clear();
     sceneDrafts.clear();
     replies.clear();
     $('reply').open = false;
@@ -339,7 +362,7 @@ export function createCooperation(getContext, onEdit, getProjectId) {
     if (current !== report || documentText !== text) sync();
     const passage = choices[Number(value('quote'))];
     const content = structuredClone({
-      version: 1, material, chapterId: chapter()?.id, selection,
+      version: 1, material, chapterId: chapter()?.id, selection, ballot:adoptedBallot,
       overseas: overseas.snapshot(),
       passage: passage ? {start: passage.start, end: passage.end} : null,
       format: value('format'),
@@ -354,6 +377,12 @@ export function createCooperation(getContext, onEdit, getProjectId) {
     const stage = Array.from($('stage').options, option => option.value);
     const dataFields = data.fields;
     const s = data.selection;
+    if (data.ballot != null) {
+      const {projectId,...vote} = data.ballot;
+      try {
+        if (!projectId || typeof projectId !== 'string' || readBallot(vote,{fingerprint:data.manuscript,text,chapters}).start === null) return false;
+      } catch { return false; }
+    }
     if (s != null && (s.fingerprint !== data.manuscript || !inChapter(s,byId.get(s.chapterId)) ||
       !['batchId','projectId','batchName','fit','brief','estimateSource'].every(key => typeof s[key] === 'string') ||
       !['practice','live'].includes(s.kind) || !['unknown','internal','restricted'].includes(s.rights) ||
@@ -407,6 +436,7 @@ export function createCooperation(getContext, onEdit, getProjectId) {
     $('chapter').selectedIndex = report.chapters.findIndex(entry => entry.id === data.chapterId);
     $('format').value = data.format;
     selection = data.selection || null;
+    adoptedBallot = data.ballot?.projectId === getProjectId?.() ? data.ballot || null : null;
     prepareChoices();
     if (data.passage) chooseRange(data.passage,t('已保存选段','Saved passage'));
     $('rights').value = 'pending';
@@ -472,14 +502,46 @@ export function createCooperation(getContext, onEdit, getProjectId) {
     onEdit();
     return true;
   }
-  function submissionBrief() {
+  function openBallot(index, handoff) {
+    sync();
+    const entry = current?.chapters[index];
+    if (!entry || handoff.projectId !== getProjectId?.() || handoff.chapterId !== entry.id || !inChapter(handoff,entry)) return false;
+    if (selection && (selection.chapterId !== entry.id || selection.start !== handoff.start || selection.end !== handoff.end)) selection = null;
+    adoptedBallot = structuredClone(handoff);
+    $('chapter').selectedIndex = index;
+    prepareChoices();
+    chooseRange(handoff,t('双人选场采纳段','Adopted passage'));
+    $('rights').value = 'pending';
+    displayReply();
+    openChapter(index,'buyer');
+    changed();
+    return true;
+  }
+  function proposalCopy() {
+    return {locale:t('zh-CN','en'),includesPassage:value('rights') === 'approved',text:lines.join('\n\n')};
+  }
+  function currentBrief(documentKind,copy) {
     const c = chapter(), range = choices[Number(value('quote'))];
     if (!opened || !range || material !== 'buyer' || !value('buyer')) return null;
     if (selection && (selection.chapterId !== c.id || selection.start !== range.start || selection.end !== range.end)) return null;
-    return {chapterId:c.id,chapterTitle:c.title,start:range.start,end:range.end,
-      medium:value('format'),recipient:value('buyer'),includesPassage:value('rights') === 'approved',
-      text:lines.join('\n\n'),selection:selection ? {batchId:selection.batchId,projectId:selection.projectId,
+    if (!copy?.text.trim()) return null;
+    return {projectId:getProjectId?.() || null,chapterId:c.id,chapterTitle:c.title,start:range.start,end:range.end,
+      medium:value('format'),recipient:value('buyer'),documentKind,...copy,ballot:matchingBallot(range),
+      selection:selection ? {batchId:selection.batchId,projectId:selection.projectId,
         batchName:selection.batchName,kind:selection.kind,fingerprint:selection.fingerprint} : null};
+  }
+  function rememberExport(kind,copy) {
+    const brief = currentBrief(kind,copy);
+    if (!brief) return;
+    exportedBriefs.set(kind,structuredClone(brief));
+    document.dispatchEvent(new CustomEvent('development:exported',{detail:kind}));
+  }
+  function submissionBrief(kind = 'proposal') {
+    const saved = exportedBriefs.get(kind);
+    if (!saved || getContext().text !== documentText) return null;
+    sync();
+    const copy = kind === 'international' ? overseas.recipientCopy() : proposalCopy();
+    return JSON.stringify(currentBrief(kind,copy)) === JSON.stringify(saved) ? saved : null;
   }
   function prepareBuyerBrief(index,input,range) {
     const {report,text} = getContext();
@@ -505,13 +567,15 @@ export function createCooperation(getContext, onEdit, getProjectId) {
   }
   $('export').onclick = () => {
     if (!chapter()) return;
-    const objectURL = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n\n')], {type:'text/plain;charset=utf-8'}));
+    const copy = proposalCopy();
+    const objectURL = URL.createObjectURL(new Blob(['\uFEFF' + copy.text], {type:'text/plain;charset=utf-8'}));
     const link = document.createElement('a');
     link.href = objectURL;
     const label = material === 'author' ? t('作者沟通稿', 'Author letter') : t('采购初评', 'Acquisition review');
     const name = [getContext().title || '稿件', chapter().title, label];
     link.download = name.map(s => s.replace(/[\\/:*?"<>|]/gu, '_').slice(0,65)).join('-') + '.txt';
     link.click();
+    rememberExport('proposal',copy);
     setTimeout(() => URL.revokeObjectURL(objectURL), 1000);
     $('note').textContent = t('已导出', 'Exported · ') + label;
   };
@@ -548,7 +612,7 @@ export function createCooperation(getContext, onEdit, getProjectId) {
   });
   document.addEventListener('desk:view', e => { if (e.detail === 'cooperation') sync(); });
   document.addEventListener('desk:language', () => { if (current) render(); });
-  return {sync, clear, snapshot, restore, openSelection, prepareBuyerBrief, submissionBrief, hasSelection:() => Boolean(selection), recommendChapter: (index, format) => openChapter(index, 'buyer', format),
+  return {sync, clear, snapshot, restore, openSelection, openBallot, prepareBuyerBrief, submissionBrief, hasSelection:() => Boolean(selection), recommendChapter: (index, format) => openChapter(index, 'buyer', format),
     inviteAuthor: index => openChapter(index, 'author'), isDirty: () => dirty,
     markSaved() { dirty = false; onEdit(); }};
 }

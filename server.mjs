@@ -98,6 +98,7 @@ const staticFiles = new Map([
   ['/review-transfer.js', ['review-transfer.js', 'text/javascript; charset=utf-8']],
   ['/review-file.mjs', ['review-file.mjs', 'text/javascript; charset=utf-8']],
   ['/import-manuscript.js', ['import-manuscript.js', 'text/javascript; charset=utf-8']],
+  ['/author-intake.mjs', ['author-intake.mjs', 'text/javascript; charset=utf-8']],
   ['/vendor/fflate-0.8.3.js', ['vendor/fflate-0.8.3.js', 'text/javascript; charset=utf-8']],
   ['/agent', ['index.html', 'text/html; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],

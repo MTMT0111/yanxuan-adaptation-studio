@@ -1,5 +1,5 @@
 import { registerCopy, t } from './language.js';
-import { getScreeningPairHandoff, getScreeningRubric, importScreeningFile, listScreeningCandidates,
+import { getScreeningPairHandoff, getScreeningRubric, importScreeningFile, importScreeningSupplement, listScreeningCandidates,
   mergeManualPairs, resolveManualScreeningPair, savedManualPairs, screeningPairChapters, validManualPairPatch,
   requestFieldLimit, savedPairJudgments, scenePairJudgments, screeningDecisions as decisions, setScreeningDecision,
   summarizeScreening, validPairJudgmentPatch, verifiedScreeningSource } from './screening-intake.mjs';
@@ -29,6 +29,8 @@ registerCopy({
   '初筛摘要':'Screening summary','试评公版《孔乙己》':'Try Kong Yiji','《孔乙己》 · 鲁迅':'Kong Yiji · Lu Xun',
   '公版样稿试评 · 仅在本页预览':'Public-domain sample · session preview','查看底本 ↗':'Source edition ↗',
   '导出匿名校准汇总':'Export anonymous calibration counts',
+  '这份正文已关联投稿或索章记录。请另存项目，或在来稿初筛中接收补章。':'This manuscript is linked to a submission or material request. Save a separate project or receive a supplement in manuscript screening.',
+  '后续稿本仍引用这一版。请从作品的最新版开始依次移除。':'A later version refers to this one. Remove manuscript versions starting with the latest.',
 });
 
 const adaptation = {unknown:['待核实','Unverified'],unadapted:['尚未改编','Unadapted'],adapted:['已有改编','Already adapted']};
@@ -48,6 +50,15 @@ const importErrors = {
   'Word 文档结构损坏，请重新另存后导入。':'The DOCX structure is damaged. Save a fresh copy.',
   '未识别 Word 正文格式。':'Unrecognized Word document format.',
   '未找到 Word 正文。':'The Word document has no body.',
+  '请先保存本稿的索章请求。':'Save a material request on this manuscript first.',
+  '这个版本的正文已经在库中，请核对补章文件。':'This version already exists. Check the supplied manuscript.',
+  '追加文件包含已导入的正文，请只选择新章段或改用完整新稿。':'The file includes previously imported text. Choose just the new chapter or supply a complete revised manuscript.',
+  '相同正文已作为另一份来稿保存。':'The same text is already stored under a different submission.',
+  '这一投稿编号的原稿已入库。修改正文请从已保存的索章请求接收补章。':'The original for this submission ID is already in the library. Supply revised text through its saved material request.',
+  '投稿包过大，请按卷拆分。':'The submission package is too large. Split it into volumes.',
+  '无法读取私下投稿包。':'Could not read the private submission package.',
+  '请选择从作者投稿页下载的私下投稿包。':'Choose a private submission package downloaded from the author submission page.',
+  '请核对作品名称、作者署名和投稿编号。':'Check the title, author name and submission ID.',
 };
 const field = key => document.getElementById('screening-' + key);
 const chaptersLabel = count => t(count + ' 章', count + (count === 1 ? ' chapter' : ' chapters'));
@@ -91,6 +102,67 @@ export function setupScreening(openReview) {
     label.append(caption,input);requestGroup.append(label);requestInputs[key]={caption,input};
   }
   field('reason').closest('label').after(requestGroup);
+  const revisionSection=document.createElement('section'),history=document.createElement('div'),supplement=document.createElement('div');
+  revisionSection.translate=false;revisionSection.className='rubric-handoff';supplement.className='screening-profile-fields';
+  history.id='screening-revision-history';
+  const mode=profileSelect('supplement-mode'),fileLabel=document.createElement('label'),fileCaption=document.createElement('span');
+  const supplementFile=document.createElement('input'),attach=document.createElement('button');
+  supplementFile.type='file';supplementFile.id='screening-supplement-file';supplementFile.accept='.txt,.md,.markdown,.docx,.fountain';
+  fileLabel.htmlFor=supplementFile.id;fileLabel.append(fileCaption,supplementFile);
+  attach.id='screening-supplement-import';attach.type='button';attach.className='import-action';
+  supplement.append(mode.label,fileLabel,attach);
+  revisionSection.append(history,supplement);field('form').before(revisionSection);
+  let allVersions=[],supplementTarget='';
+
+  function renderVersions(record) {
+    const target=record ? record.projectId+'@'+record.revision : '';
+    if (target!==supplementTarget) {
+      supplementFile.value='';mode.select.value='append';supplementTarget=target;
+    }
+    supplement.hidden=record?.decision!=='insufficient' || !record.requestPassage || !record.verifyQuestion;
+    revisionSection.hidden=supplement.hidden && !record?.previousRequest;
+    history.replaceChildren();
+    let version=record;
+    const cards=[];
+    while (version?.previousRequest) {
+      const request=version.previousRequest,card=document.createElement('div');
+      const heading=document.createElement('strong'),requested=document.createElement('p'),question=document.createElement('p'),review=document.createElement('p');
+      heading.textContent=t('第 '+(version.versionNumber-1)+' 版索章 → 第 '+version.versionNumber+' 版复核',
+        'Version '+(version.versionNumber-1)+' request → Version '+version.versionNumber+' review');
+      requested.textContent=t('需补读的章段','Requested material')+' · '+request.requestPassage;
+      question.textContent=t('待核问题','Question to verify')+' · '+request.verifyQuestion;
+      const result=version.requestReview;
+      review.textContent=result ? t('补章复核结论','Supplement review')+' · '+t(...decisions[result.decision])+' · '+result.reason
+        : t('待复核。请在编辑判断中选择结论，并填写原问题的核实结果。','Review pending. Choose an outcome below and answer the original question in the rationale.');
+      card.append(heading,requested,question,review);
+      const stale=drafts.get(request.projectId);
+      if(stale) {
+        const note=document.createElement('p'),release=document.createElement('button');
+        note.textContent=t('此标签页保留的旧版草稿','Earlier unsaved draft in this tab')+' · '+
+          [t(...decisions[stale.decision]),stale.reason,stale.requestPassage,stale.verifyQuestion].filter(Boolean).join(' · ');
+        release.type='button';release.className='rubric-action';
+        release.textContent=t('放弃这份旧版草稿','Discard earlier draft');
+        release.onclick=()=>{
+          if (!window.confirm(t('放弃此标签页保留的旧版草稿？','Discard this earlier unsaved draft?'))) return;
+          drafts.delete(request.projectId);persistDrafts();render();
+        };
+        card.append(note,release);
+      }
+      const previous=allVersions.find(row=>row.projectId===request.projectId);
+      if (previous) {
+        const view=document.createElement('button');view.type='button';view.className='rubric-action';
+        view.textContent=t('查看第 '+(previous.versionNumber || 1)+' 版原文','Read version '+(previous.versionNumber || 1));
+        view.onclick=async()=>{
+          if(busy)return;
+          try { await openReview(previous.projectId,previous.summary.chapterId,previous.summary,previous); }
+          catch {field('status').textContent=t('无法读取这个历史稿本。','This earlier manuscript could not be opened.');}
+        };
+        card.append(view);
+      }
+      cards.push(card);version=previous;
+    }
+    history.append(...cards.reverse());
+  }
   function syncRequestFields(decision,sampleScope) {
     const requested=decision==='insufficient';
     requestGroup.hidden=!requested;
@@ -102,6 +174,9 @@ export function setupScreening(openReview) {
       ? t('指出原稿中待定位的一场或仍缺的材料。','Name a scene to locate in the full text or a missing item.')
       : t('填写章名、段落位置，或说明要读哪件事的前后文。','Give a chapter, a passage or the event whose context you need.');
     field('reason').placeholder=t('写下支撑这项判断的人物行动或原文位置。','Record the action or source passage that supports your decision.');
+    if(records.find(row=>row.projectId===selectedId)?.previousRequest) {
+      field('reason').placeholder=t('填写补章对原待核问题的回答，并标明支持结论的原文位置。','Answer the material request and identify the passage supporting your conclusion.');
+    }
   }
   field('adaptation-filter').closest('label').after(sourceFilter.label);
   const casePanel=document.getElementById('scout-criterion');
@@ -291,6 +366,8 @@ export function setupScreening(openReview) {
     if(taskSelect)taskSelect.disabled=busy;
     rubric.syncPairJudgments();
     field('import').disabled = busy;
+    attach.disabled=busy || changed || !supplementFile.files.length;
+    supplementFile.disabled=mode.select.disabled=busy || changed;
     refreshCaseAction();
   }
 
@@ -351,7 +428,8 @@ export function setupScreening(openReview) {
     return records.filter(r => (reviewFilter === 'all' || r.decision === reviewFilter)
       && (historyFilter === 'all' || r.adaptationStatus === historyFilter)
       && (sourceFilter.select.value==='all' || sourceFilter.select.value===(r.origin || 'unknown'))
-      && [r.title, r.summary.genre, genres[r.summary.genre] || ''].some(text => text.toLowerCase().includes(query)));
+      && [r.title,r.summary.genre,genres[r.summary.genre],r.submission?.authorAlias,r.submission?.id]
+        .some(text => text?.toLowerCase().includes(query)));
   }
   function render() {
     const matches = filteredRecords();
@@ -361,6 +439,7 @@ export function setupScreening(openReview) {
     field('count').textContent = t(matches.length + ' / ' + records.length + ' 篇', matches.length + ' / ' + records.length + ' manuscripts');
     const active = matches.find(r => r.projectId === preferredId) || matches.find(r=>r.projectId===selectedId) || matches[0];
     selectedId = active?.projectId;
+    renderVersions(active);
     showRubric(active);
     const buttons = matches.map(record => {
       const row = document.createElement('li');
@@ -371,7 +450,7 @@ export function setupScreening(openReview) {
       title.textContent = record.title;
       title.translate = false;
       const meta = document.createElement('small');
-      meta.textContent = [t(...decisions[record.decision]),t(...adaptation[record.adaptationStatus])].join(' · ');
+      meta.textContent = [record.submission?.authorAlias,t(...decisions[record.decision]),t(...adaptation[record.adaptationStatus])].filter(Boolean).join(' · ');
       const shape = document.createElement('span');
       const {genre,chapterCount} = record.summary;
       shape.textContent = t(genre,genres[genre] || genre) + ' · ' + chaptersLabel(chapterCount);
@@ -400,9 +479,11 @@ export function setupScreening(openReview) {
       const s = active.summary;
       field('title').tabIndex = -1;
       field('title').textContent = active.title;
-      field('meta').textContent = [t(s.genre,genres[s.genre] || s.genre),
+      field('meta').textContent = [active.submission?.authorAlias && t('投稿人','Submitted by')+' · '+active.submission.authorAlias,
+        active.submission?.id && t('投稿编号','Submission ID')+' · '+active.submission.id,
+        active.versionNumber>1 && t('第 '+active.versionNumber+' 版','Version '+active.versionNumber),t(s.genre,genres[s.genre] || s.genre),
         chaptersLabel(s.chapterCount),
-        t(s.characterCount.toLocaleString() + ' 字符',s.characterCount.toLocaleString() + ' characters')].join(' · ');
+        t(s.characterCount.toLocaleString() + ' 字符',s.characterCount.toLocaleString() + ' characters')].filter(Boolean).join(' · ');
       field('signal').textContent = t(s.signal,s.signalEn);
       field('risk').textContent = t(s.risk,s.riskEn);
       field('excerpt').textContent = s.excerpt;
@@ -422,17 +503,19 @@ export function setupScreening(openReview) {
     updateButtons();
   }
 
-  async function refresh() {
+  async function refresh(importedId) {
     const token = ++sequence;
     try {
-      const data = await listScreeningCandidates();
+      const versions = await listScreeningCandidates({includeSuperseded:true});
       if (token !== sequence) return;
+      allVersions=versions;
+      const data=versions.filter(row=>!row.nextVersionId);
       records = data;
       let removedDraft=false;
       const byId=new Map(records.map(r=>[r.projectId,r]));
       for(const [id,draft] of drafts) {
         const row=byId.get(id);
-        if(!row || (row.revision!==draft.revision && row.decision===draft.decision &&
+        if((!row && !versions.some(version=>version.projectId===id)) || (row && row.revision!==draft.revision && row.decision===draft.decision &&
           row.adaptationStatus===draft.adaptationStatus && row.reason===draft.reason.trim()
           && (draft.decision!=='insufficient' || Object.keys(requestInputs).every(key=>(row[key] || '')===(draft[key] || '').trim()))
           && (row.origin || 'unknown')===(draft.origin || 'unknown') && (row.scope || 'unknown')===(draft.scope || 'unknown')
@@ -445,7 +528,24 @@ export function setupScreening(openReview) {
         }
       }
       if(removedDraft)persistDrafts();
-      selection.setCandidates(data);
+      selection.setCandidates(versions);
+      const historical=importedId && versions.find(row=>row.projectId===importedId);
+      const imported = byId.get(importedId) || (historical?.nextVersionId &&
+        data.find(row=>row.rootProjectId===(historical.rootProjectId || historical.projectId)));
+      if (imported) {
+        const hiddenByFilters = !filteredRecords().some(row => row.projectId === imported.projectId);
+        if (hiddenByFilters) {
+          field('search').value = '';
+          field('review-filter').value = 'all';
+          field('adaptation-filter').value = 'all';
+          sourceFilter.select.value = 'all';
+        }
+        preferredId = imported.projectId;
+        persistDrafts();
+        field('status').textContent = importSummary() + ' · '
+          + (hiddenByFilters ? t('已清除筛选，当前打开《','Filters cleared. Now reviewing “') : t('当前打开《','Now reviewing “'))
+          + imported.title + t('》','”');
+      }
       render();
     } catch {
       if (token === sequence) field('status').textContent = t('无法打开本机来稿库，请重新进入此页。','Local storage could not be opened. Reopen this page to retry.');
@@ -472,6 +572,24 @@ export function setupScreening(openReview) {
       'Imported ' + added + ' · Already in library ' + repeats + ' · Failed ' + failed);
   }
   field('import').onclick = () => files.click();
+  supplementFile.onchange=updateButtons;
+  attach.onclick=async()=>{
+    const record=records.find(row=>row.projectId===selectedId);
+    const file=supplementFile.files[0];
+    if (busy || !record || drafts.has(selectedId) || !file || supplementTarget!==record.projectId+'@'+record.revision) return;
+    busy=true;updateButtons();
+    try {
+      const result=await importScreeningSupplement(record.projectId,record.revision,file,mode.select.value);
+      document.dispatchEvent(new Event('screening:projects-changed'));
+      await refresh(result.projectId);
+      field('status').textContent=t('已收到补章并打开新稿，请核实原问题。','Supplement received. Review the original question against the new version.');
+    } catch(error) {
+      if (error.name==='ProjectConflictError') await refresh();
+      field('status').textContent=error.name==='ProjectConflictError'
+        ? t('索章请求已更新，请重新选择稿件和文件。','The request changed. Select its current manuscript and file again.')
+        : t(error.message,importErrors[error.message] || error.message);
+    } finally {busy=false;render();}
+  };
   files.onchange = async () => {
     const batch = Array.from(files.files);
     files.value = '';
@@ -491,10 +609,11 @@ export function setupScreening(openReview) {
       field('receipt').open = receipt.some(r => r.error);
       document.dispatchEvent(new Event('screening:projects-changed'));
     } finally {
-      busy = false;
       renderReceipt();
-      await refresh();
-      updateButtons();
+      const target = receipt.find(item => item.projectId && !item.duplicate) || receipt.find(item => item.projectId);
+      await refresh(target?.projectId);
+      busy = false;
+      render();
     }
   };
 
@@ -556,6 +675,9 @@ export function setupScreening(openReview) {
     }
   }
   field('form').onsubmit = event => { event.preventDefault(); apply(false); };
+  field('more').querySelector('a[href="#scene-review"]').addEventListener('click',()=>{
+    if(selectedId) document.dispatchEvent(new CustomEvent('scene-review:choose',{detail:selectedId}));
+  });
   field('open').onclick = () => apply(true);
   field('reason').oninput = edit;
   for(const {input} of Object.values(requestInputs))input.oninput=edit;
@@ -647,10 +769,15 @@ export function setupScreening(openReview) {
   for (const filter of ['review-filter','adaptation-filter']) field(filter).onchange = render;
 
   function labels() {
+    mode.caption.textContent=t('补章文件内容','Supplement file content');
+    options(mode.select,{append:['追加新章段','Append new chapters'],full:['完整新稿','Complete revised manuscript']},false);
+    fileCaption.textContent=t('本次索章的补充文件','File for this material request');
+    attach.textContent=t('接收补章并复核','Receive supplement for review');
     requestInputs.requestPassage.caption.textContent=t('需补读的章段或材料','Passage or material requested');
     requestInputs.verifyQuestion.caption.textContent=t('希望核实的因果','Causal question to verify');
     requestInputs.verifyQuestion.input.placeholder=t('谁的行动可能改变谁的处境？补读后怎样判断？','Whose action might change whose situation? What would confirm it?');
     source.caption.textContent=t('作品来源','Manuscript source');
+    field('search').placeholder=t('稿名、题材、署名或投稿编号','Title, genre, author or submission ID');
     scope.caption.textContent=t('本次来稿范围','Material supplied');
     sourceFilter.caption.textContent=t('来源平台','Source platform');
     options(source.select,manuscriptOrigins,false);options(scope.select,manuscriptScopes,false);

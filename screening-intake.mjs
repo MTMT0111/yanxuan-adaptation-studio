@@ -1,7 +1,7 @@
 import { readManuscriptFile } from './import-manuscript.js';
 import { analyzeManuscript } from './manuscript.mjs';
 import { buildIntakeRubric, intakeRubricVersion, intakeTasks, manuscriptOrigins, manuscriptScopes } from './intake-rubric.mjs';
-import { addScreenedProject, findScreenedProject, getProject, getScreening, readScreenings, revisionConflict, updateScreening } from './project-store.js';
+import { addScreenedProject, addScreeningSupplement, getProject, getScreening, readScreenings, revisionConflict, updateScreening } from './project-store.js';
 
 import {readZhihuCitation} from './zhihu-citation.mjs';
 
@@ -125,17 +125,33 @@ export async function getScreeningRubric(candidate) {
   return rubric;
 }
 
-export async function importScreeningFile(file) {
-  const text = await readManuscriptFile(file);
+export async function importScreeningFile(file,options={}) {
+  const packet = /\.json$/iu.test(file.name) ? await (await import('./author-intake.mjs')).readAuthorSubmission(file) : null;
+  const text = packet ? packet.text : await readManuscriptFile(file);
+  const title = (packet?.title || options.title || file.name.replace(/\.[^.]+$/u,'')).trim().slice(0,160) || '未命名稿件';
+  const submission = packet?.submission || options.submission;
+  if (submission && (typeof submission.id!=='string' || !submission.id.trim())) throw new Error('投稿标识无效。');
   const fingerprint = await fingerprintOf(text);
-  const existing = await findScreenedProject(fingerprint);
-  if (existing) return {projectId:existing,duplicate:true};
-  const title = file.name.replace(/\.[^.]+$/u,'').trim().slice(0,160) || '未命名稿件';
-  return addScreenedProject({text,title,fingerprint,summary:summarizeScreening(text)});
+  return addScreenedProject({text,title,fingerprint,summary:summarizeScreening(text)},submission);
 }
 
-export async function listScreeningCandidates() {
-  const rows = await readScreenings();
+export async function importScreeningSupplement(parentProjectId,expectedRevision,file,mode='append') {
+  if (!['append','full'].includes(mode)) throw new Error('请指定追加章段或完整新稿。');
+  const parent=await getScreening(parentProjectId);
+  if (!parent || parent.revision!==expectedRevision || parent.nextVersionId) throw revisionConflict();
+  if (parent.decision!=='insufficient' || !parent.requestPassage || !parent.verifyQuestion) throw new Error('请先保存本稿的索章请求。');
+  const [previous,incoming]=await Promise.all([verifiedScreeningSource(parent),readManuscriptFile(file)]);
+  if (mode==='append' && (previous.includes(incoming.trim()) || incoming.includes(previous.trim()))) {
+    throw new Error('追加文件包含已导入的正文，请只选择新章段或改用完整新稿。');
+  }
+  const text=mode==='append' ? previous+'\n\n'+incoming : incoming;
+  const fingerprint=await fingerprintOf(text);
+  return addScreeningSupplement(parentProjectId,expectedRevision,parent.fingerprint,{text,fingerprint,summary:summarizeScreening(text)});
+}
+
+export async function listScreeningCandidates({includeSuperseded=false}={}) {
+  const all=await readScreenings();
+  const rows=includeSuperseded ? all : all.filter(row=>!row.nextVersionId);
   return rows.sort((a,b) => b.createdAt.localeCompare(a.createdAt) || a.title.localeCompare(b.title));
 }
 

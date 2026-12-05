@@ -1,5 +1,5 @@
 import { registerCopy, t } from './language.js';
-import { submissionId, appendResponse, appendSubmission, submissionRecords as records } from './submission-history.mjs';
+import { submissionId, appendResponse, appendSubmission, submittedCopies, previousCopy, submissionMetrics, submissionRecords as records } from './submission-history.mjs';
 import { registerSelectionSubmission } from './project-store.js';
 
 const englishStages = {
@@ -16,6 +16,10 @@ const englishSources = {
 registerCopy({
   '本机保存本次接收方看到的简报及后续反馈。演练记录单列。':'The recipient copy and subsequent feedback are stored locally. Rehearsals are tracked separately.',
   '本次修改与补证依据':'Revision and supporting evidence',
+  '送审文件':'Submitted document',
+  '采购提案':'Acquisition proposal',
+  '英文采购简报':'International acquisition brief',
+  '查看本次登记正文':'View the copy to record',
   '返回选片批次':'Return to selection batch',
   ...Object.fromEntries(Object.entries(stages).map(([key,label]) => [label,englishStages[key]])),
   '请先在采购提案中选择已审阅的章节。': 'Select a reviewed chapter in the acquisition brief first.',
@@ -44,33 +48,55 @@ function node(tag, text) {
 export { listSelectionSubmissions } from './submission-history.mjs';
 
 const readingLabels = {independent:['独立阅读','Independent read'],discussed:['会中讨论','Meeting discussion'],unknown:['未记录','Unrecorded']};
-export function eventLabel(event) {
+function copyLabel(brief) {
+  if (!brief) return '';
+  if (!brief.documentKind) return t('历史简报','Earlier brief');
+  return [brief.documentKind === 'international' ? t('英文采购简报','International acquisition brief') :
+    t('采购提案','Acquisition proposal'),brief.locale].filter(Boolean).join(' · ');
+}
+export function eventLabel(event,events = []) {
   const stage = t(stages[event.stage],englishStages[event.stage]);
   const version = event.version ? 'V' + event.version : t('版本未记录','Version unrecorded');
   const reading = readingLabels[event.reading];
-  return [new Date(event.time).toLocaleString(t('zh-CN','en')),version,stage,event.brief?.recipient,
+  const brief = event.brief || (event.version && events.find(e => e.stage === 'submitted' && e.version === event.version)?.brief);
+  return [new Date(event.time).toLocaleString(t('zh-CN','en')),version,copyLabel(brief),stage,brief?.recipient,
     event.feedback,event.reference,reading && t(...reading)].filter(Boolean).join(' · ');
 }
 
 export function setupDevelopment(context) {
   const status = byId('decision-status');
+  const choose = node('label','送审文件 ');
+  const documentKind = document.createElement('select');
+  documentKind.id = 'decision-document';
+  documentKind.add(new Option('采购提案','proposal'));
+  documentKind.add(new Option('英文采购简报','international'));
+  choose.append(documentKind);
+  const preview = document.createElement('details');
+  const previewText = node('pre','');
+  previewText.translate = false;
+  preview.append(node('summary','查看本次登记正文'),previewText);
+  byId('decision-current').before(choose);
+  byId('decision-current').after(preview);
+  const selectedContext = () => context(documentKind.value);
   let lastReport, visibleRecords = [], allRecords = [], currentId, inspectId, viewGeneration = 0;
   const calendar = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Shanghai'});
   const dateOf = time => calendar.format(new Date(time));
   async function showContext() {
     const generation = ++viewGeneration;
-    const {report, title, chapter, sample, brief, hasSelection, text} = context();
+    const {report, title, chapter, sample, brief, hasSelection, text} = selectedContext();
     const entry = report?.chapters[chapter];
     byId('decision-register').disabled = true;
     byId('decision-return').hidden = !hasSelection && !inspectId;
-    byId('decision-current').textContent = hasSelection && !brief ? t('请在采购提案中选择批次原段并填写接收方。','Select the batch passage and enter the recipient in the acquisition brief.') :
-      entry ? [brief?.selection?.batchName,title,entry.title,brief?.recipient].filter(Boolean).join(' · ') : '请先在采购提案中选择已审阅的章节。';
+    byId('decision-current').textContent = brief ? [brief.selection?.batchName,title,entry?.title,copyLabel(brief),brief.recipient].filter(Boolean).join(' · ') :
+      t('请在采购提案中选定送审原段、填写接收方，并导出所选简报。修改正文后需重新导出。','Select the passage, enter the recipient, and export the chosen brief. Export again after revising the copy.');
+    preview.hidden = !brief;
+    previewText.textContent = brief?.text || '';
     const practice = byId('decision-practice');
     if (lastReport !== report || sample) practice.checked = true;
     if (brief?.selection) practice.checked = brief.selection.kind === 'practice' || sample;
     practice.disabled = sample || hasSelection;
     lastReport = report;
-    if (!entry || (hasSelection && !brief)) { currentId = null; byId('decision-revision-label').hidden = true; return; }
+    if (!entry || !brief) { currentId = null; byId('decision-revision-label').hidden = true; return; }
     const bytes = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
     if (generation !== viewGeneration) return;
     const fingerprint = Array.from(new Uint8Array(bytes),b => b.toString(16).padStart(2,'0')).join('');
@@ -79,13 +105,14 @@ export function setupDevelopment(context) {
     if (id !== currentId) byId('decision-revision').value = '';
     currentId = id;
     const record = allRecords.find(r => r.id === id);
-    byId('decision-revision-label').hidden = !brief || !record;
+    byId('decision-revision-label').hidden = !previousCopy(record,brief);
     byId('decision-register').disabled = false;
   }
   function row(record) {
     const item = document.createElement('details');
     item.dataset.submission = record.id;
-    const latestVersion = record.events.filter(event => event.brief).at(-1)?.version;
+    const copies = submittedCopies(record);
+    const latestVersion = copies.at(-1)?.version;
     const last = latestVersion ? record.events.filter(event => event.version === latestVersion).at(-1) : record.events.at(-1);
     const heading = node('summary', '');
     item.append(heading);
@@ -100,7 +127,7 @@ export function setupDevelopment(context) {
       metadata.textContent = t('登记于 ' + submitted + ' · 第 ' + record.chapter + ' 段', 'Logged ' + submitted + ' · Chapter ' + record.chapter) + ' · ' + record.medium;
       Array.from(history.children).forEach((entry, index) => {
         const event = record.events[index];
-        entry.textContent = eventLabel(event);
+        entry.textContent = eventLabel(event,record.events);
         if (event.brief) {
           const copy = document.createElement('details');
           const body = node('pre',event.brief.text); body.translate = false;
@@ -124,7 +151,7 @@ export function setupDevelopment(context) {
     feedback.setAttribute('aria-label',feedback.placeholder); feedback.maxLength = 1200;
     const versions = document.createElement('select');
     versions.setAttribute('aria-label',t('反馈对应版本','Reviewed version'));
-    for (const event of record.events.filter(e => e.brief)) versions.add(new Option('V' + event.version + ' · ' + event.brief.recipient,event.version));
+    for (const event of copies) versions.add(new Option(['V' + event.version,copyLabel(event.brief),event.brief.recipient].join(' · '),event.version));
     versions.selectedIndex = versions.options.length - 1;
     if (versions.length) {
       reason.placeholder = t('反馈出处或任务编号','Feedback source or task ID');
@@ -142,11 +169,10 @@ export function setupDevelopment(context) {
         await records('readwrite', (store, tx) => {
           const q = store.get(record.id);
           q.onsuccess = () => {
-            if (!q.result || q.result.events.length !== record.events.length) { tx.abort(); return; }
+            if (JSON.stringify(q.result) !== JSON.stringify(record)) { tx.abort(); return; }
             const time = new Date().toISOString();
-            if (versions.length) store.put(appendResponse(q.result,{stage:select.value,version:Number(versions.value),
+            store.put(appendResponse(q.result,{stage:select.value,version:Number(versions.value),
               feedback:feedback.value,reference,reading:reading.value},time));
-            else store.put({...q.result,events:[...q.result.events,{stage:select.value,time,reference}]});
           };
         });
         return '已保存反馈。';
@@ -159,22 +185,18 @@ export function setupDevelopment(context) {
         return '已移除。';
       });
     };
-    if (versions.length) item.append(versions,feedback,reading);
-    item.append(select, reason, save);
+    if (versions.length) item.append(versions,feedback,reading,select,reason,save);
+    else item.append(node('p',t('历史登记缺少可核对的接收方或版本正文。新反馈需关联一份已登记的简报。','This historical record lacks a verifiable recipient or versioned copy. New feedback requires a recorded brief.')));
     if (!record.selection) item.append(remove);
     return item;
   }
   function renderMetrics() {
-    const live = visibleRecords.filter(item => !item.practice);
-    const unique = items => new Set(items.map(item => item.id.split(':')[0])).size;
-    const started = unique(live.filter(item => item.events.some(event => event.stage === 'started')));
-    const count = unique(live);
+    const {started,count,practice,incomplete} = submissionMetrics(visibleRecords);
     const ratio = count ? (100 * started / count).toLocaleString(t('zh-CN','en'), {maximumFractionDigits:1}) + '%' : t('暂无实际样本','No live submissions');
-    const practice = unique(visibleRecords.filter(item => item.practice));
     byId('decision-metric').textContent = t(
       '实际送审 ' + count + ' 份 · 启动试改 ' + started + ' 份 · ' + ratio + ' · 演练 ' + practice + ' 份',
       'Submissions: ' + count + ' · Tests started: ' + started + ' · ' + ratio + ' · Rehearsals: ' + practice,
-    );
+    ) + (incomplete ? t(' · 另存缺项的历史送审 ' + incomplete + ' 条',' · Incomplete historical submissions: ' + incomplete) : '');
   }
   async function refresh() {
     let all = await records('readonly', store => store.getAll());
@@ -182,7 +204,7 @@ export function setupDevelopment(context) {
     await showContext();
     if (byId('decision-period').value === 'week') {
       const start = dateOf(Date.now() - 6 * 86400000);
-      all = all.filter(item => dateOf(item.events[0].time) >= start);
+      all = all.filter(item => dateOf((submittedCopies(item)[0] || item.events[0]).time) >= start);
     }
     visibleRecords = all;
     byId('decision-export').disabled = !all.length;
@@ -194,8 +216,10 @@ export function setupDevelopment(context) {
   }
   byId('decision-period').onchange = open;
   byId('decision-practice').onchange = showContext;
+  documentKind.onchange = () => { byId('decision-revision').value = ''; status.textContent = ''; showContext(); };
+  document.addEventListener('development:exported',event => { documentKind.value = event.detail; open(); });
   byId('decision-return').onclick = event => {
-    const target = allRecords.find(record => record.id === inspectId)?.selection || context().brief?.selection;
+    const target = allRecords.find(record => record.id === inspectId)?.selection || selectedContext().brief?.selection;
     if (target) {
       event.preventDefault();
       document.dispatchEvent(new CustomEvent('selection:return',{detail:target}));
@@ -213,25 +237,25 @@ export function setupDevelopment(context) {
     catch (error) {
       status.textContent = error.message === 'unchanged' ? t('这份简报已经登记，请先修改提案。','This copy was already registered. Revise the brief first.') :
         error.message === 'revisionReason' ? t('请填写本次修改与补证依据。','Enter what changed and the supporting evidence.') :
+        error.message === 'missingCopy' ? t('请填写接收方并重新导出拟登记的简报。','Enter the recipient and export the brief to record.') :
         error.message === 'selectionHistory' ? t('批次或候选稿件已变化，请返回选片批次核对。','The batch or candidate changed. Return to the selection batch to verify it.') :
         error.name === 'ConstraintError' ? '这个稿本已登记，请在已有记录中补充反馈。' : '记录未保存，请重新打开本页核对浏览器存储和最新记录。';
     }
   }
   byId('decision-register').onclick = () => change(async () => {
-    const ctx = context();
-    if (!currentId || !ctx.report?.chapters[ctx.chapter] || (ctx.hasSelection && !ctx.brief)) throw new Error('missing report');
+    const ctx = selectedContext();
+    if (!currentId || !ctx.report?.chapters[ctx.chapter] || !ctx.brief) throw new Error('missingCopy');
     const practice = ctx.sample || byId('decision-practice').checked;
     const id = currentId;
     const previous = allRecords.find(r => r.id === id);
     const initial = {id,practice,title:ctx.title,chapter:ctx.chapter + 1,medium:ctx.medium,selection:ctx.brief?.selection || null,events:[]};
     const time = new Date().toISOString();
-    const next = ctx.brief ? appendSubmission(previous || initial,ctx.brief,byId('decision-revision').value,time) :
-      {...initial,events:[{stage:'submitted',time}]};
+    const next = appendSubmission(previous || initial,ctx.brief,byId('decision-revision').value,time);
     await registerSelectionSubmission(initial.selection, practice, () => records('readwrite',(store,tx) => {
-      if (!previous || !ctx.brief) return store.add(next);
+      if (!previous) return store.add(next);
       const q = store.get(id);
       q.onsuccess = () => {
-        if (q.result?.events.length !== previous.events.length) { tx.abort(); return; }
+        if (JSON.stringify(q.result) !== JSON.stringify(previous)) { tx.abort(); return; }
         store.put(next);
       };
     }));
@@ -257,6 +281,7 @@ export function setupDevelopment(context) {
   document.addEventListener('development:report', open);
   document.addEventListener('desk:language', () => {
     if (location.hash !== '#decisions') return;
+    showContext();
     renderMetrics();
     Array.from(byId('decision-list').children).forEach(item => item.updateLabels?.());
   });

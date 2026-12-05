@@ -1,7 +1,7 @@
 import {registerCopy,t} from './language.js';
 import {analyzeManuscript} from './manuscript.mjs';
 import {buildIntakeRubric} from './intake-rubric.mjs';
-import {getProject} from './project-store.js';
+import {getProject,getScreening} from './project-store.js';
 import {fingerprintOf,importScreeningFile,listScreeningCandidates} from './screening-intake.mjs';
 import {compareBallots,readBallot} from './scene-ballot.mjs';
 import {getSceneBallots,saveSceneBallot} from './scene-review-store.mjs';
@@ -13,14 +13,24 @@ const by=id=>document.getElementById('scene-'+id);
 const panel=by('review-app'), picker=by('source');
 const sampleVotes={};
 let sourceKey='', candidates=[], generation=0, listRequest=0, unmount, listFailed=false;
+let openAdoptedScene;
+export function setupSceneAdoption(open) { openAdoptedScene=open; }
 const choiceKey='scene-review.choice:'+new URL('.',import.meta.url).pathname;
 try { sourceKey=sessionStorage.getItem(choiceKey) || ''; } catch {}
 
 function options() {
   picker.replaceChildren(new Option(t('选择来稿','Choose a manuscript'),''),
     new Option(t('公版样稿 · 孔乙己','Public-domain sample · Kong Yiji'),'sample'),
-    ...candidates.map(row=>new Option(row.title,row.projectId)));
+    ...candidates.map(row=>new Option(row.versionNumber>1 ? row.title+t(' · 第 '+row.versionNumber+' 版',' · Version '+row.versionNumber) : row.title,row.projectId)));
   picker.value=sourceKey;
+}
+function refreshSources(versions,key) {
+  candidates=versions.filter(row=>!row.nextVersionId);
+  if (key==='sample') return key;
+  const requested=versions.find(row=>row.projectId===key);
+  if (!requested?.nextVersionId) return requested?.projectId || '';
+  const root=requested.rootProjectId || requested.projectId;
+  return candidates.find(row=>row.rootProjectId===root)?.projectId || '';
 }
 function sourceStatus() {
   if (sourceKey==='sample') return t('鲁迅《孔乙己》 · 样稿选场仅在本页保留','Lu Xun · Sample selections last until reload');
@@ -56,7 +66,19 @@ async function show(key) {
     const ballots={};
     for (const slot of ['A','B']) if (records[slot]) ballots[slot]=readBallot(records[slot],source);
     let rubric;
+    panel.dataset.fingerprint=source.fingerprint;
     unmount=mountSceneReview(panel,{source,ballots,
+      adopt:source.sample ? null : async (slot,submitted)=>{
+        const stillSelected=()=>ticket===generation && !by('review').hidden;
+        if (!stillSelected()) return false;
+        const verify=async ()=>{
+          const [saved,record]=await Promise.all([getSceneBallots(key,source.fingerprint),getScreening(key)]);
+          if (!record || record.nextVersionId || record.fingerprint!==source.fingerprint) throw Error('source-changed');
+          if (!['A','B'].every(s=>JSON.stringify(saved[s])===JSON.stringify(submitted[s]))) throw Error('ballot-conflict');
+          return stillSelected();
+        };
+        return openAdoptedScene(key,source,submitted[slot],verify);
+      },
       async save(raw,expected=null) {
         if (ticket!==generation) throw Error('source-changed');
         const vote=readBallot(raw,source);
@@ -80,34 +102,39 @@ async function show(key) {
 async function enter() {
   const request=++listRequest;
   try {
-    const result=await listScreeningCandidates();
+    const result=await listScreeningCandidates({includeSuperseded:true});
     if (request!==listRequest) return;
-    candidates=result;listFailed=false;
+    sourceKey=refreshSources(result,sourceKey);listFailed=false;
   } catch { if(request!==listRequest)return;listFailed=true; }
   if (by('review').hidden) return;
   if (sourceKey && sourceKey!=='sample' && !candidates.some(row=>row.projectId===sourceKey)) sourceKey='';
   options();
-  if (!unmount || picker.value!==panel.dataset.sourceKey) {
+  const candidate=candidates.find(row=>row.projectId===sourceKey);
+  if (!unmount || picker.value!==panel.dataset.sourceKey || (candidate && candidate.fingerprint!==panel.dataset.fingerprint)) {
     panel.dataset.sourceKey=sourceKey;
     await show(sourceKey);
   }
 }
 picker.onchange=()=>{panel.dataset.sourceKey=picker.value;void show(picker.value);};
 by('sample').onclick=()=>{if(sourceKey!=='sample'||!unmount){panel.dataset.sourceKey='sample';void show('sample');}};
-by('import').onclick=()=>by('files').click();
+by('manuscript-import').onclick=()=>by('files').click();
 by('files').onchange=async()=>{
   const file=by('files').files[0];by('files').value='';
   if (!file) return;
-  by('import').disabled=true;
+  by('manuscript-import').disabled=true;
   try {
     const result=await importScreeningFile(file);
-    ++listRequest;
-    candidates=await listScreeningCandidates();
-    options();panel.dataset.sourceKey=result.projectId;await show(result.projectId);
+    const request=++listRequest;
+    const versions=await listScreeningCandidates({includeSuperseded:true});
+    if (request!==listRequest) return;
+    const key=refreshSources(versions,result.projectId);
+    if (!key) throw Error(t('找不到此稿的当前版本。','The current manuscript version could not be found.'));
+    options();panel.dataset.sourceKey=key;await show(key);
     document.dispatchEvent(new Event('screening:projects-changed'));
   } catch(error) {by('source-status').textContent=t('导入失败，请核对文件。','Import failed. Check the manuscript file.')+' '+(error.message || '');}
-  finally {by('import').disabled=false;}
+  finally {by('manuscript-import').disabled=false;}
 };
 document.addEventListener('desk:view',e=>{if(e.detail==='scene-review') void enter();});
+document.addEventListener('scene-review:choose',e=>{if(typeof e.detail==='string' && e.detail) sourceKey=e.detail;});
 document.addEventListener('desk:language',()=>{options();if(unmount||!sourceKey)by('source-status').textContent=sourceStatus();});
 if (!by('review').hidden) void enter();

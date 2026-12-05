@@ -6,8 +6,13 @@ import {mountStoryShelf} from './story-shelf.js';
 import {storyShelf} from './story-shelf-data.mjs';
 import {makePickButton,mountShelfPicks} from './shelf-picks.js';
 import {staticPages} from './site-runtime.js';
+import {makeAuthorSubmission} from './author-intake.mjs';
+import {readManuscriptFile} from './import-manuscript.js';
 
 registerCopy({
+  '私下提交原稿':'Submit a manuscript privately','原稿文件':'Manuscript file','下载私下投稿包':'Download private submission',
+  '支持私下投稿包和原稿文件，保存在此浏览器。':'Private submission packages and manuscript files are saved in this browser.',
+  '填好上方作品名称和署名，选择正文。下载的投稿包包含完整原稿，请私下交给编辑，在「来稿初筛」中导入。':'Enter the title and author name above, then choose your manuscript. Give the downloaded package, including the full text, privately to the editor for import in manuscript intake.',
   '作品选片厅':'Story exchange','为下一部短剧，找到值得试拍的故事。':'Find a story and a scene worth piloting.',
   '作者投稿':'Submit a story','编辑入口':'For editors','在选作品':'Available projects',
   '查看作者公开的梗概、编辑推荐的试拍场和制作条件。':'Read public synopses, pilot-scene recommendations and production requirements.',
@@ -97,6 +102,26 @@ export function setupExchange() {
   mountShelfPicks(shelfRoot);
   const shelf = mountStoryShelf(shelfRoot);
   const form = get('ex-submission-form'), request = get('ex-request-form');
+  const packetButton = get('ex-private-download'), fileInput = get('ex-manuscript'), packetStatus = get('ex-private-status');
+  let lastPacket;
+  packetButton.onclick = async () => {
+    const file = fileInput.files[0];
+    if (!form.elements.title.reportValidity() || !form.elements.authorAlias.reportValidity()) return;
+    if (!file) { packetStatus.textContent = t('请选择原稿文件。','Choose a manuscript file.'); fileInput.focus(); return; }
+    packetButton.disabled = true;
+    try {
+      const title = form.elements.title.value.trim(), alias = form.elements.authorAlias.value.trim();
+      const text = await readManuscriptFile(file);
+      const same = lastPacket?.title === title && lastPacket.submission.authorAlias === alias && lastPacket.text === text;
+      lastPacket = makeAuthorSubmission(title, alias, text, same ? lastPacket.submission.id : undefined);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(lastPacket)],{type:'application/json'}));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'submission-' + lastPacket.submission.id + '.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      packetStatus.textContent = t('投稿包已下载，编号 ','Downloaded submission ') + lastPacket.submission.id;
+    } catch (error) { packetStatus.textContent = error.message; }
+    finally { packetButton.disabled = false; }
+  };
   const detail = get('ex-detail'), intent = get('ex-intent'), state = get('ex-state');
   const zhihu = mountExchangeZhihu(get('exchange-zhihu'));
   let catalog, catalogAsOf=0, catalogSource, error, refreshError, expiryTimer;

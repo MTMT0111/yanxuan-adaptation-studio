@@ -52,6 +52,14 @@ test('cleared buyer receives prepared English copy and identified source; privat
   assert.match(output,/他把票翻了过来。/);
   assert.doesNotMatch(output,/Private reader/);
 });
+test('the full adopted scene appears only in the cleared international copy',() => {
+  const quote = '她翻开账本。'.repeat(40) + '🛳两张票对上了。';
+  const source = {...context,quote,sourceText:quote,range:{start:0,end:quote.length},
+    chapter:{...context.chapter,start:0,end:quote.length},adoptedPassage:true};
+  assert.ok(buildInternationalBrief({...source,rights:true},'en-US',review).includes(quote));
+  assert.ok(!buildInternationalBrief(source,'en-US',review).includes('她翻开账本'));
+  assert.ok(!buildInternationalBrief({...source,rights:true,adoptedPassage:false},'en-US',review).includes(quote));
+});
 test('a selected status needs a written observation and open items remain actionable',() => {
   assert.equal(observedStatus({status:'supported',note:'  '}),'pending');
   assert.equal(observedStatus({status:'revise',note:'Unclear staging'}),'revise');
