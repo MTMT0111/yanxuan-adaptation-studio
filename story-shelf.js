@@ -192,9 +192,9 @@ export function mountStoryShelf(root) {
     if(row) {
       const hero=el('div','','dossier-hero'), brief=el('section','','dossier-brief');
       const kind=el('p',t('参考书目','Reference work'),'dossier-state');
-      const author=el('p',row.author,'dossier-author');
-      const metadata=el('p',[val(row,'genre'),val(row,'format')].filter(Boolean).join(' · '),'dossier-meta');
-      brief.append(kind,title,author,metadata,el('p',val(row,'hook'),'shelf-detail-hook'));
+      const byline=el('p','','dossier-byline');
+      byline.append(el('span',row.author,'dossier-author'),el('span',[val(row,'genre'),val(row,'format')].filter(Boolean).join(' · '),'dossier-meta'));
+      brief.append(kind,title,byline,el('p',val(row,'hook'),'shelf-detail-hook'));
       const access=el('p',t('仅供改编研究，本站未登记可洽谈权利。','For adaptation research. No rights offer is listed here.'),'dossier-access');
       const primary=el('div','','shelf-dialog-actions');
       const main=external(val(row,'sourceLabel')||t('来源','Source'),row.sourceUrl);
@@ -206,7 +206,9 @@ export function mountStoryShelf(root) {
       queueLink.lastElementChild.dataset.pickCount='';
       primary.append(queueLink);
       brief.append(primary,access);
-      hero.append(artwork(row,true),brief);
+      if(row.frame) hero.append(artwork(row,true));
+      else hero.classList.add('dossier-text');
+      hero.append(brief);
       const scene=el('section','','dossier-scene');
       scene.append(el('h3',t('代表场景','Representative scene')),el('p',val(row,'scene')));
       const production=el('section','','dossier-scene');

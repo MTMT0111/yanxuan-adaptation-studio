@@ -4,9 +4,10 @@
   --market-rail-width: clamp(147px, 15vw, 186px);
   --market-rail-gap: clamp(22px, 3.2vw, 46px);
   --market-heading-font: 'Noto Serif CJK SC', 'Songti SC', SimSun, 'Instrument Serif', Georgia, serif;
+  --market-feature-paper: color-mix(in srgb,var(--paper) 70%,var(--surface-alt));
 }
 @media screen {
-  :root[data-theme="dark"]:has(#exchange:not([hidden])) {
+  :root[data-theme="dark"]:has(#exchange:not([hidden]), #case-library:not([hidden]) #screen-studies:not([hidden])) {
     color-scheme: dark;
     --paper: #141518;
     --surface: #191a1e;
@@ -23,7 +24,7 @@
     --on-primary: #1e1711;
     --inverse: #121316;
   }
-  :root:has(#exchange:not([hidden])) body::before { content:none }
+  :root:has(#exchange:not([hidden]), #case-library:not([hidden]) #screen-studies:not([hidden])) body::before { content:none }
 }
 
 /* Shared catalogue and studio masthead */
@@ -107,7 +108,7 @@ body:has(.platform-shortlist) .catalogue-heading .shelf-picks-link {display:none
 #feature-photo[src$="zhibi-1532.webp"], #feature-selector img[src$="zhibi-1532.webp"] {object-view-box:inset(11% 0 17%)}
 .feature-frame figcaption {pointer-events:none}
 .feature-caption {position:absolute;bottom:14px;inset-inline-start:14px;padding:4px 8px;border-radius:3px;color:#fffcef;background:#181512d9;font:500 10px/1.4 Geist,system-ui,sans-serif}
-.feature-story {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:clamp(24px,3.2vw,48px);min-width:0;background:color-mix(in srgb,var(--paper) 70%,var(--surface-alt))}
+.feature-story {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:clamp(24px,3.2vw,48px);min-width:0;background:var(--market-feature-paper)}
 #feature-kind {font:600 12px/1.5 Geist,system-ui,sans-serif;color:var(--accent);letter-spacing:.06em}
 #feature-film {font:550 clamp(36px,3.8vw,58px)/1.12 var(--market-heading-font);letter-spacing:-.025em;color:var(--ink);margin:12px 0 16px;text-wrap:balance;overflow-wrap:anywhere}
 #feature-copy {font:400 clamp(14px,1.1vw,16px)/1.65 Geist,system-ui,sans-serif;color:var(--subtle);margin:0 0 22px;max-width:30em}
