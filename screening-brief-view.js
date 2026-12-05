@@ -1,5 +1,5 @@
 import { t } from './language.js';
-import { buildScreeningBrief, screeningBriefText } from './screening-brief.mjs';
+import { buildVerifiedScreeningBrief, screeningBriefText } from './screening-brief.mjs';
 
 function element(tag,className,text) {
   const node=document.createElement(tag);
@@ -71,6 +71,17 @@ export function mountScreeningBrief(header,load) {
     } else evidence.append(element('p','',labels.missing));
     for(const locator of brief.otherLocators)evidence.append(element('small','',locator));
     if(brief.citationNotice)evidence.append(element('p','',brief.citationNotice));
+    if(brief.pairedEvidence.length) {
+      const paired=section(labels.paired);
+      paired.append(element('small','','SHA-256 '+brief.pairedFingerprint));
+      for(const {judgment,passages} of brief.pairedEvidence) {
+        const group=element('div','screening-brief-pair');
+        group.append(element('strong','',judgment));
+        for(const item of passages) group.append(element('small','',item.label+' · '+item.locator),element('blockquote','',item.excerpt));
+        if(passages.length===1) group.append(element('p','',labels.pairedMissing));
+        paired.append(group);
+      }
+    }
     if(brief.cases.length) {
       const cases=section(labels.cases);
       for(const item of brief.cases) {
@@ -78,6 +89,15 @@ export function mountScreeningBrief(header,load) {
         anchor.href=item.path;anchor.target='_blank';anchor.rel='noopener';
         cases.append(anchor,element('p','',item.criterion));
       }
+    }
+    if (brief.zhihu) {
+      const {citation,labels:sourceLabels,provenance}=brief.zhihu;
+      const reference = section(sourceLabels.heading);
+      const anchor = element('a','',citation.title+' ↗');
+      anchor.href=citation.url;anchor.target='_blank';anchor.rel='noopener noreferrer';
+      reference.append(anchor,element('p','',provenance),
+        element('p','',sourceLabels.supports+' · '+citation.supports),
+        element('p','',sourceLabels.verify+' · '+citation.verify));
     }
     const follow=section(labels.next+' · '+brief.action);
     for(const item of brief.next)follow.append(element('p','',item));
@@ -95,7 +115,7 @@ export function mountScreeningBrief(header,load) {
   async function readBrief() {
     const {record,language}=state;
     const source=await load(record);
-    return buildScreeningBrief(record,source,language,location.href);
+    return buildVerifiedScreeningBrief(record,source,language,location.href);
   }
   trigger.onclick=async()=>{
     if(trigger.disabled)return;

@@ -185,12 +185,15 @@
             <textarea id="first-review-reason" rows="3" maxlength="300" required placeholder="这段可拍的动作、人物选择或证物如何支持你的决定？"></textarea>
             <label for="first-review-check">下一步要核实的问题或制作条件</label>
             <textarea id="first-review-check" rows="2" maxlength="220" required placeholder="看片时问什么，或试改前还缺哪项材料？"></textarea>
-            <button type="submit" class="primary" id="first-review-download">下载练习初审单 TXT</button>
+            <div class="first-review-actions">
+              <button type="submit" class="primary" id="first-review-download">下载练习初审单 TXT</button>
+              <a id="first-review-continue" href="#workbench/sample-review">在工作台继续审阅本场 →</a>
+            </div>
             <p id="first-review-status" role="status"></p>
           </form>
         </div>
         <footer class="first-review-footer">
-          <a href="#example-template">在工作台继续审阅样稿 →</a>
+          <a href="#example-template">查看样稿的任务模板 →</a>
           <a href="#screening">初筛自己的稿件 →</a>
         </footer>
       </section>
@@ -236,6 +239,11 @@
       </section>
       <header class="shell manuscript-heading" data-pane="workbench"><h1 id="cover-title">稿件审阅</h1></header>
       <div class="shell workspace" id="workbench" data-pane="workbench">
+      <section id="first-review-workbench-load" class="screening-handoff" hidden>
+        <p id="first-review-workbench-status" role="status"></p>
+        <button type="button" id="first-review-workbench-retry" class="import-action" hidden>重试打开样稿</button>
+        <a href="#first-review">返回改编初审练习</a>
+      </section>
       <section class="editor panel" id="manuscript-editor" aria-labelledby="editor-title">
         <div class="panel-header editor-header">
           <h2 id="editor-title">稿件</h2>
@@ -297,6 +305,12 @@
         <section id="screening-handoff" class="screening-handoff" hidden>
           <h3>初筛记录</h3>
           <p><span id="screening-handoff-state"></span><span id="screening-handoff-reason" translate="no"></span></p>
+          <div id="screening-handoff-citation" hidden>
+            <p><strong id="screening-handoff-citation-label"></strong> <a id="screening-handoff-citation-link" translate="no" target="_blank" rel="noopener noreferrer"></a></p>
+            <small id="screening-handoff-citation-origin"></small>
+            <p id="screening-handoff-citation-supports"></p>
+            <p id="screening-handoff-citation-verify"></p>
+          </div>
           <div id="mandate-handoff" hidden>
             <p id="mandate-summary" translate="no"></p>
             <button class="import-action" type="button" id="mandate-prepare">按本次需求准备英文简报</button>
@@ -478,6 +492,15 @@
                 <button type="button" id="chapter-next" title="下一章" aria-label="下一章"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#ChevronRight"></use></svg></button>
               </div>
             </header>
+            <section id="first-review-workbench-review" class="chapter-section" aria-labelledby="first-review-workbench-heading" hidden>
+              <h4 id="first-review-workbench-heading" tabindex="-1">继续审阅练习场景</h4>
+              <p id="first-review-workbench-passage"></p>
+              <p id="first-review-workbench-source" lang="zh-CN" translate="no"></p>
+              <blockquote id="first-review-workbench-quote" lang="zh-CN" translate="no"></blockquote>
+              <button type="button" id="first-review-workbench-locate" class="source-button">在稿件中定位此段</button>
+              <div id="first-review-workbench-editor"></div>
+              <a class="first-review-return" href="#first-review">返回改编初审练习</a>
+            </section>
             <div class="chapter-scorebar">
               <div><span>章节适配分</span> <strong id="chapter-score"></strong></div>
               <div class="direction-actions">

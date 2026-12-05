@@ -42,6 +42,7 @@ const staticFiles = new Map([
   ...['story-shelf.js','story-shelf-data.mjs','shelf-picks.js'].map(name=>['/'+name,[name,'text/javascript; charset=utf-8']]),
   ['/shelf-picks.css',['shelf-picks.css','text/css; charset=utf-8']],
   ...['exchange-api.mjs','exchange-desk.js','exchange-editor.js','exchange-outcomes.js','exchange-outcomes.mjs','exchange-zhihu.js'].map(name => ['/' + name,[name,'text/javascript; charset=utf-8']]),
+  ...['screening-zhihu.js','zhihu-citation.mjs'].map(name => ['/'+name,[name,'text/javascript; charset=utf-8']]),
   ...['exchange.css','exchange-zhihu.css','desk-navigation.css'].map(name => ['/' + name,[name,'text/css; charset=utf-8']]),
   ['/samples.mjs', ['samples.mjs','text/javascript; charset=utf-8']],
   ['/selection-batch.mjs', ['selection-batch.mjs','text/javascript; charset=utf-8']],

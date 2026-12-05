@@ -1,21 +1,12 @@
 import {t} from './language.js';
 import {siteFetch, staticPages} from './site-runtime.js';
+import {canonicalZhihuLink, readZhihuCitation} from './zhihu-citation.mjs';
 
 function node(tag, text) {
   const el = document.createElement(tag);
   if (text) el.textContent = text;
   return el;
 }
-function zhihuLink(raw) {
-  try {
-    const url = new URL(raw);
-    if (url.protocol === 'https:' && !url.username && !url.password && !url.port
-      && ['zhihu.com','www.zhihu.com','zhuanlan.zhihu.com'].includes(url.hostname)
-      && /^\/(?:p\/\d+|question\/\d+(?:\/answer\/\d+)?|answer\/\d+)\/?$/.test(url.pathname)) return url.origin + url.pathname;
-  } catch {}
-  return '';
-}
-
 export function mountExchangeZhihu(root) {
   const heading = node('h3');
   const controls = node('form');
@@ -35,13 +26,16 @@ export function mountExchangeZhihu(root) {
   const note = node('p');
   const status = node('p');
   status.setAttribute('role','status');
+  const back = node('a');
+  back.className = 'exchange-zhihu-back';
   const results = node('ul');
   const more = node('button');
   more.type = 'button';
-  root.replaceChildren(heading,controls,note,status,results,more);
+  root.replaceChildren(heading,back,controls,note,status,results,more);
   let items, indexError, request, live, error;
   let limit = 4;
   let title = '';
+  let returnTo = '';
   function clearSearch() {
     request?.abort();
     request = live = error = undefined;
@@ -49,6 +43,8 @@ export function mountExchangeZhihu(root) {
   }
   function render() {
     heading.textContent = t('知乎资料','Zhihu sources');
+    back.textContent = t('返回来稿初筛','Back to manuscript screening');
+    back.hidden = !returnTo;
     query.placeholder = t('作品名或题材词','Title or topic');
     query.setAttribute('aria-label',query.placeholder);
     mode.setAttribute('aria-label',t('检索范围','Search scope'));
@@ -76,7 +72,7 @@ export function mountExchangeZhihu(root) {
     for (const row of rows.slice(0,limit)) {
       const li = node('li');
       const link = node('a',row.title);
-      link.href = zhihuLink(row.url);
+      link.href = canonicalZhihuLink(row.url);
       link.rel = 'noopener noreferrer';
       link.target = '_blank';
       link.translate = false;
@@ -85,6 +81,20 @@ export function mountExchangeZhihu(root) {
       if (detail) li.append(node('small',detail));
       const quote = offline ? null : live.findings.find(item => item.sourceId === row.id);
       if (quote) li.append(node('blockquote',quote.quote));
+      const citation = readZhihuCitation({title:row.title,url:row.url,provenance:offline?'index':'live',
+        topic:offline?row.topic:live.topic,foundAt:offline?row.foundAt:undefined,author:offline?undefined:row.author,
+        quoteMatched:offline?row.quoteMatched:Boolean(quote && typeof quote.quote==='string' && quote.quote
+          && typeof row.snippet==='string' && row.snippet.includes(quote.quote))});
+      if (citation) {
+        const use = node('button',t('带回初筛','Take to screening'));
+        use.type = 'button';
+        use.className = 'zhihu-add-to-screening import-action';
+        use.onclick = () => {
+          document.dispatchEvent(new CustomEvent('screening:stage-zhihu',{detail:citation}));
+          location.hash = returnTo || '#screening';
+        };
+        li.append(use);
+      }
       results.append(li);
     }
     more.hidden = rows.length <= limit;
@@ -102,7 +112,7 @@ export function mountExchangeZhihu(root) {
       const records = [...(supplementary?.items || []),...data.items];
       const seen=new Set();
       items = records.filter(row=>{
-        const url=zhihuLink(row?.url);
+        const url=canonicalZhihuLink(row?.url);
         if (!url || typeof row.title!=='string' || seen.has(url)) return false;
         seen.add(url);
         return true;
@@ -131,7 +141,7 @@ export function mountExchangeZhihu(root) {
       const data = await result.json();
       if (request !== controller) return;
       if (!result.ok || !Array.isArray(data.sources)) throw new Error(data.error?.message || t('检索暂不可用。','Search is unavailable.'));
-      live = {sources:data.sources.filter(row => row?.title && zhihuLink(row.url)),findings:Array.isArray(data.findings) ? data.findings : [],notice:data.notice};
+      live = {topic,sources:data.sources.filter(row => row?.title && canonicalZhihuLink(row.url)),findings:Array.isArray(data.findings) ? data.findings : [],notice:data.notice};
     } catch (problem) {
       if (request === controller) error = problem.message || t('检索失败，请稍后重试。','Search failed. Please retry.');
     } finally {
@@ -145,16 +155,18 @@ export function mountExchangeZhihu(root) {
   if (!staticPages) siteFetch('/api/zhihu/status').then(response => response.ok && response.json()).then(state => {
     if (state?.configured) { mode.add(searchMode); mode.add(agentMode); render(); }
   }).catch(() => {});
-  function setTitle(next, replaceQuery = false) {
+  function setTitle(next, replaceQuery = false, path = '') {
     const value = typeof next === 'string' ? next.trim().replace(/[\r\n]+/g,' ').slice(0,80) : '';
     if (title === value && !replaceQuery) return;
     title = value;
+    returnTo = /^#screening(?:\/with\/[a-z0-9-]+)?$/u.test(path) ? path : '';
+    if (returnTo) back.href = returnTo;
     query.value = title;
     clearSearch();
     render();
   }
-  return {setTitle, openTitle(next) {
-    setTitle(next, true);
+  return {setTitle, openTitle(next,path) {
+    setTitle(next,true,path);
     query.focus();
   }};
 }

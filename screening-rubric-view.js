@@ -1,6 +1,6 @@
 import {t} from './language.js';
 import {intakeTasks as taskLabels,planIntakeReview} from './intake-rubric.mjs';
-import {scenePairJudgments,screeningPairKey} from './screening-intake.mjs';
+import {manualPairLimit,manualPassageLimit,resolveManualScreeningPair,scenePairJudgments,screeningPairKey} from './screening-intake.mjs';
 
 const votePrefix='story-diagnosis.rubric-votes.';
 const choices={accepted:['接受线索','Accept cue'],falsePositive:['误报','False positive'],missed:['确认漏检','Missed cue'],unresolved:['待补证','Evidence pending']};
@@ -31,6 +31,113 @@ function action(copy,onClick) {
   btn.type='button';btn.onclick=onClick;
   return btn;
 }
+async function editPairSource({pair,sourceRecord,load,onChange,trigger}) {
+  const dialog=node('dialog','','screening-pair-editor');
+  dialog.id='screening-pair-editor';dialog.translate=false;
+  dialog.setAttribute('aria-labelledby','screening-pair-heading');
+  const header=node('header'),heading=node('h2',pair?t('修改两处原文','Edit source passages'):t('从原文补选片段','Select source passages'));
+  heading.id='screening-pair-heading';
+  const close=action(t('取消','Cancel'),()=>dialog.close());
+  close.autofocus=true;header.append(heading,close);
+  const body=node('div','','screening-pair-body'),status=node('p',t('正在核对稿件版本…','Checking manuscript version…'));
+  status.setAttribute('role','status');
+  const footer=node('footer'),apply=action(t('加入判断草稿','Add to decision draft'),stage);
+  apply.id='screening-pair-apply';apply.classList.add('primary');apply.disabled=true;
+  footer.append(status,apply);dialog.append(header,body,footer);
+  document.body.append(dialog);
+  const leave=()=>dialog.close();
+  window.addEventListener('hashchange',leave);
+  dialog.addEventListener('close',()=>{
+    window.removeEventListener('hashchange',leave);
+    dialog.remove();
+    (trigger.isConnected?trigger:document.querySelector('#screening-save'))?.focus({preventScroll:true});
+  },{once:true});
+  dialog.showModal();
+
+  const key=pair ? screeningPairKey(pair) : 'manual:'+crypto.randomUUID();
+  let chapters;
+  const fields=[];
+  const judgment=node('select');
+  judgment.id='screening-pair-edit-judgment';
+  judgment.add(new Option(t('选择编辑判断','Choose editorial judgment'),''));
+  for (const [value,labels] of Object.entries(scenePairJudgments)) judgment.add(new Option(t(...labels),value));
+  judgment.value=pair?.manual ? pair.judgment : '';
+  const judgmentLabel=node('label');
+  judgmentLabel.append(node('span',t('这两处原文是什么关系？','How are these passages related?')),judgment);
+  judgment.onchange=()=>{status.textContent='';};
+
+  function stage() {
+    const evidence=fields.map(item=>item.reference);
+    if (!judgment.value || !evidence[0] || (!evidence[1] && judgment.value!=='missing')) {
+      status.textContent=t('请选第一处原文并填写判断。只有「仍缺回应」可不选第二处。','Select the first passage and choose a judgment. Only “Response still missing” allows one passage.');
+      return;
+    }
+    const review={evidence:evidence.filter(Boolean),judgment:judgment.value};
+    try {
+      const resolved=resolveManualScreeningPair(key,review,chapters);
+      if (onChange(key,review,resolved,sourceRecord)) dialog.close();
+      else status.textContent=t('来稿或已存判断有更新。请关闭并重新打开原文。','The manuscript or saved decision changed. Close and reopen the source.');
+    } catch {status.textContent=t('请选择两处互不重叠的原文。','Select two passages that do not overlap.');}
+  }
+
+  try {
+    chapters=await load(sourceRecord);
+    if (!dialog.open) return;
+  } catch {
+    status.textContent=t('无法核对这版稿件。请关闭并重新打开来稿。','This manuscript version could not be verified. Close and reopen the manuscript.');
+    return;
+  }
+  body.append(node('p',t('在下面的章段原文中选中文字，再使用取段按钮。完成后回到初筛点击「保存判断」。','Highlight text in a chapter and use the capture button. Then use “Save decision” in the screening form.')));
+  for (let index=0;index<2;index++) {
+    const group=node('section'),prior=pair?.evidence[index];
+    const chapterLabel=node('label'),chapterSelect=node('select'),source=node('textarea');
+    const caption=node('span',index===0?t('第一处 · 请求或动作','First passage · request or action'):t('第二处 · 回应或行为','Second passage · response or action'));
+    chapterSelect.id='screening-pair-chapter-'+index;
+    source.id='screening-pair-source-'+index;
+    source.readOnly=true;source.rows=5;
+    source.setAttribute('aria-label',index===0?t('第一处待选原文','Source for the first passage'):t('第二处待选原文','Source for the second passage'));
+    chapterLabel.append(caption,chapterSelect);
+    for (const chapter of chapters) chapterSelect.add(new Option(chapter.title,chapter.id));
+    chapterSelect.value=prior?.chapterId || chapters[0]?.id;
+    const preview=node('blockquote'),summary=node('small'),field={reference:null};
+    const findChapter=()=>chapters.find(chapter=>chapter.id===chapterSelect.value);
+    const showChapter=()=>{source.value=findChapter()?.text || '';source.scrollTop=0;source.setSelectionRange(0,0);};
+    chapterSelect.onchange=showChapter;
+    const showReference=()=>{
+      const item=field.reference;
+      const chapter=chapters.find(({id})=>id===item?.chapterId);
+      preview.textContent=chapter?chapter.text.slice(item.start-chapter.start,item.end-chapter.start):'';
+      preview.hidden=!item;
+      summary.textContent=item?chapter.title+' ['+item.start+', '+item.end+')':t('尚未取段','No passage captured');
+    };
+    if (prior) {
+      const chapter=findChapter();
+      if (chapter) field.reference={chapterId:chapter.id,chapterFingerprint:chapter.fingerprint,start:prior.start,end:prior.end};
+    }
+    fields.push(field);
+    showChapter();showReference();
+    const capture=action(t('取选中文字','Capture selected text'),()=>{
+      const start=source.selectionStart,end=source.selectionEnd,chapter=findChapter();
+      const selected=chapter?.text.slice(start,end) || '';
+      if (!selected.trim() || !selected.isWellFormed() || selected.length>manualPassageLimit) {
+        status.textContent=t('请选取非空原文，每处最多 '+manualPassageLimit+' 个字符位置。','Select a non-empty passage of up to '+manualPassageLimit+' UTF-16 units.');
+        return;
+      }
+      field.reference={chapterId:chapter.id,chapterFingerprint:chapter.fingerprint,start:chapter.start+start,end:chapter.start+end};
+      showReference();status.textContent=t('已取段。','Passage captured.');
+    });
+    capture.id='screening-pair-capture-'+index;
+    const tools=node('div','','rubric-actions');
+    tools.append(capture);
+    if (index===1) {
+      tools.append(action(t('清除第二处','Clear second passage'),()=>{
+        field.reference=null;showReference();status.textContent='';
+      }));
+    }
+    group.append(chapterLabel,source,tools,summary,preview);body.append(group);
+  }
+  body.append(judgmentLabel);status.textContent='';apply.disabled=false;
+}
 function positionMarker(first,total) {
   if(!Number.isSafeInteger(total)||total<=0||!first||!Number.isInteger(first.start)||first.start<0||first.start>=total)return;
   const percent=Math.round(100*first.start/total);
@@ -46,8 +153,19 @@ function positionMarker(first,total) {
   marker.append(track,value);
   return marker;
 }
-export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,pairJudgment,onPairJudgment,isLocked,preview=false}) {
-  let rubric,task='vertical-live',scope='unknown',genre='',openIds=new Set(),feedback='',loading='idle',record,fingerprint,readingOpen=false,pairedOpen=false;
+export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,pairJudgment,onPairJudgment,loadPairSource,onManualPair,isLocked,preview=false}) {
+  let rubric,task='vertical-live',scope='unknown',genre='',openIds=new Set(),feedback='',loading='idle',record,pairSource,readingOpen=false,pairedOpen=false;
+  let manualPairs=new Map();
+  function changeManualPair(key,review,resolved,sourceRecord) {
+    if (!onManualPair(key,review,sourceRecord)) return false;
+    if (review) manualPairs.set(key,{...resolved,evidence:resolved.passages});
+    else manualPairs.delete(key);
+    render();
+    return true;
+  }
+  function sourceEditor(pair,trigger) {
+    editPairSource({pair,trigger,sourceRecord:pairSource,load:loadPairSource,onChange:changeManualPair});
+  }
   function render() {
     root.replaceChildren();
     if(!rubric) {
@@ -89,11 +207,12 @@ export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,pairJud
     }
     samples.append(points,node('small',t('取样覆盖本次导入的正文。请回读开篇让观众期待的结果，再找一次回应这份期待的行为，核对两处原句。','Sample positions refer to the supplied text. Locate what the opening promises viewers, then find a later action that answers that promise. Cite both passages.')));
     handoff.append(samples);root.append(handoff);
-    const pairs=rubric.sceneCandidates || [];
+    const pairs=new Map((rubric.sceneCandidates || []).map(pair=>[screeningPairKey(pair),pair]));
+    for (const [key,pair] of manualPairs) pairs.set(key,pair);
     const paired=node('details','','rubric-paired');
     paired.open=pairedOpen;
     paired.ontoggle=()=>{if(paired.isConnected)pairedOpen=paired.open;};
-    paired.append(node('summary',t('连读人物的请求与回应','Read requests and responses together')+(pairs.length?' · '+pairs.length:t(' · 手工核对',' · Manual check'))));
+    paired.append(node('summary',t('连读人物的请求与回应','Read requests and responses together')+(pairs.size?' · '+pairs.size:t(' · 手工核对',' · Manual check'))));
     paired.append(node('p',t('先找到说话或行动，再找对方的回应。以下邻近片段只供复核，请确认同场关系；未出现回应时，记下需要补读的段落。','Find an utterance or action and the other person’s response. Nearby passages are prompts for verification: check that they belong to the same exchange. If a response is missing, record the passage to request.')));
     const checksList=node('ol','','rubric-pair-checks');
     for(const copy of [
@@ -102,10 +221,17 @@ export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,pairJud
       ['前后谁能决定什么？分别标明时间和场景，保留受影响者尚未作出的回应。','Who can decide what before and after? Mark each time and setting, including responses that have not yet appeared.']
     ])checksList.append(node('li',t(...copy)));
     paired.append(checksList);
-    if(!pairs.length)paired.append(node('p',t('未找到可自动成对的片段。仍需通读上述三项，不能据此暂缓稿件。','No pair was located automatically. Review the three checks manually before deciding on the manuscript.'),'rubric-gap'));
-    for(const [index,pair] of pairs.entries()) {
+    if(!pairs.size)paired.append(node('p',t('未找到可自动成对的片段。仍需通读上述三项，不能据此暂缓稿件。','No pair was located automatically. Review the three checks manually before deciding on the manuscript.'),'rubric-gap'));
+    if (loadPairSource) {
+      const add=action(t('从原文补选两处','Select two source passages'),event=>sourceEditor(null,event.currentTarget));
+      add.id='screening-add-pair';
+      add.disabled=Boolean(isLocked?.()) || manualPairs.size>=manualPairLimit;
+      paired.append(add);
+    }
+    for(const [index,pair] of [...pairs.values()].entries()) {
       const pairBox=node('section','','rubric-pair');
-      pairBox.append(node('h4',t(pair.title,pair.titleEn)),node('p',t(pair.question,pair.questionEn)));
+      pairBox.append(node('h4',pair.manual?t('编辑选段','Editor-selected passages'):t(pair.title,pair.titleEn)));
+      if (!pair.manual) pairBox.append(node('p',t(pair.question,pair.questionEn)));
       const passages=node('div','','rubric-pair-passages');
       for(const [index,evidence] of pair.evidence.entries()) {
         const figure=node('figure','','rubric-citation');
@@ -119,7 +245,11 @@ export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,pairJud
         figure.append(controls);passages.append(figure);
       }
       pairBox.append(passages);
-      if (onPairJudgment) {
+      if (pair.manual) {
+        const decision=node('p',t(...scenePairJudgments[pair.judgment]));
+        decision.dataset.manualPairJudgment=pair.key;
+        pairBox.append(decision);
+      } else if (onPairJudgment) {
         const key=screeningPairKey(pair);
         const label=node('label','','rubric-vote'),judgment=node('select');
         judgment.dataset.pairJudgment=key;
@@ -131,9 +261,24 @@ export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,pairJud
         label.append(node('span',t('第 '+(index+1)+' 组编辑判断','Editorial judgment for pair '+(index+1))),judgment);
         pairBox.append(label);
       }
+      if (loadPairSource) {
+        const tools=node('div','','rubric-actions');
+        const replace=action(pair.manual?t('修改取段或判断','Edit passages or judgment'):t('修改两处原文','Edit source passages'),
+          event=>sourceEditor(pair,event.currentTarget));
+        replace.dataset.editPair=screeningPairKey(pair);replace.disabled=Boolean(isLocked?.());
+        tools.append(replace);
+        if (pair.manual) {
+          const remove=action(pair.key.startsWith('manual:')?t('移除编辑选段','Remove editor selection'):t('恢复规则候选','Restore suggested passages'),
+            ()=>changeManualPair(pair.key,null,null,pairSource));
+          remove.dataset.removePair=pair.key;remove.disabled=Boolean(isLocked?.());
+          tools.append(remove);
+        }
+        pairBox.append(tools);
+      }
       paired.append(pairBox);
     }
     root.append(paired);
+    const fingerprint=pairSource?.fingerprint;
     for(const dim of rubric.dimensions) {
       const group=node('details','','rubric-dimension');
       group.dataset.dimension=dim.id;
@@ -198,13 +343,17 @@ export function mountRubric(root,{openEvidence,citeEvidence,onTaskChange,pairJud
         judgment.value=pairJudgment(judgment.dataset.pairJudgment);
         judgment.disabled=Boolean(isLocked?.());
       }
+      for (const button of root.querySelectorAll('#screening-add-pair,[data-edit-pair],[data-remove-pair]')) {
+        button.disabled=Boolean(isLocked?.()) || (button.id==='screening-add-pair' && manualPairs.size>=manualPairLimit);
+      }
     },
-    set(data,id,sourceFingerprint) {
+    set(data,id,sourceRecord,editorPairs=[]) {
       if(record!==id) {
         const first=data?.dimensions?.find(d=>d.evidence.length) || data?.dimensions?.[0];
         openIds=new Set(first?[first.id]:[]);feedback='';readingOpen=false;pairedOpen=false;
       }
-      record=id;fingerprint=sourceFingerprint;loading='idle';rubric=data;render();
+      manualPairs=new Map(editorPairs.map(pair=>[pair.key,{...pair,evidence:pair.passages}]));
+      record=id;pairSource=sourceRecord;loading='idle';rubric=data;render();
     },
     pending(){rubric=undefined;loading='loading';render();},
     failed(){rubric=undefined;loading='failed';render();}

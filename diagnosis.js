@@ -15,6 +15,8 @@ import { createSceneDialog } from './scene-dialog.js';
 import { setupDevelopment } from './development.js';
 import { setupAdaptationSpec } from './adaptation-spec.js';
 import { mountEvaluationPanel } from './evaluation-panel.js';
+import { mountPracticeReview, practiceReviewRoute, readPracticeReview } from './first-review.js';
+import { describeZhihuCitation, readZhihuCitation, zhihuCitationLabels } from './zhihu-citation.mjs';
 
 const samples = document.querySelector('#samples');
 const templateSample = document.querySelector('#template-open-sample');
@@ -168,12 +170,104 @@ projects = setupProjects({
 const intakeHandoff = document.getElementById('screening-handoff');
 let intakeCandidate;
 let intakeMandate;
+const practicePanel = document.getElementById('first-review-workbench-review');
+const practiceHeading = document.getElementById('first-review-workbench-heading');
+const practiceLoad = document.getElementById('first-review-workbench-load');
+const practiceStatus = document.getElementById('first-review-workbench-status');
+const practiceRetry = document.getElementById('first-review-workbench-retry');
+let practiceSelection;
+let practiceRun = 0;
+
+function showPracticeChapter() {
+  practicePanel.hidden = practiceSelection?.index !== chapterIndex;
+}
+
+function clearPracticeSelection() {
+  practiceSelection = undefined;
+  showPracticeChapter();
+  mountPracticeReview(false);
+}
+
+function showPracticeStatus(state) {
+  practiceLoad.hidden = !state;
+  practiceRetry.hidden = state !== 'error';
+  practiceLoad.dataset.state = state;
+  practiceStatus.textContent = state === 'error'
+    ? t('暂时无法打开这段样稿。可重试或返回初审练习。', 'This sample passage could not open. Try again or return to the practice review.')
+    : state ? t('正在打开原稿和所选场景…', 'Opening the manuscript and selected scene…') : '';
+}
+
+async function openPracticeReview() {
+  if (location.hash !== practiceReviewRoute) return;
+  const run = ++practiceRun;
+  const isCurrent = () => run === practiceRun && location.hash === practiceReviewRoute;
+  showPracticeStatus('loading');
+  try {
+    const review = await readPracticeReview();
+    if (!isCurrent()) return;
+    if (!review) throw new Error('Missing practice scene');
+    const {sample, passage} = review;
+    if (activeSampleId !== sample.id || story.value !== sample.text) {
+      if (!confirmSampleReplacement()) {
+        location.replace('#first-review');
+        return;
+      }
+      setSample(sample);
+    }
+    if (!currentReport) await requestDiagnosis(false);
+    if (!isCurrent()) return;
+    const index = currentReport?.chapters.findIndex(chapter => passage.start >= chapter.start && passage.end <= chapter.end);
+    if (index == null || index < 0 || story.value.slice(passage.start, passage.end) !== passage.quote) {
+      throw new Error('The practice scene does not match the current report');
+    }
+    practiceSelection = {index, passage};
+    mountPracticeReview(true);
+    chapterIndex = index;
+    switchReviewView(true);
+    story.setSelectionRange(passage.start, passage.end);
+    showPracticeStatus('');
+    practiceHeading.focus({preventScroll:true});
+    practiceHeading.scrollIntoView({block:'start'});
+  } catch {
+    if (!isCurrent()) return;
+    showPracticeStatus('error');
+    practiceRetry.focus();
+  }
+}
+
+function syncPracticeRoute() {
+  if (location.hash === practiceReviewRoute) void openPracticeReview();
+  else {
+    practiceRun++;
+    clearPracticeSelection();
+    showPracticeStatus('');
+  }
+}
+
+practiceRetry.addEventListener('click', openPracticeReview);
+document.getElementById('first-review-workbench-locate').addEventListener('click', () => {
+  if (practiceSelection) locate(practiceSelection.passage);
+});
+document.addEventListener('desk:view', syncPracticeRoute);
+document.addEventListener('desk:language', () => showPracticeStatus(practiceLoad.dataset.state));
 
 function showIntakeHandoff() {
   intakeHandoff.hidden = !intakeCandidate;
   if (!intakeCandidate) return;
   document.getElementById('screening-handoff-state').textContent = t(...screeningDecisions[intakeCandidate.decision]);
   document.getElementById('screening-handoff-reason').textContent = intakeCandidate.reason ? ' · ' + intakeCandidate.reason : '';
+  const citation = readZhihuCitation(intakeCandidate.zhihuCitation);
+  document.getElementById('screening-handoff-citation').hidden = !citation;
+  if (citation) {
+    const labels = zhihuCitationLabels(t);
+    const link = document.getElementById('screening-handoff-citation-link');
+    link.href = citation.url;
+    link.textContent = citation.title;
+    document.getElementById('screening-handoff-citation-label').textContent = labels.heading;
+    document.getElementById('screening-handoff-citation-origin').textContent = describeZhihuCitation(citation,t);
+    document.getElementById('screening-handoff-citation-supports').textContent = labels.supports + ' · ' + citation.supports;
+    document.getElementById('screening-handoff-citation-verify').textContent = labels.verify + ' · ' + citation.verify;
+  }
   const mandatePanel = document.getElementById('mandate-handoff');
   mandatePanel.hidden = !intakeMandate;
   if (!intakeMandate) return;
@@ -343,6 +437,7 @@ function invalidateReport() {
   intakeCandidate = undefined;
   intakeMandate = undefined;
   showIntakeHandoff();
+  clearPracticeSelection();
   reviewTransfer.reset();
   adaptationSpec.reset();
   assessmentDetails.open = false;
@@ -577,6 +672,7 @@ function selectChapter(index, scrollSource = false) {
   const chapter = currentReport?.chapters[index];
   if (!chapter) return;
   chapterIndex = index;
+  showPracticeChapter();
   let matchIndex = directoryIndices.indexOf(index);
   if (matchIndex < 0) {
     chapterSearch.value = '';
@@ -1097,6 +1193,7 @@ async function loadSamples() {
       option.value = sample.id;
       samples.append(option);
     }
+    samples.value = activeSampleId;
   } catch {
     samples.disabled = true;
     sampleStatus.hidden = false;
@@ -1105,18 +1202,30 @@ async function loadSamples() {
   }
 }
 
-function loadSample(id) {
-  const sample = sampleText.get(id);
-  if (!sample || !confirmReviewReset('切换样稿')) return false;
+function setSample(sample) {
   cancelImport();
   setImportStatus('', importHelp);
-  activeSampleId = samples.value = id;
+  activeSampleId = samples.value = sample.id;
+  projectSampleText = '';
   story.value = sample.text;
   manuscriptTitle.value = sample.title;
   invalidateReport();
   samples.closest('details').open = false;
+}
+
+function loadSample(id) {
+  const sample = sampleText.get(id);
+  if (!sample || !confirmReviewReset('切换样稿')) return false;
+  setSample(sample);
   requestDiagnosis(true);
   return true;
+}
+
+function confirmSampleReplacement() {
+  if (story.value.trim() && !chapterNotes.size && !cooperation.isDirty() && !adaptationSpec.snapshot()) {
+    return window.confirm(t('当前编辑区已有稿件。要换成示例稿件吗？','Replace the current manuscript with the example?'));
+  }
+  return confirmReviewReset('切换样稿');
 }
 
 samples.addEventListener('change', () => {
@@ -1277,6 +1386,7 @@ document.addEventListener('desk:language', () => {
 });
 loadSamples();
 updateIntake();
+syncPracticeRoute();
 
 initTaskTemplates({
   openInternational: () => {

@@ -3,6 +3,8 @@ import { analyzeManuscript } from './manuscript.mjs';
 import { buildIntakeRubric, intakeRubricVersion, intakeTasks, manuscriptOrigins, manuscriptScopes } from './intake-rubric.mjs';
 import { addScreenedProject, findScreenedProject, getProject, getScreening, readScreenings, revisionConflict, updateScreening } from './project-store.js';
 
+import {readZhihuCitation} from './zhihu-citation.mjs';
+
 export const screeningDecisions = {
   pending:['待初筛','Pending'], shortlist:['入选复审','Shortlisted'],
   insufficient:['待补材料','Materials requested'], hold:['暂缓','On hold']
@@ -14,22 +16,51 @@ export const scenePairJudgments = {
   unrelated:['跨场或无关','Different scene or unrelated'],
   missing:['仍缺回应','Response still missing'],
 };
+export const manualPassageLimit = 480;
+export const manualPairLimit = 24;
+const automaticPairKey = /^chapter-\d+:\d+:\d+\|chapter-\d+:\d+:\d+$/u;
+const manualPairKey = /^manual:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u;
 
 export function screeningPairKey(pair) {
+  if (pair.key) return pair.key;
   return pair.evidence.map(({chapterId,start,end})=>chapterId+':'+start+':'+end).join('|');
 }
 
-export function savedPairJudgments(record) {
-  const review=record.pairReview;
-  return record.fingerprint && review?.fingerprint===record.fingerprint ? review.judgments || {} : {};
+function currentPairReview(record) {
+  return record.fingerprint && record.pairReview?.fingerprint===record.fingerprint ? record.pairReview : {};
 }
+
+export const savedPairJudgments = record => currentPairReview(record).judgments || {};
+export const savedManualPairs = record => currentPairReview(record).manualPairs || {};
 
 export function validPairJudgmentPatch(patch) {
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return false;
   const entries=Object.entries(patch);
   return entries.length<=3 && entries.every(([key,judgment])=>
-    /^chapter-\d+:\d+:\d+\|chapter-\d+:\d+:\d+$/u.test(key)
+    automaticPairKey.test(key)
     && (judgment==='' || Object.hasOwn(scenePairJudgments,judgment)));
+}
+
+export function validManualPairPatch(patch) {
+  if (!patch || typeof patch!=='object' || Array.isArray(patch)) return false;
+  const entries=Object.entries(patch);
+  return entries.length<=manualPairLimit*2 && entries.every(([key,pair])=>
+    (automaticPairKey.test(key) || manualPairKey.test(key)) &&
+    (pair===null || (Object.hasOwn(scenePairJudgments,pair?.judgment) && Array.isArray(pair.evidence) &&
+      (pair.evidence.length===2 || (pair.evidence.length===1 && pair.judgment==='missing')) &&
+      pair.evidence.every(passage=>passage && /^chapter-\d+$/u.test(passage.chapterId) &&
+        /^[0-9a-f]{64}$/u.test(passage.chapterFingerprint) && Number.isSafeInteger(passage.start) &&
+        Number.isSafeInteger(passage.end) && passage.start>=0 && passage.end>passage.start &&
+        passage.end-passage.start<=manualPassageLimit))));
+}
+
+export function mergeManualPairs(saved,patch) {
+  const result={...saved};
+  for (const [key,pair] of Object.entries(patch || {})) {
+    if (pair===null) delete result[key];
+    else result[key]=pair;
+  }
+  return result;
 }
 const adaptationStatuses = new Set(['unknown','unadapted','adapted']);
 
@@ -115,6 +146,30 @@ export async function verifiedScreeningSource(candidate) {
   return project.text;
 }
 
+export async function screeningPairChapters(text) {
+  return Promise.all(analyzeManuscript(text).chapters.map(async ({id,title,start,end})=>{
+    const excerpt=text.slice(start,end);
+    return {id,title,start,end,text:excerpt,fingerprint:await fingerprintOf(excerpt)};
+  }));
+}
+
+export function resolveManualScreeningPair(key,pair,chapters) {
+  if (!pair || !validManualPairPatch({[key]:pair})) throw new Error('paired-evidence-invalid');
+  const passages=pair.evidence.map(({chapterId,chapterFingerprint,start,end})=>{
+    const chapter=chapters.find(item=>item.id===chapterId);
+    if (!chapter || chapter.fingerprint!==chapterFingerprint || start<chapter.start || end>chapter.end) {
+      throw new Error('paired-evidence-invalid');
+    }
+    const excerpt=chapter.text.slice(start-chapter.start,end-chapter.start);
+    if (!excerpt.trim() || !excerpt.isWellFormed()) throw new Error('paired-evidence-invalid');
+    return {chapterId,chapterTitle:chapter.title,start,end,excerpt};
+  });
+  if (passages.length===2 && passages[0].start<passages[1].end && passages[1].start<passages[0].end) {
+    throw new Error('paired-evidence-invalid');
+  }
+  return {key,passages,judgment:pair.judgment,manual:true};
+}
+
 export function resolveScreeningPairs(text,rubric,judgments={}) {
   return (rubric.sceneCandidates || []).map(pair=>{
     if (pair.evidence.length!==2) throw new Error('paired-evidence-invalid');
@@ -130,22 +185,45 @@ export function resolveScreeningPairs(text,rubric,judgments={}) {
 }
 
 export async function getScreeningPairHandoff(record,rubric) {
-  if (!rubric.sceneCandidates?.length) return [];
-  return resolveScreeningPairs(await verifiedScreeningSource(record),rubric,savedPairJudgments(record));
+  const manual=savedManualPairs(record);
+  if (!rubric.sceneCandidates?.length && !Object.keys(manual).length) return [];
+  const source=await verifiedScreeningSource(record);
+  return resolveScreeningPairHandoff(record,source,rubric);
 }
 
-async function savePairReview(projectId,revision,changes,patch) {
+export async function resolveScreeningPairHandoff(record,source,rubric) {
+  const manual=savedManualPairs(record);
+  const automatic=resolveScreeningPairs(source,rubric,savedPairJudgments(record));
+  if ((automatic.length || Object.keys(manual).length) && record.fingerprint &&
+      await fingerprintOf(source)!==record.fingerprint) throw new Error('source-unavailable');
+  if (!Object.keys(manual).length) return automatic;
+  const chapters=await screeningPairChapters(source);
+  const pairs=new Map(automatic.map(pair=>[pair.key,pair]));
+  for (const [key,pair] of Object.entries(manual)) pairs.set(key,resolveManualScreeningPair(key,pair,chapters));
+  return [...pairs.values()];
+}
+
+async function savePairReview(projectId,revision,changes,patch,manualPatch,manualFingerprint) {
   const record=await getScreening(projectId);
   if (!record || record.revision!==revision) throw revisionConflict();
   const rubric=await getScreeningRubric(record);
-  const pairs=await getScreeningPairHandoff(record,rubric);
+  const source=await verifiedScreeningSource(record);
+  const pairs=resolveScreeningPairs(source,rubric);
   const judgments={...savedPairJudgments(record)};
-  for (const [key,value] of Object.entries(patch)) {
+  for (const [key,value] of Object.entries(patch || {})) {
     if (!pairs.some(pair=>pair.key===key)) throw new Error('成对证据已变更，请重新打开来稿复核。');
     if (value) judgments[key]=value;
     else delete judgments[key];
   }
-  return updateScreening(projectId,revision,{...changes,pairReview:{fingerprint:record.fingerprint,judgments}});
+  const manualPairs=mergeManualPairs(savedManualPairs(record),manualPatch);
+  if (Object.keys(manualPatch || {}).length) {
+    if (manualFingerprint!==record.fingerprint || Object.keys(manualPairs).length>manualPairLimit) {
+      throw new Error('成对证据已变更或超过数量上限，请重新打开来稿复核。');
+    }
+    const chapters=await screeningPairChapters(source);
+    for (const [key,pair] of Object.entries(manualPairs)) resolveManualScreeningPair(key,pair,chapters);
+  }
+  return updateScreening(projectId,revision,{...changes,pairReview:{fingerprint:record.fingerprint,judgments,manualPairs}});
 }
 
 export function setScreeningDecision(projectId, revision, decision, reason, adaptationStatus, profile) {
@@ -170,9 +248,19 @@ export function setScreeningDecision(projectId, revision, decision, reason, adap
       changes.task=profile.task;
     }
   }
+  if (profile?.zhihuCitation!==undefined) {
+    const citation = readZhihuCitation(profile.zhihuCitation);
+    if (profile.zhihuCitation!==null && (!citation?.supports.trim() || !citation.verify.trim())) {
+      throw new Error('请填写知乎来源支持的判断和待核事项。');
+    }
+    changes.zhihuCitation = citation && {...citation,supports:citation.supports.trim(),verify:citation.verify.trim()};
+  }
   if (profile?.pairJudgmentPatch!==undefined) {
     if (!validPairJudgmentPatch(profile.pairJudgmentPatch)) throw new Error('Invalid paired evidence judgment.');
-    if (Object.keys(profile.pairJudgmentPatch).length) return savePairReview(projectId,revision,changes,profile.pairJudgmentPatch);
+  }
+  if (profile?.manualPairPatch!==undefined && !validManualPairPatch(profile.manualPairPatch)) throw new Error('paired-evidence-invalid');
+  if (Object.keys(profile?.pairJudgmentPatch || {}).length || Object.keys(profile?.manualPairPatch || {}).length) {
+    return savePairReview(projectId,revision,changes,profile.pairJudgmentPatch,profile.manualPairPatch,profile.manualPairFingerprint);
   }
   return updateScreening(projectId,revision,changes);
 }
