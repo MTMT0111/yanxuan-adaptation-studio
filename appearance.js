@@ -1,19 +1,27 @@
 (() => {
   const key = 'story-diagnosis.appearance';
   const system = matchMedia('(prefers-color-scheme: dark)');
-  let preference = 'system';
-  const normalize = value => ['dark', 'light'].includes(value) ? value : 'system';
+  let preference = 'auto';
+  const normalize = value => ['dark', 'light', 'system'].includes(value) ? value : 'auto';
   try { preference = normalize(localStorage.getItem(key)); } catch {}
 
+  function syncField(field) {
+    if (!field) return;
+    field.value = preference === 'auto' && !field.querySelector('option[value="auto"]')
+      ? 'system' : preference;
+  }
+
   function apply() {
-    document.documentElement.dataset.theme = preference === 'system'
-      ? (system.matches ? 'dark' : 'light') : preference;
-    const field = document.getElementById('appearance');
-    if (field) field.value = preference;
+    document.documentElement.dataset.themePreference = preference;
+    document.documentElement.dataset.theme = ['dark', 'light'].includes(preference)
+      ? preference : (system.matches ? 'dark' : 'light');
+    syncField(document.getElementById('appearance'));
     document.dispatchEvent(new Event('desk:appearance'));
   }
   apply();
-  system.addEventListener('change', () => { if (preference === 'system') apply(); });
+  system.addEventListener('change', () => {
+    if (preference === 'system' || preference === 'auto') apply();
+  });
   window.addEventListener('storage', event => {
     if (event.key !== key && event.key !== null) return;
     preference = normalize(event.newValue);
@@ -21,7 +29,7 @@
   });
   document.addEventListener('DOMContentLoaded', () => {
     const field = document.getElementById('appearance');
-    field.value = preference;
+    syncField(field);
     field.addEventListener('change', () => {
       preference = normalize(field.value);
       try { localStorage.setItem(key, preference); } catch {}

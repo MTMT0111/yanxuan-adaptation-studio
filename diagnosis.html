@@ -55,17 +55,17 @@
           <input type="search" id="market-query" autocomplete="off" maxlength="100" placeholder="搜索作品、作者或改编看点" aria-label="搜索作品、作者或改编看点">
           <button type="submit" aria-label="搜索作品"><span class="market-glass" aria-hidden="true"></span></button>
         </form>
-        <a class="platform-shortlist" href="#exchange-picks"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#Columns2"></use></svg><span>选片夹</span><span class="platform-pick-count" data-pick-count>0</span></a>
         <nav aria-label="工作台导航">
           <a class="nav-link is-current" href="#exchange">作品市场</a>
           <a class="nav-link" href="#editorial-library">改编研究库</a>
-          <a class="nav-link" href="#exchange-submit">作者投稿</a>
           <a class="nav-link" href="#screening">编辑初筛</a>
         </nav>
+        <a class="platform-shortlist" href="#exchange-picks"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#Columns2"></use></svg><span>选片夹</span><span class="platform-pick-count" data-pick-count>0</span></a>
+          <a class="nav-link platform-submit" href="#exchange-submit">作者投稿</a>
         <div class="desk-preferences">
           <button type="button" class="language-toggle" id="language" lang="en" aria-label="切换到英文">EN</button>
           <details id="display-settings"><summary>显示设置</summary>
-            <div class="display-settings-body"><label for="appearance">显示模式</label><select id="appearance"><option value="system">随系统</option><option value="light">日间</option><option value="dark">夜间</option></select>
+            <div class="display-settings-body"><label for="appearance">显示模式</label><select id="appearance"><option value="auto">页面默认</option><option value="system">随系统</option><option value="light">日间</option><option value="dark">夜间</option></select>
             <label for="ambient-motion">背景动效</label><input type="checkbox" id="ambient-motion"></div>
           </details>
         </div>
@@ -83,6 +83,26 @@
     <main>
       <section id="exchange" class="ex" data-pane="exchange" aria-labelledby="ex-heading" hidden>
         <h1 id="ex-heading" class="sr-only">作品选片厅</h1>
+        <div class="shell ex-body">
+          <button type="button" id="exchange-retry-module" class="ex-outline" hidden>重新加载选片厅</button>
+          <div id="story-shelf" class="story-shelf" translate="no"></div>
+          <article id="ex-detail" class="ex-detail" tabindex="-1" translate="no" hidden></article>
+          <details id="ex-intent" class="ex-fold" hidden>
+            <summary>登记公开合作意向</summary>
+            <form id="ex-request-form" class="ex-form">
+              <p class="ex-public">意向将在 GitHub Issues 公开。请使用可公开署名，勿填写联系方式、预算底价或合同内容。</p>
+              <div class="ex-fields">
+                <label>采购方或公开署名<input name="buyerAlias" required maxlength="60" autocomplete="off"></label>
+                <label>团队身份<select name="buyerType" required></select></label>
+                <label>拟发行渠道或市场<input name="channel" required maxlength="48" autocomplete="off" placeholder="例如：北美英语竖屏短剧"></label>
+                <label class="ex-wide">希望进一步了解什么<textarea name="note" required maxlength="300" rows="3" placeholder="例如：想了解第一场样片的制作条件"></textarea></label>
+              </div>
+              <label class="ex-consent"><input name="shareConsent" type="checkbox" required>我同意公开以上意向，后续许可由双方另行确认。</label>
+              <div class="ex-form-actions"><button class="ex-solid" type="submit">准备意向草稿</button><span role="status" class="ex-result" translate="no"></span></div>
+            </form>
+          </details>
+          <div class="ex-sync"><div id="ex-state" role="status" class="ex-state" translate="no"></div><button type="button" id="ex-refresh" class="ex-text">刷新目录</button></div>
+        </div>
         <section class="feature-program shell" id="market-feature" aria-labelledby="feature-label">
           <header class="feature-tools">
             <h2 id="feature-label">选片参考</h2>
@@ -108,7 +128,7 @@
             <article class="feature-stage" id="feature-stage" aria-labelledby="feature-film">
               <figure class="feature-frame">
                 <a id="feature-image-action" href="#study-scent-of-time-wedding">
-                  <img id="feature-photo" alt="" src="/study-media/wash-0800.webp" width="967" height="553" fetchpriority="high">
+                  <img id="feature-photo" alt="" src="/study-media/wash-0800.webp" width="967" height="553" loading="lazy">
                 </a>
                 <figcaption id="feature-caption" class="feature-caption"></figcaption>
               </figure>
@@ -123,26 +143,6 @@
             <div id="feature-status" role="status" hidden></div>
           </div>
         </section>
-        <div class="shell ex-body">
-          <button type="button" id="exchange-retry-module" class="ex-outline" hidden>重新加载选片厅</button>
-          <div id="story-shelf" class="story-shelf" translate="no"></div>
-          <article id="ex-detail" class="ex-detail" tabindex="-1" translate="no" hidden></article>
-          <details id="ex-intent" class="ex-fold" hidden>
-            <summary>登记公开合作意向</summary>
-            <form id="ex-request-form" class="ex-form">
-              <p class="ex-public">意向将在 GitHub Issues 公开。请使用可公开署名，勿填写联系方式、预算底价或合同内容。</p>
-              <div class="ex-fields">
-                <label>采购方或公开署名<input name="buyerAlias" required maxlength="60" autocomplete="off"></label>
-                <label>团队身份<select name="buyerType" required></select></label>
-                <label>拟发行渠道或市场<input name="channel" required maxlength="48" autocomplete="off" placeholder="例如：北美英语竖屏短剧"></label>
-                <label class="ex-wide">希望进一步了解什么<textarea name="note" required maxlength="300" rows="3" placeholder="例如：想了解第一场样片的制作条件"></textarea></label>
-              </div>
-              <label class="ex-consent"><input name="shareConsent" type="checkbox" required>我同意公开以上意向，后续许可由双方另行确认。</label>
-              <div class="ex-form-actions"><button class="ex-solid" type="submit">准备意向草稿</button><span role="status" class="ex-result" translate="no"></span></div>
-            </form>
-          </details>
-          <div class="ex-sync"><div id="ex-state" role="status" class="ex-state" translate="no"></div><button type="button" id="ex-refresh" class="ex-text">刷新目录</button></div>
-        </div>
       </section>
       <section id="exchange-submit" class="ex shell market-form-page" data-pane="author-intake" aria-labelledby="submission-title" hidden>
         <header><h1 id="submission-title">作者投稿</h1><a href="#exchange">返回作品市场</a></header>

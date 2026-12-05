@@ -56,20 +56,32 @@ function artwork(row,showCaption=false) {
   return cover;
 }
 function card(row) {
-  const item=el('article','','shelf-card');
+  const item=el('article','','shelf-card'+(row.frame?'':' shelf-card--text'));
   const coverLink=a('',row.href,'shelf-card-link');
   coverLink.setAttribute('aria-label',t('查看作品 ','Open work ')+row.title);
-  const art=artwork(row);
   const status=row.source ? row.direct?t('开放洽谈','Open to inquiries'):t('作者来稿','Submission'):t('参考书目','Reference');
-  art.append(el('span',status,'shelf-availability'+(row.direct?' is-available':'')));
+  const badge=el('span',status,'shelf-availability'+(row.direct?' is-available':''));
+  badge.id='shelf-status-'+row.key.replace(':','-');
+  coverLink.setAttribute('aria-describedby',badge.id);
   const body=el('div','','shelf-copy');
-  const heading=el('h3',row.title);
-  const meta=el('div',[val(row,'genre'),val(row,'format')].filter(Boolean).join(' · '),'shelf-meta');
-  const byline=el('p',row.author,'shelf-author');
-  const action=el('span',row.source ? t('查看来稿','View submission') : row.detailHref ? t('查看作品与对照','View work and study') : t('查看作品资料','View work'),'catalogue-card-action');
-  const arrow=el('span','↗');arrow.setAttribute('aria-hidden','true');action.append(arrow);
-  body.append(meta,heading,byline,el('p',val(row,'hook'),'shelf-hook'),action);
-  coverLink.append(art,body);
+  if(row.frame) {
+    const art=artwork(row);
+    art.append(badge);
+    coverLink.append(art);
+  } else body.append(badge);
+  body.append(
+    el('h3',row.title),
+    el('p',row.author,'shelf-author'),
+    el('div',[val(row,'genre'),val(row,'format')].filter(Boolean).join(' · '),'shelf-meta')
+  );
+  if(!row.frame) {
+    const action=el('span',row.source?t('查看来稿','View submission'):t('查看作品资料','View work'),'catalogue-card-action');
+    const arrow=el('span','↗');
+    arrow.setAttribute('aria-hidden','true');
+    action.append(arrow);
+    body.append(el('p',val(row,'hook'),'shelf-hook'),action);
+  }
+  coverLink.append(body);
   item.append(coverLink,makePickButton(row.key));
   return item;
 }
@@ -87,11 +99,11 @@ function field(label,content) {
 
 export function mountStoryShelf(root) {
   const refs=storyShelf.map(row=>({...row,key:'ref:'+row.id,href:'#exchange-ref-'+row.id}));
-  let open=[],status='loading',catalogStale=false,typing=false,activeRef='',openedHere=false,lookupId='';
+  let open=[],status='loading',catalogStale=false,typing=false,activeRef='',lookupId='',pendingRefFocus='';
+  let refBackPending=false;
   const head=el('header','','catalogue-heading');head.id='catalogue-browser';
-  const title=el('h2'),picks=a('','#exchange-picks','shelf-picks-link');
-  const pickLabel=el('span'),pickCount=el('span','0');pickCount.dataset.pickCount='';picks.append(pickLabel,pickCount);
-  head.append(title,picks);
+  const title=el('h2');
+  head.append(title);
   const layout=el('div','','catalogue-layout');
   const sidebar=el('aside','','catalogue-sidebar'),filter=el('details','','catalogue-filters'),filterCaption=el('summary');
   const narrow=matchMedia('(max-width: 760px)');
@@ -100,7 +112,7 @@ export function mountStoryShelf(root) {
   const facets=el('div','','catalogue-facets'),reset=button('','ex-text'),done=button('','ex-solid');
   done.onclick=()=>{filter.open=false;filterCaption.focus();};
   const clearFilters=()=>change({type:'all',q:'',genre:'',format:'',page:1});
-  reset.onclick=clearFilters;
+  reset.onclick=()=>{clearFilters();filterCaption.focus();};
   filter.append(filterCaption,facets,reset,done);sidebar.append(filter);
   const results=el('div','','catalogue-results'),toolbar=el('div','','catalogue-tools');
   const searchLabel=el('label','','catalogue-search'),search=el('input');
@@ -111,10 +123,10 @@ export function mountStoryShelf(root) {
   const count=el('span','','shelf-count');count.setAttribute('role','status');
   const chips=el('div','','catalogue-chips');
   const grid=el('div','','shelf-grid'),nav=el('nav','','shelf-pagination');
-  toolbar.append(searchLabel,sortLabel,count);
-  results.append(toolbar,chips,grid,nav);layout.append(sidebar,results);
+  toolbar.append(searchLabel,count,sortLabel);
+  results.append(head,toolbar,chips,grid,nav);layout.append(sidebar,results);
   const dialog=el('dialog','','shelf-dialog');dialog.setAttribute('aria-labelledby','shelf-ref-title');
-  root.replaceChildren(head,layout,dialog);
+  root.replaceChildren(layout,dialog);
   const facetGroups={};
   for(const key of ['type','genre','format']){
     const group=el('fieldset'),legend=el('legend'),choices=el('div','','catalogue-options');
@@ -130,19 +142,31 @@ export function mountStoryShelf(root) {
       filter.open=false;filterCaption.focus();
     }
   });
-  function applyUrl(url,replace=false) {
+  function applyUrl(url,replace=false,state=replace?history.state:null) {
     const oldURL=location.href,oldHash=location.hash;
-    if(oldURL!==url.href)history[replace?'replaceState':'pushState'](null,'',url);
+    if(oldURL!==url.href)history[replace?'replaceState':'pushState'](state,'',url);
     if(oldHash!==location.hash)window.dispatchEvent(new HashChangeEvent('hashchange',{oldURL,newURL:url.href}));
   }
   function change(values,replace=false) {applyUrl(urlFor({...params(),...values}),replace);render();}
   function closeRef() {
-    if(openedHere){openedHere=false;history.back();}
-    else {applyUrl(urlFor(params()),true);syncRoute();}
+    if(refBackPending || !dialog.open)return;
+    if(history.state?.shelfReference===location.hash) {
+      refBackPending=true;
+      history.back();
+    } else applyUrl(urlFor(params()),true,null);
   }
   dialog.addEventListener('cancel',ev=>{ev.preventDefault();closeRef();});
   dialog.onclick=ev=>{if(ev.target===dialog){const r=dialog.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)closeRef();}};
-  grid.onclick=ev=>{if(ev.target.closest('a')?.hash?.startsWith('#exchange-ref-') && !ev.ctrlKey && !ev.metaKey)openedHere=true;};
+  const catalogueBody=root.parentElement;
+  catalogueBody.addEventListener('click',event=>{
+    const hash=event.target.closest('.shelf-card-link,.picks-work')?.hash;
+    if(event.defaultPrevented || !hash?.startsWith('#exchange-ref-') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+    event.preventDefault();
+    if(hash===location.hash) {
+      lookupId='';
+      syncRoute();
+    } else applyUrl(urlFor(params(),hash),false,{shelfReference:hash});
+  });
   function showRef(row) {
     const close=button('×','shelf-close');
     close.setAttribute('aria-label',t('关闭作品详情','Close work details'));
@@ -192,14 +216,21 @@ export function mountStoryShelf(root) {
       dialog.append(hero,insights,trail);
       document.dispatchEvent(new Event('shelf:rendered'));
     } else dialog.append(title);
-    if(!dialog.open){dialog.showModal();close.focus({preventScroll:true});}
+    if(!dialog.open)dialog.showModal();
+    if(!dialog.contains(document.activeElement))close.focus({preventScroll:true});
   }
-  function syncRoute() {
+  function syncRoute(refresh=false) {
     const hash=location.hash;
     const id=hash.startsWith('#exchange-ref-')?hash.slice('#exchange-ref-'.length):'';
+    if(id!==activeRef)refBackPending=false;
     if(lookupId!==id)lookupId='';
-    if(id && lookupId!==id)showRef(refs.find(row=>row.id===id));
-    else if(dialog.open){dialog.close();openedHere=false;}
+    if(id && lookupId!==id) {
+      pendingRefFocus='';
+      if(!dialog.open || id!==activeRef || refresh===true)showRef(refs.find(row=>row.id===id));
+    } else if(dialog.open) {
+      dialog.close();
+      pendingRefFocus=activeRef;
+    }
     if(activeRef!==id){
       activeRef=id;
       const selected=refs.find(row=>row.id===id);
@@ -235,9 +266,9 @@ export function mountStoryShelf(root) {
       if(oldFocus!==null)inputs.find(label=>label.firstChild.value===oldFocus)?.firstChild.focus({preventScroll:true});
     }
   }
-  function render() {
+  function render(refreshDialog=false) {
     const s=params(),rows=[...open,...refs];
-    title.textContent=t('作品目录','Title directory');pickLabel.textContent=t('选片夹','Shortlist');
+    title.textContent=t('作品目录','Title directory');
     search.placeholder=t('搜索作品、作者或看点','Search titles, authors or story hooks');
     search.setAttribute('aria-label',search.placeholder);if(search.value!==s.q)search.value=s.q;
     const active=[['q',s.q,s.q],['type',s.type!=='all',t(...modes[s.type])],
@@ -259,7 +290,7 @@ export function mountStoryShelf(root) {
       chip.onclick=()=>{
         change({[key]:key==='type'?'all':'',page:1});
         const focusTarget=document.querySelector('#market-search input, input#market-search') || search;
-        focusTarget.focus({preventScroll:true});
+        focusTarget.focus();
       };
       return chip;
     }));
@@ -271,9 +302,17 @@ export function mountStoryShelf(root) {
     const pages=Math.max(1,Math.ceil(matches.length/pageSize)),page=Math.min(s.page,pages);
     if(page!==s.page && status!=='loading') applyUrl(urlFor({...s,page},location.hash),true);
     count.textContent=t('共 '+matches.length+' 部',matches.length+' works');
+    const focused=document.activeElement;
+    const cardSelector=focused.matches('.shelf-card-link')?'a.shelf-card-link':'[data-shelf-pick]';
+    const focusKey=grid.contains(focused) && (focused.hash || focused.dataset.shelfPick);
     grid.replaceChildren(...matches.slice((page-1)*pageSize,page*pageSize).map(card));
+    if(focusKey) {
+      const next=[...grid.querySelectorAll(cardSelector)].find(item=>(item.hash || item.dataset.shelfPick)===focusKey);
+      next?.focus({preventScroll:true});
+    }
     if(!matches.length) {
-      const clear=button(t('查看全部作品','Show all works'),'ex-text');clear.onclick=()=>change({q:'',genre:'',format:'',type:'all',page:1});
+      const clear=button(t('查看全部作品','Show all works'),'ex-text');
+      clear.onclick=()=>{clearFilters();grid.querySelector('.shelf-card-link')?.focus();};
       const empty=el('div','','shelf-empty');
       let text=t('没有符合条件的作品。','No works match these filters.');
       if(!s.q&&!s.genre&&!s.format&&['direct','submission'].includes(s.type)){
@@ -306,17 +345,37 @@ export function mountStoryShelf(root) {
       for(let i=1;i<=pages;i++)if(i===1||i===pages||Math.abs(page-i)<=2)nav.append(pageLink(i,String(i),t('第 '+i+' 页','Page '+i)));
       if(page<pages)nav.append(pageLink(page+1,'›',n));
     }
-    syncRoute();
+    syncRoute(refreshDialog);
     document.dispatchEvent(new Event('shelf:rendered'));
   }
   search.oninput=()=>{change({q:search.value,page:1},typing);typing=true;};
   search.onblur=()=>{typing=false;};
-  root.addEventListener('click',event=>{
-    const href=event.target.closest('a')?.hash;
-    if(lookupId && href===location.hash && href.startsWith('#exchange-ref-')){lookupId='';openedHere=false;syncRoute();}
+  window.addEventListener('popstate',render);
+  window.addEventListener('hashchange',()=>{
+    syncRoute();
+    const hash=location.hash;
+    if(dialog.open && !dialog.contains(document.activeElement)) {
+      // The shortlist can hide the catalogue while the modal is first opened.
+      requestAnimationFrame(()=>{
+        if(location.hash===hash && dialog.open && !dialog.contains(document.activeElement)) {
+          dialog.querySelector('.shelf-close')?.focus({preventScroll:true});
+        }
+      });
+    }
+    if(!pendingRefFocus)return;
+    const refHash='#exchange-ref-'+pendingRefFocus;
+    pendingRefFocus='';
+    if(hash && hash!=='#exchange' && hash!=='#exchange-picks')return;
+    // The desk scrolls the pane and shows the shortlist during hashchange.
+    const origin=hash==='#exchange-picks'?catalogueBody.querySelector('#exchange-picks:not([hidden])'):grid;
+    const opener=origin && [...origin.querySelectorAll('.shelf-card-link,.picks-work')]
+      .find(link=>link.hash===refHash);
+    if(opener) {
+      opener.focus({preventScroll:true});
+      opener.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
   });
-  window.addEventListener('popstate',render);window.addEventListener('hashchange',syncRoute);
-  document.addEventListener('desk:language',render);
+  document.addEventListener('desk:language',()=>render(true));
   render();
   return {syncRoute,setCatalog(entries,{state='ready',stale=false}={}){
     status=state;catalogStale=stale;open=(entries||[]).map(row=>getOpen(row,stale||state!=='ready'));render();
