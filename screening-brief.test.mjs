@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildScreeningBrief, screeningBriefText } from './screening-brief.mjs';
-import { summarizeScreening } from './screening-intake.mjs';
+import { buildScreeningBrief, buildVerifiedScreeningBrief, screeningBriefText } from './screening-brief.mjs';
+import { fingerprintOf, screeningPairChapters, summarizeScreening } from './screening-intake.mjs';
 
 const source='第一章 门票\n'+'她把票根递给站长。'.repeat(16)+'\n第二章 归还\n她拒绝签字，把照片推回去。随后转身上了车。'+'脚步停住。'.repeat(12);
 const quote='她拒绝签字，把照片推回去。';
@@ -86,4 +86,29 @@ test('a v3 or missing rubric gets the same assignment and follow-up as a new scr
     assert.deepEqual(migrated,fresh);
     assert.equal(previous.summary.rubric,old);
   }
+});
+
+test('the handoff prints verified editor-selected passages, judgment and missing response',async()=>{
+  const [first,second]=await screeningPairChapters(source);
+  const fingerprint=await fingerprintOf(source);
+  const makePassage=(chapter,excerpt)=>{
+    const start=source.indexOf(excerpt,chapter.start);
+    return {chapterId:chapter.id,chapterFingerprint:chapter.fingerprint,start,end:start+excerpt.length};
+  };
+  const record={...saved,fingerprint,pairReview:{fingerprint,manualPairs:{
+    'manual:15f23e60-42c8-46a1-be09-50aa0b8293df':{judgment:'unrelated',evidence:[
+      makePassage(first,'她把票根递给站长。'),makePassage(second,quote)
+    ]},
+    'manual:e1692f81-51e1-4101-938c-9abccd25bd04':{judgment:'missing',evidence:[makePassage(second,'随后转身上了车。')]}
+  }}};
+  const brief=await buildVerifiedScreeningBrief(record,source,'en');
+  assert.deepEqual(brief.pairedEvidence.map(({judgment,passages})=>[judgment,passages.map(spans=>spans.excerpt)]),[
+    ['Different scene or unrelated',['她把票根递给站长。',quote]],
+    ['Response still missing',['随后转身上了车。']]
+  ]);
+  const exported=screeningBriefText(brief);
+  assert.match(exported,/Paired passages and editorial judgments\nSHA-256/u);
+  assert.ok(exported.includes(fingerprint));
+  assert.match(exported,/Different scene or unrelated[\s\S]*她把票根递给站长。[\s\S]*她拒绝签字，把照片推回去。/u);
+  assert.match(exported,/Response still missing[\s\S]*Second passage still missing/u);
 });

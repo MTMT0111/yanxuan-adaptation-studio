@@ -104,7 +104,8 @@
   margin-block: 13px 6px;
 }
 
-#first-review-quote {
+#first-review-quote,
+#first-review-workbench-quote {
   margin: 12px 0;
   padding: 10px 13px;
   border-inline-start: 3px solid var(--accent);
@@ -113,7 +114,8 @@
 }
 
 #first-review-quote,
-#first-review-chapter {
+#first-review-chapter,
+#first-review-workbench-quote {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.8;
@@ -138,9 +140,42 @@
   cursor: pointer;
 }
 
-#first-review-download {
-  min-height: 44px;
+.first-review-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
   margin-block-start: 16px;
+}
+
+.first-review-actions a,
+#first-review-download,
+.first-review-return {
+  min-height: 44px;
+}
+
+.first-review-actions a:not([hidden]),
+.first-review-return {
+  display: inline-flex;
+  align-items: center;
+  color: var(--link);
+}
+
+#first-review-workbench-heading {
+  scroll-margin-block-start: 100px;
+}
+
+#first-review-workbench-passage {
+  margin-block: 4px;
+  font-weight: 650;
+}
+
+#first-review-workbench-editor {
+  margin-block-start: 12px;
+}
+
+#first-review-workbench-load {
+  grid-column: 1 / -1;
 }
 
 #first-review-status:not(:empty) {

@@ -1,6 +1,7 @@
 import {registerCopy, t} from './language.js';
 import {exchangeLinks, getAuthorContact, loadExchange, makeRequestUrl, makeSubmissionUrl} from './exchange-api.mjs';
 import {mountExchangeZhihu} from './exchange-zhihu.js';
+import {readScreeningZhihuLookup} from './screening-zhihu.js';
 import {mountStoryShelf} from './story-shelf.js';
 import {storyShelf} from './story-shelf-data.mjs';
 import {makePickButton,mountShelfPicks} from './shelf-picks.js';
@@ -276,7 +277,9 @@ export function setupExchange() {
     const match = sourceRoute.exec(location.hash);
     if (!match) return;
     const work = storyShelf.find(row=>row.id===match[1]);
+    const screeningLookup = !match[1] && readScreeningZhihuLookup();
     if (work) zhihu.openTitle(work.title);
+    else if (screeningLookup) zhihu.openTitle(screeningLookup.title,screeningLookup.returnTo);
     else zhihu.setTitle('',true);
   }
   document.addEventListener('shelf:source',event=>{

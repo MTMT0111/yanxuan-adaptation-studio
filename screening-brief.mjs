@@ -1,5 +1,7 @@
 import { buildIntakeRubric, intakeRubricVersion, intakeTasks, manuscriptOrigins, manuscriptScopes, planIntakeReview } from './intake-rubric.mjs';
 import { analyzeManuscript } from './manuscript.mjs';
+import { describeZhihuCitation, readZhihuCitation, zhihuCitationLabels, zhihuCitationLines } from './zhihu-citation.mjs';
+import { resolveScreeningPairHandoff, scenePairJudgments } from './screening-intake.mjs';
 
 const decisionLabels = {shortlist:['入选复审','Shortlisted for review'], insufficient:['待补材料','Materials requested'], hold:['暂缓推进','On hold']};
 const adaptationLabels = {unknown:['待核实','Unverified'], unadapted:['尚未改编','Unadapted'], adapted:['已有改编','Already adapted']};
@@ -34,18 +36,31 @@ function citedMaterial(reason, source) {
   return {prose:prose.trim(), evidence, cases, unmatched};
 }
 
-export function buildScreeningBrief(record, source, language = 'zh', pageUrl = '') {
+function sourceRubric(record,source) {
+  const rubric=record.summary.rubric;
+  return rubric?.version===intakeRubricVersion && rubric.sourceLength===source.length
+    ? rubric : buildIntakeRubric(source,analyzeManuscript(source).chapters);
+}
+
+export async function buildVerifiedScreeningBrief(record,source,language='zh',pageUrl='') {
+  const rubric=sourceRubric(record,source);
+  const pairs=await resolveScreeningPairHandoff(record,source,rubric);
+  return buildScreeningBrief(record,source,language,pageUrl,rubric,pairs);
+}
+
+export function buildScreeningBrief(record, source, language = 'zh', pageUrl = '', verifiedRubric, pairs=[]) {
   if (!record || !Object.hasOwn(decisionLabels,record.decision) || !record.reason?.trim()) throw new Error('decision-required');
   if (!source?.trim()) throw new Error('source-unavailable');
   const requested = record.decision==='insufficient';
   const requestFields=requested ? [record.requestPassage,record.verifyQuestion] : [];
   if(requestFields.some(value=>typeof value!=='string' || !value.trim()))throw new Error('request-required');
-  if ([record.reason,...requestFields].some(value=>value.replace(/\s/gu,'').includes(source.replace(/\s/gu,'')))) throw new Error('rationale-contains-manuscript');
+  const citation = readZhihuCitation(record.zhihuCitation);
+  const citationNotes = citation ? [citation.supports,citation.verify] : [];
+  if ([record.reason,...requestFields,...citationNotes].some(value=>value.replace(/\s/gu,'').includes(source.replace(/\s/gu,'')))) throw new Error('rationale-contains-manuscript');
   const tr = (zh,en) => language === 'en' ? en : zh;
   const summary = record.summary;
   const material = citedMaterial(record.reason,source);
-  const rubric = summary.rubric?.version===intakeRubricVersion && summary.rubric.sourceLength===source.length
-    ? summary.rubric : buildIntakeRubric(source,analyzeManuscript(source).chapters);
+  const rubric = verifiedRubric || sourceRubric(record,source);
   const plan = planIntakeReview(rubric,record.scope,summary.genre);
   const task = Object.hasOwn(intakeTasks,record.task) ? record.task : 'vertical-live';
   const taskCheck = rubric.tasks?.[task]?.[0];
@@ -72,6 +87,14 @@ export function buildScreeningBrief(record, source, language = 'zh', pageUrl = '
     catch { item.link = item.path; }
   }
   const hold = record.decision === 'hold';
+  const pairedEvidence=pairs.filter(pair=>pair.judgment).map(pair=>({
+    judgment:tr(...scenePairJudgments[pair.judgment]),
+    passages:pair.passages.map(({chapterTitle,start,end,excerpt},index)=>({
+      label:tr(index===0?'先读原文':'再核对原文',index===0?'Read first':'Then verify'),
+      locator:locator({chapter:chapterTitle,start,end}),
+      excerpt
+    }))
+  }));
   return {
     title:record.title, decision:tr(...decisionLabels[record.decision]), hold, facts,
     observation:tr(...screeningObservationGoal(record.scope)),
@@ -79,7 +102,9 @@ export function buildScreeningBrief(record, source, language = 'zh', pageUrl = '
     rationale:material.prose || tr('已登记参照材料，尚需编辑补写对本稿的独立判断。','References were recorded. Ask the editor for a manuscript-specific rationale.'),
     passage, locator:passage ? locator(passage) : null,
     otherLocators:material.evidence.slice(1).map(locator), cases:material.cases,
+    pairedEvidence, pairedFingerprint:record.fingerprint,
     citationNotice:material.unmatched ? tr('一处或多处手录引文与当前原稿不符，交接前需编辑复核。','One or more manually entered citations do not match the source. Ask the editor to verify them.') : '',
+    zhihu:citation ? {citation,labels:zhihuCitationLabels(tr),provenance:describeZhihuCitation(citation,tr),lines:zhihuCitationLines(citation,tr)} : null,
     request:requested ? [
       [tr('需补读的章段或材料','Passage or material requested'),record.requestPassage.trim()],
       [tr('希望核实的因果','Causal question to verify'),record.verifyQuestion.trim()]
@@ -97,6 +122,8 @@ export function buildScreeningBrief(record, source, language = 'zh', pageUrl = '
       heading:requested ? tr('索章简报','Material request brief') : tr('单稿初筛简报','Manuscript screening brief'),
       rationale:tr('编辑判断依据','Editorial rationale'),observation:tr('本次观察目标','Reading objective'),
       evidence:tr('回查原稿','Source evidence'),missing:tr('未定位到可核对的原句，请编辑回原稿标注。','No verified passage. Ask the editor to mark the source.'),
+      paired:tr('成对原文与编辑判断','Paired passages and editorial judgments'),
+      pairedMissing:tr('第二处原文待补','Second passage still missing'),
       cases:tr('编辑引用的案例','Cases cited by the editor'),next:tr('下一步','Next step'), open:tr('待核事项','Open questions'),
       internal:tr('内部选稿参考','Internal editorial review')
     }
@@ -112,7 +139,13 @@ export function screeningBriefText(brief) {
     [labels.rationale,brief.rationale],
     ...(brief.request || []).map(([label,value])=>[label,value]),
     [labels.evidence,passage ? passage.label + ' · ' + brief.locator : labels.missing,passage && '«' + passage.excerpt + '»',...brief.otherLocators,brief.citationNotice],
+    brief.pairedEvidence.length && [labels.paired,'SHA-256 '+brief.pairedFingerprint,
+      ...brief.pairedEvidence.flatMap(({judgment,passages})=>[
+        judgment,...passages.flatMap(item=>[item.label+' · '+item.locator,'«'+item.excerpt+'»']),
+        passages.length===1 && labels.pairedMissing
+      ])],
     brief.cases.length && [labels.cases,...brief.cases.map(c=>c.title + ' · ' + c.criterion + '\n' + c.link)],
+    brief.zhihu?.lines,
     [labels.next + ' · ' + brief.action,...brief.next],
     brief.openItems.length && [labels.open,...brief.openItems]
   ];

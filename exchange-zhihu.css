@@ -15,3 +15,13 @@
 #exchange-zhihu li a { color: var(--link); text-underline-offset: 3px; font-size: 14px; }
 #exchange-zhihu li small { display: block; margin-top: 3px; }
 #exchange-zhihu blockquote { margin: 6px 0 0; border-inline-start: 2px solid var(--field-line); padding-inline-start: 8px; font-size: 13px; }
+.exchange-zhihu-back { display: inline-block; margin-bottom: 8px; }
+#exchange-zhihu .zhihu-add-to-screening { display: block; margin-top: 6px; }
+#screening-zhihu-staged, #screening-zhihu-reference {
+  margin-block: 12px; padding: 12px; border: 1px solid var(--line);
+  border-radius: 6px; overflow-wrap: anywhere;
+}
+#screening-zhihu-staged p, #screening-zhihu-reference h3 { margin: 0 0 8px; }
+#screening-zhihu-staged button { margin: 8px 8px 0 0; }
+#screening-zhihu-staged-link, #screening-zhihu-citation small { display: block; }
+#screening-zhihu-citation { margin-top: 10px; }

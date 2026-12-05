@@ -1,10 +1,13 @@
 import { registerCopy, t } from './language.js';
 import { getScreeningPairHandoff, getScreeningRubric, importScreeningFile, listScreeningCandidates,
+  mergeManualPairs, resolveManualScreeningPair, savedManualPairs, screeningPairChapters, validManualPairPatch,
   requestFieldLimit, savedPairJudgments, scenePairJudgments, screeningDecisions as decisions, setScreeningDecision,
   summarizeScreening, validPairJudgmentPatch, verifiedScreeningSource } from './screening-intake.mjs';
 import { mountScreeningBrief } from './screening-brief-view.js';
 import { screeningObservationGoal } from './screening-brief.mjs';
 import { setupSelectionDesk } from './selection-panel.js';
+import { mountScreeningZhihu } from './screening-zhihu.js';
+import { readZhihuCitation, sameZhihuCitation, zhihuCitationLines } from './zhihu-citation.mjs';
 import { calibrationReport, mountRubric } from './screening-rubric-view.js';
 import { intakeTasks, manuscriptOrigins, manuscriptScopes, planIntakeReview } from './intake-rubric.mjs';
 
@@ -57,6 +60,10 @@ function options(select, labels, all) {
   if (choices.some(item => item.value === value)) select.value = value;
 }
 
+function sameManualPair(first,second) {
+  return JSON.stringify(first || null)===JSON.stringify(second || null);
+}
+
 export function setupScreening(openReview) {
   const root = document.getElementById('screening');
   const list = field('list');
@@ -101,6 +108,11 @@ export function setupScreening(openReview) {
   const citeCase=document.createElement('button');
   citeCase.type='button';citeCase.id='screening-cite-case';citeCase.className='rubric-action';citeCase.hidden=true;
   field('reason').closest('label').after(citeCase);
+  const zhihu = mountScreeningZhihu(root,field('workspace'),citeCase,{
+    onEdit:citation=>edit(undefined,undefined,undefined,citation),
+    onBrowse:id=>{ preferredId=id; persistDrafts(); }
+  });
+  document.addEventListener('screening:stage-zhihu',event=>zhihu.stage(event.detail));
   function currentCase() {
     const id=casePanel?.dataset.studyId;
     if(!id || casePanel.hidden || location.hash!=='#screening/with/'+id)return;
@@ -144,8 +156,11 @@ export function setupScreening(openReview) {
           && Object.keys(requestInputs).every(key=>draft[key]===undefined || typeof draft[key]==='string' && draft[key].length<=requestFieldLimit)
           && (draft.origin===undefined || Object.hasOwn(manuscriptOrigins,draft.origin))
           && (draft.scope===undefined || Object.hasOwn(manuscriptScopes,draft.scope))
+          && (draft.zhihuCitation==null || readZhihuCitation(draft.zhihuCitation))
           && (draft.task===undefined || Object.hasOwn(intakeTasks,draft.task))
-          && (draft.pairJudgmentPatch===undefined || validPairJudgmentPatch(draft.pairJudgmentPatch)))drafts.set(draft.projectId,draft);
+          && (draft.pairJudgmentPatch===undefined || validPairJudgmentPatch(draft.pairJudgmentPatch))
+          && (draft.manualPairPatch===undefined || (validManualPairPatch(draft.manualPairPatch) &&
+            /^[0-9a-f]{64}$/u.test(draft.manualPairFingerprint))))drafts.set(draft.projectId,draft);
     }
   } catch {storageFailed=true;}
   let records = [], selectedId, busy = false, sequence = 0, receipt = [];
@@ -162,7 +177,7 @@ export function setupScreening(openReview) {
   }
   discard.onclick=()=>{
     if(busy || !drafts.has(selectedId) || !window.confirm(t('放弃这篇稿件的未保存意见，恢复已保存的判断？','Discard this manuscript’s unsaved edits and restore the saved decision?')))return;
-    drafts.delete(selectedId);persistDrafts();render();
+    drafts.delete(selectedId);activeRubricKey=undefined;persistDrafts();render();
     refresh();
   };
   window.addEventListener('beforeunload',event=>{
@@ -178,6 +193,14 @@ export function setupScreening(openReview) {
     },
     onPairJudgment(key,judgment) {
       if (!busy) edit(undefined,{key,judgment});
+    },
+    async loadPairSource(sourceRecord) {
+      if (busy || !isCurrentPairSource(sourceRecord)) throw new Error('source-unavailable');
+      return screeningPairChapters(await verifiedScreeningSource(sourceRecord));
+    },
+    onManualPair(key,review,sourceRecord) {
+      if (busy || !isCurrentPairSource(sourceRecord)) return false;
+      return edit(undefined,undefined,{key,review,fingerprint:sourceRecord.fingerprint});
     },
     async openEvidence(evidence) {
       const candidate=records.find(row=>row.projectId===selectedId);
@@ -222,6 +245,12 @@ export function setupScreening(openReview) {
     } catch {demo.failed();}
     finally {sampleBusy=false;}
   };
+  function isCurrentPairSource(sourceRecord) {
+    const active=records.find(row=>row.projectId===selectedId);
+    return active?.projectId===sourceRecord.projectId && active.revision===sourceRecord.revision
+      && active.fingerprint===sourceRecord.fingerprint;
+  }
+
   async function showRubric(record) {
     const key=record?record.projectId+'@'+record.revision:'';
     if(key===activeRubricKey)return;
@@ -231,7 +260,12 @@ export function setupScreening(openReview) {
     rubric.pending();
     try {
       const result=await getScreeningRubric(record);
-      if(order===rubricOrder)rubric.set(result,record.projectId,record.fingerprint);
+      const draft=drafts.get(record.projectId);
+      const edits=draft?.manualPairFingerprint===record.fingerprint ? draft.manualPairPatch : undefined;
+      const manual=Object.entries(mergeManualPairs(savedManualPairs(record),edits));
+      const chapters=manual.length ? await screeningPairChapters(await verifiedScreeningSource(record)) : [];
+      const pairs=manual.map(([id,pair])=>resolveManualScreeningPair(id,pair,chapters));
+      if(order===rubricOrder)rubric.set(result,record.projectId,record,pairs);
     } catch { if(order===rubricOrder){rubric.failed();activeRubricKey=undefined;} }
   }
 
@@ -240,6 +274,7 @@ export function setupScreening(openReview) {
     const changed = !!draft;
     const record=records.find(r=>r.projectId===selectedId);
     brief.set(record,changed,busy);
+    zhihu.set(record,Object.hasOwn(draft || {},'zhihuCitation') ? draft.zhihuCitation : record?.zhihuCitation,busy);
     discard.textContent=t('放弃草稿','Discard draft');
     discard.hidden=!changed;discard.disabled=busy;
     field('note').textContent=!changed ? '' : storageFailed
@@ -259,15 +294,31 @@ export function setupScreening(openReview) {
     refreshCaseAction();
   }
 
-  function edit(chosenTask,pairChange) {
+  function edit(chosenTask,pairChange,manualPairChange,changedCitation) {
     const record = records.find(r => r.projectId === selectedId);
     if (!record) return;
-    const pairJudgmentPatch={...drafts.get(selectedId)?.pairJudgmentPatch};
+    const prior=drafts.get(selectedId);
+    const citation = changedCitation!==undefined ? changedCitation : prior?.zhihuCitation;
+    const citationChanged = citation!==undefined && !sameZhihuCitation(citation,record.zhihuCitation);
+    const pairJudgmentPatch={...prior?.pairJudgmentPatch};
     if (pairChange) {
       const {key,judgment}=pairChange;
       if ((savedPairJudgments(record)[key] || '')===judgment) delete pairJudgmentPatch[key];
       else pairJudgmentPatch[key]=judgment;
     }
+    const manualPairPatch={...prior?.manualPairPatch};
+    let manualPairFingerprint=prior?.manualPairFingerprint;
+    if (manualPairChange) {
+      const {key,review,fingerprint}=manualPairChange;
+      if (manualPairFingerprint && manualPairFingerprint!==fingerprint) {
+        field('status').textContent=t('请先放弃旧版取段草稿。','Discard the passage draft from the old version first.');
+        return false;
+      }
+      manualPairFingerprint=fingerprint;
+      if (sameManualPair(savedManualPairs(record)[key],review)) delete manualPairPatch[key];
+      else manualPairPatch[key]=review;
+    }
+    const hasManualChanges=Boolean(Object.keys(manualPairPatch).length);
     const decision = field('decision').value, adaptationStatus = field('adaptation').value, reason = field('reason').value;
     const origin=source.select.value,sampleScope=scope.select.value;
     const requestPassage=requestInputs.requestPassage.input.value,verifyQuestion=requestInputs.verifyQuestion.input.value;
@@ -275,11 +326,13 @@ export function setupScreening(openReview) {
     if (decision === record.decision && adaptationStatus === record.adaptationStatus && reason === record.reason
         && origin===(record.origin || 'unknown') && sampleScope===(record.scope || 'unknown') && task===(record.task || 'vertical-live')
         && (decision!=='insufficient' || requestPassage===(record.requestPassage || '') && verifyQuestion===(record.verifyQuestion || ''))
-        && !Object.keys(pairJudgmentPatch).length) {
+        && !Object.keys(pairJudgmentPatch).length && !hasManualChanges && !citationChanged) {
       drafts.delete(selectedId);
     } else {
       const revision = drafts.get(selectedId)?.revision ?? record.revision;
       drafts.set(selectedId,{revision,decision,adaptationStatus,reason,origin,scope:sampleScope,task,requestPassage,verifyQuestion,pairJudgmentPatch});
+      if (citationChanged) drafts.get(selectedId).zhihuCitation=citation;
+      if (hasManualChanges) Object.assign(drafts.get(selectedId),{manualPairPatch,manualPairFingerprint});
     }
     preferredId=selectedId;
     persistDrafts();
@@ -289,6 +342,7 @@ export function setupScreening(openReview) {
     field('reason').setCustomValidity('');
     field('note').textContent = '';
     updateButtons();
+    return true;
   }
 
   function filteredRecords() {
@@ -383,7 +437,10 @@ export function setupScreening(openReview) {
           && (draft.decision!=='insufficient' || Object.keys(requestInputs).every(key=>(row[key] || '')===(draft[key] || '').trim()))
           && (row.origin || 'unknown')===(draft.origin || 'unknown') && (row.scope || 'unknown')===(draft.scope || 'unknown')
           && (row.task || 'vertical-live')===(draft.task || 'vertical-live')
-          && Object.entries(draft.pairJudgmentPatch || {}).every(([key,value])=>(savedPairJudgments(row)[key] || '')===value))) {
+          && (draft.zhihuCitation===undefined || sameZhihuCitation(row.zhihuCitation,draft.zhihuCitation))
+          && Object.entries(draft.pairJudgmentPatch || {}).every(([key,value])=>(savedPairJudgments(row)[key] || '')===value)
+          && Object.entries(draft.manualPairPatch || {}).every(([key,value])=>draft.manualPairFingerprint===row.fingerprint &&
+            sameManualPair(value,savedManualPairs(row)[key])))) {
           drafts.delete(id);removedDraft=true;
         }
       }
@@ -460,6 +517,7 @@ export function setupScreening(openReview) {
         }
       }
     }
+    if (draft && !zhihu.validate()) return;
     if (draft && draft.revision !== record.revision
         && !window.confirm(t('该项目已更新。库内当前判断为「','This project changed. The saved decision is “')
           + [t(...decisions[record.decision]),t(...adaptation[record.adaptationStatus]),t(...manuscriptOrigins[record.origin || 'unknown']),
@@ -472,7 +530,9 @@ export function setupScreening(openReview) {
       if (draft) {
         await setScreeningDecision(id,record.revision,draft.decision,draft.reason,draft.adaptationStatus,{
           origin:draft.origin || record.origin || 'unknown',scope:draft.scope || record.scope || 'unknown',task:draft.task || record.task || 'vertical-live',
-          requestPassage:draft.requestPassage,verifyQuestion:draft.verifyQuestion,pairJudgmentPatch:draft.pairJudgmentPatch
+          zhihuCitation:draft.zhihuCitation,
+          requestPassage:draft.requestPassage,verifyQuestion:draft.verifyQuestion,pairJudgmentPatch:draft.pairJudgmentPatch,
+          manualPairPatch:draft.manualPairPatch,manualPairFingerprint:draft.manualPairFingerprint
         });
         drafts.delete(id);
         persistDrafts();
@@ -527,19 +587,21 @@ export function setupScreening(openReview) {
         evidence=await getScreeningRubric(record);
         pairedEvidence=[t('未定位成对原文，待人工复核。','No paired passages located. Manual review is needed.')];
       } catch {}
-      if (evidence?.sceneCandidates?.length) {
+      if (evidence && (evidence.sceneCandidates?.length || Object.keys(savedManualPairs(record)).length)) {
         try {
           const pairs=await getScreeningPairHandoff(record,evidence);
           pairedEvidence=[
             t('成对原文 · 导入正文指纹','Paired passages · imported text fingerprint')+' · SHA-256 '+record.fingerprint,
-            ...pairs.flatMap(({passages,judgment},index)=>[
+            ...pairs.flatMap(({passages,judgment,manual},index)=>[
               t('第 '+(index+1)+' 组编辑判断','Editorial judgment for pair '+(index+1))+' · '
                 +(judgment?t(...scenePairJudgments[judgment]):t('尚未判断','Not yet reviewed')),
+              ...(manual?[t('编辑选段','Editor-selected passages')]:[]),
               ...passages.flatMap(({chapterTitle,start,end,excerpt},side)=>[
                 t(side===0?'先读原文':'再核对原文',side===0?'Read first':'Then verify')
                   +' · '+chapterTitle+' ['+start+', '+end+')',
                 excerpt
-              ])
+              ]),
+              ...(passages.length===1?[t('第二处原文待补','Second passage still missing')]:[])
             ])
           ];
         } catch {
@@ -553,6 +615,7 @@ export function setupScreening(openReview) {
         t('初筛结论','Editorial decision') + ' · ' + t(...decisions[record.decision]),
         t('编辑记录的改编情况','Adaptation history recorded by editor') + ' · ' + t(...adaptation[record.adaptationStatus]),
         t('判断依据','Editorial rationale') + ' · ' + (record.reason || t('待填写','Pending')),
+        ...zhihuCitationLines(record.zhihuCitation,t),
         ...(record.decision==='insufficient' ? [
           t('需补读的章段或材料','Passage or material requested')+' · '+record.requestPassage,
           t('希望核实的因果','Causal question to verify')+' · '+record.verifyQuestion

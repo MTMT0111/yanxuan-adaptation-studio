@@ -25,9 +25,16 @@ registerCopy({
   '下一步要核实的问题或制作条件': 'Question or production condition to verify',
   '看片时问什么，或试改前还缺哪项材料？': 'What should a viewing test ask, or what is missing before a pilot?',
   '下载练习初审单 TXT': 'Download practice brief (TXT)',
-  '在工作台继续审阅样稿 →': 'Continue reviewing the sample in the workbench →',
+  '在工作台继续审阅本场 →': 'Continue reviewing this scene in the workbench →',
+  '查看样稿的任务模板 →': 'Explore the sample’s task templates →',
+  '继续审阅练习场景': 'Continue reviewing the practice scene',
+  '在稿件中定位此段': 'Locate this passage in the manuscript',
+  '返回改编初审练习': 'Return to the practice review',
+  '重试打开样稿': 'Retry opening the sample',
   '初筛自己的稿件 →': 'Screen your own manuscript →',
 });
+
+export const practiceReviewRoute = '#workbench/sample-review';
 
 const choices = [
   {
@@ -70,12 +77,65 @@ const check = byId('check');
 const loadStatus = byId('load');
 const retry = byId('retry');
 let loaded = false;
-let loading = false;
+let loading;
 let source;
 let passages = [];
-let activePassage = '0';
 const drafts = new Map();
+const draftKey = 'story-diagnosis.first-review.v1:' + new URL('.', import.meta.url).pathname;
+const notices = {
+  saved: ['草稿已保存，可在这个标签页继续。', 'Draft saved for this tab.'],
+  memory: ['此浏览器无法在刷新后保留草稿。你可以先下载初审单。', 'This browser could not save the draft across reloads. You can download the brief first.'],
+  downloaded: ['已生成练习初审单，正在下载。', 'The practice brief is ready and downloading.'],
+};
+let notice = '';
 let status = '';
+
+function showNotice(next) {
+  notice = next;
+  const message = next ? t(...notices[next]) : '';
+  if (byId('status').textContent !== message) byId('status').textContent = message;
+}
+
+function displayDraft() {
+  const draft = drafts.get(passages[picker.selectedIndex].quote);
+  decision.value = draft?.decision ?? '';
+  reason.value = draft?.reason ?? '';
+  check.value = draft?.check ?? '';
+  reason.setCustomValidity('');
+  check.setCustomValidity('');
+  showNotice(draft ? 'saved' : '');
+}
+
+function restoreDrafts() {
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(draftKey)); } catch { return; }
+  if (!saved) return;
+  for (const passage of passages) {
+    const draft = saved.drafts?.[passage.quote];
+    if (draft && Array.from(decision.options).some(option => option.value === draft.decision)
+        && typeof draft.reason === 'string' && draft.reason.length <= reason.maxLength
+        && typeof draft.check === 'string' && draft.check.length <= check.maxLength) {
+      drafts.set(passage.quote, draft);
+    }
+  }
+  const index = passages.findIndex(passage => passage.quote === saved.active);
+  if (index >= 0) picker.selectedIndex = index;
+  displayDraft();
+}
+
+function persistDraft() {
+  const passage = passages[picker.selectedIndex];
+  if (!passage) return;
+  const draft = {decision:decision.value, reason:reason.value, check:check.value};
+  if (Object.values(draft).some(Boolean)) drafts.set(passage.quote, draft);
+  else drafts.delete(passage.quote);
+  try {
+    sessionStorage.setItem(draftKey, JSON.stringify({active:passage.quote, drafts:Object.fromEntries(drafts)}));
+    showNotice(drafts.has(passage.quote) ? 'saved' : '');
+  } catch {
+    showNotice('memory');
+  }
+}
 
 function sourceReference(passage) {
   const [first, last] = passage.paragraphs;
@@ -112,6 +172,9 @@ function renderPassage() {
   byId('source').textContent = sourceReference(passage);
   byId('context').textContent = t(...passage.context);
   byId('quote').textContent = passage.quote;
+  byId('workbench-passage').textContent = t(...passage.label);
+  byId('workbench-source').textContent = sourceReference(passage);
+  byId('workbench-quote').textContent = passage.quote;
   const mark = document.createElement('mark');
   mark.textContent = passage.quote;
   byId('chapter').replaceChildren(
@@ -128,7 +191,7 @@ function translate() {
   const selected = picker.value;
   picker.replaceChildren(...passages.map((passage, index) => new Option(t(...passage.label), String(index))));
   if (selected) picker.value = selected;
-  if (byId('status').textContent) byId('status').textContent = t('已生成练习初审单，正在下载。', 'The practice brief is ready and downloading.');
+  showNotice(notice);
   const blankMessage = t('请填写具体内容。', 'Enter a substantive response.');
   for (const field of [reason, check]) {
     if (field.validity.customError) field.setCustomValidity(blankMessage);
@@ -136,32 +199,42 @@ function translate() {
   renderPassage();
 }
 
-async function load() {
-  if (loaded || loading) return;
-  loading = true;
+function load() {
+  if (loaded || loading) return loading;
   status = '';
   retry.hidden = true;
   translate();
-  try {
-    const [{samples}, {analyzeManuscript}] = await Promise.all([
-      import('./samples.mjs'), import('./manuscript.mjs'),
-    ]);
+  loading = Promise.all([import('./samples.mjs'), import('./manuscript.mjs')]).then(([{samples}, {analyzeManuscript}]) => {
     source = samples.find(sample => sample.id === 'final-screening');
     passages = readPassages(source.text, analyzeManuscript(source.text).chapters);
+    translate();
+    restoreDrafts();
+    renderPassage();
     loaded = true;
     loadStatus.hidden = true;
     byId('content').hidden = false;
-  } catch {
+  }).catch(() => {
     status = 'error';
     retry.hidden = false;
-  } finally {
-    loading = false;
     translate();
-  }
+  }).finally(() => { loading = undefined; });
+  return loading;
+}
+
+export async function readPracticeReview() {
+  await load();
+  return loaded ? {sample:source, passage:passages[picker.selectedIndex]} : null;
+}
+
+export function mountPracticeReview(workbench) {
+  const host = byId(workbench ? 'workbench-editor' : 'content');
+  if (form.parentElement !== host) host.append(form);
+  byId('continue').hidden = workbench;
 }
 
 function openView() {
   if (pane.hidden) return;
+  mountPracticeReview(false);
   title.focus({preventScroll:true});
   void load();
 }
@@ -171,20 +244,13 @@ retry.addEventListener('click', () => {
   void load();
 });
 picker.addEventListener('change', () => {
-  drafts.set(activePassage, {decision:decision.value, reason:reason.value, check:check.value});
-  activePassage = picker.value;
-  const draft = drafts.get(activePassage);
-  decision.value = draft?.decision ?? '';
-  reason.value = draft?.reason ?? '';
-  check.value = draft?.check ?? '';
-  reason.setCustomValidity('');
-  check.setCustomValidity('');
-  byId('status').textContent = '';
+  displayDraft();
+  persistDraft();
   renderPassage();
 });
 form.addEventListener('input', event => {
   if (event.target === reason || event.target === check) event.target.setCustomValidity('');
-  byId('status').textContent = '';
+  persistDraft();
 });
 document.addEventListener('desk:language', translate);
 document.addEventListener('desk:view', event => {
@@ -228,5 +294,5 @@ form.addEventListener('submit', event => {
   link.download = t('末场放映-改编初审练习.txt', 'the-last-screening-practice-brief.txt');
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  byId('status').textContent = t('已生成练习初审单，正在下载。', 'The practice brief is ready and downloading.');
+  showNotice('downloaded');
 });
