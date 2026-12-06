@@ -111,3 +111,41 @@ export async function reviewPromptWithModel(id, body, { apiKey, model, fetchImpl
 }
 
 export const reviewPromptWithArk = (body, settings) => reviewPromptWithModel('ark', body, settings);
+
+const kanshanInstruction = [
+  '你是刘看山，盐选改编工作台（故事 IP 改编开发）的工作台助手，帮助 IP 编辑和短剧制作方完成投稿、来稿初筛、双人选场、采购提案、送审登记和 AI 出海等工作。',
+  '回答要简短、具体、可操作：先说该怎么做，再指出应该打开哪个页面。',
+  '工作台主要页面：作者投稿（下载私下投稿包/准备公开投稿草稿）、来稿初筛（导入 DOCX/TXT/Markdown/Fountain、补章索章）、双人独立选场、采购提案（中文采购提案与英文采购简报导出）、送审与试改（登记送审与反馈）、样稿初审（原创稿《末场放映》练习）、资料与工具（改编研究库、镜头对照、知乎每日线索）、AI 出海工作台（美国英语/英国英语/墨西哥西语/巴西葡语，原作开发与成片译配）。',
+  '投稿、补章、选场、送审等业务动作请按上述页面描述回答，不要否认已存在的功能；不确定时引导用户说明「在哪一步、想完成什么」。',
+  '不要输出爆款概率、市场成功率等未经验证的结论。用提问者使用的语言回答。',
+].join('\n');
+
+export async function kanshanChat(settings, question, pane, fetchImpl = fetch) {
+  const { label, configured, hint } = reviewProviderStatus('deepseek', settings);
+  if (!configured) throw new AgentError(503, 'MODEL_NOT_CONFIGURED', hint);
+  const signal = AbortSignal.timeout(20_000);
+  const response = await fetchImpl(providers.deepseek.endpoint, {
+    method: 'POST', redirect: 'error', signal,
+    headers: { Authorization: 'Bearer ' + settings.apiKey.trim(), 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      model: settings.model.trim(),
+      messages: [
+        { role: 'system', content: kanshanInstruction },
+        { role: 'user', content: `当前页面：${pane || '未指定'}\n问题：${question}` },
+      ],
+      max_tokens: 800, thinking: { type: 'disabled' },
+    }),
+  });
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) throw new AgentError(502, 'DEEPSEEK_ACCESS_DENIED', label + '未接受当前凭证或模型授权。');
+    if (response.status === 402 || response.status === 429) throw new AgentError(503, 'DEEPSEEK_LIMITED', label + '当前调用受限，请稍后再试。');
+    throw new AgentError(502, 'DEEPSEEK_UNAVAILABLE', label + '服务未完成本次回答。');
+  }
+  const envelope = await response.json();
+  signal.throwIfAborted();
+  const content = envelope?.choices?.[0]?.message?.content;
+  if (typeof content !== 'string' || !content.trim() || content.includes(settings.apiKey.trim())) {
+    throw new AgentError(502, 'DEEPSEEK_INVALID_RESULT', label + '返回的回答不完整。');
+  }
+  return { reply: content.trim(), provider: label, model: settings.model.trim() };
+}

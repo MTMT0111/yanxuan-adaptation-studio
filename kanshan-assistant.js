@@ -6,6 +6,21 @@ const studio = new URL('./', import.meta.url);
 const messages = [];
 let previous;
 
+// --- 刘看山动态宠物素材（透明 WebP 精灵动画） ---
+const petSrc = {
+  idle:     new URL('./kanshan/kanshan-idle.webp', import.meta.url).href,
+  sway:     new URL('./kanshan/kanshan-sway.webp', import.meta.url).href,
+  greet:    new URL('./kanshan/kanshan-greet.webp', import.meta.url).href,
+  computer: new URL('./kanshan/kanshan-computer.webp', import.meta.url).href,
+  sleep:    new URL('./kanshan/kanshan-sleep.webp', import.meta.url).href,
+  dribble:  new URL('./kanshan/kanshan-dribble.webp', import.meta.url).href,
+};
+const petDuration = { sway: 3000, greet: 4000, dribble: 4000, computer: 6000 };
+const SLEEP_AFTER = 40000;
+const FIDGET_MIN = 16000;
+const FIDGET_SPAN = 12000;
+const POS_KEY = 'kanshan:pet-position';
+
 function node(tag, className, text) {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -18,10 +33,15 @@ launcher.type = 'button';
 launcher.setAttribute('aria-haspopup', 'dialog');
 launcher.setAttribute('aria-expanded', 'false');
 launcher.setAttribute('aria-controls', 'kanshan-assistant');
-const launcherLabel = node('span');
-const mark = node('span', 'kanshan-mark', '山');
-mark.setAttribute('aria-hidden', 'true');
-launcher.append(mark, launcherLabel);
+const pet = node('span', 'kanshan-pet');
+pet.setAttribute('aria-hidden', 'true');
+const petImg = node('img', 'kanshan-pet-img');
+petImg.alt = '';
+petImg.decoding = 'async';
+petImg.draggable = false;
+pet.append(petImg);
+const launcherLabel = node('span', 'kanshan-label');
+launcher.append(pet, launcherLabel);
 
 const dialog = node('dialog', 'kanshan-assistant');
 dialog.id = 'kanshan-assistant';
@@ -72,6 +92,8 @@ function hide() {
   dialog.close();
   launcher.setAttribute('aria-expanded', 'false');
   launcher.focus();
+  wake();
+  setPet('idle');
 }
 
 function focusDestination() {
@@ -91,7 +113,6 @@ function actionLink([hash, zh, en]) {
     if (location.hash === hash) focusDestination();
     else window.addEventListener('hashchange', focusDestination, { once: true });
     if (hash === '#scene-review' && pane() === 'screening') {
-      // The screening link hands off the selected manuscript before navigating.
       const handoff = document.querySelector('#screening-more a[href="#scene-review"]');
       if (handoff) {
         event.preventDefault();
@@ -103,14 +124,55 @@ function actionLink([hash, zh, en]) {
 }
 
 function updateReply(entry) {
-  const actions = supportLinks(entry.topic).map(actionLink);
-  const reply = node('p', '', t(...supportTopics[entry.topic].reply));
+  let reply;
+  if (entry.smart) {
+    reply = node('p', '', entry.smart);
+    reply.dir = 'auto';
+  } else {
+    reply = node('p', '', t(...supportTopics[entry.topic].reply));
+  }
   entry.reply.replaceChildren(reply);
+  const actions = supportLinks(entry.topic).map(actionLink);
   if (actions.length) {
     const row = node('div', 'kanshan-links');
     row.append(...actions);
     entry.reply.append(row);
   }
+}
+
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+let pendingAnswers = 0;
+
+async function fetchKanshan(question) {
+  const response = await fetch('/api/kanshan/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question, pane: pane() }),
+  });
+  if (!response.ok) throw new Error('kanshan unavailable');
+  const data = await response.json().catch(() => null);
+  const reply = data?.reply;
+  if (typeof reply !== 'string' || !reply.trim()) throw new Error('empty reply');
+  return reply.trim();
+}
+
+async function answerSmart(entry, question) {
+  pendingAnswers++;
+  const started = Date.now();
+  let smart = null;
+  try {
+    smart = await fetchKanshan(question);
+  } catch {
+    smart = null;
+  }
+  const elapsed = Date.now() - started;
+  const minDelay = smart ? 550 : 320;
+  if (elapsed < minDelay) await delay(minDelay - elapsed);
+  if (smart) entry.smart = smart;
+  updateReply(entry);
+  scrollLog();
+  pendingAnswers--;
+  if (pendingAnswers === 0 && petState === 'computer') setPet('idle');
 }
 
 function ask(question, topic) {
@@ -124,12 +186,15 @@ function ask(question, topic) {
   };
   entry.user.dir = 'auto';
   entry.turn.append(entry.user, entry.reply);
-  updateReply(entry);
   messages.push(entry);
   if (messages.length > 24) messages.shift().turn.remove();
   log.append(entry.turn);
   updateSuggestions();
   scrollLog();
+  // 宠物进入「打字」状态，先试智能回答，失败则回退规则答案
+  wake();
+  setPet('computer');
+  answerSmart(entry, question);
   return entry.reply;
 }
 
@@ -165,14 +230,151 @@ function updateLanguage() {
   updateSuggestions();
 }
 
-launcher.addEventListener('click', () => {
-  if (dialog.open) { hide(); return; }
-  updateSuggestions();
-  dialog.show();
-  launcher.setAttribute('aria-expanded', 'true');
-  title.focus();
-  scrollLog();
+// --- 宠物状态机 ---
+let petState = null;
+let lastInteraction = Date.now();
+let fidgetTimer = 0;
+let dozeTimer = 0;
+let onceTimer = 0;
+let lastGreet = 0;
+
+function setPet(state) {
+  if (petState === state) return;
+  petState = state;
+  petImg.src = petSrc[state];
+  pet.dataset.state = state;
+  if (state === 'idle') {
+    scheduleDoze();
+    scheduleFidget();
+  } else {
+    clearTimeout(fidgetTimer);
+    clearTimeout(dozeTimer);
+  }
+}
+
+function scheduleDoze() {
+  clearTimeout(dozeTimer);
+  dozeTimer = setTimeout(() => {
+    if (petState === 'idle' && !dialog.open) setPet('sleep');
+  }, SLEEP_AFTER);
+}
+
+function scheduleFidget() {
+  clearTimeout(fidgetTimer);
+  fidgetTimer = setTimeout(() => {
+    if (petState !== 'idle' || dialog.open) {
+      if (petState === 'idle') scheduleFidget();
+      return;
+    }
+    playOnce(Math.random() < 0.65 ? 'sway' : 'dribble');
+  }, FIDGET_MIN + Math.random() * FIDGET_SPAN);
+}
+
+function playOnce(state) {
+  clearTimeout(onceTimer);
+  setPet(state);
+  onceTimer = setTimeout(() => setPet('idle'), petDuration[state] || 4000);
+}
+
+function wake() {
+  lastInteraction = Date.now();
+}
+
+function hoverGreet() {
+  if (pointer) return;
+  wake();
+  if (Date.now() - lastGreet < 6000) return;
+  lastGreet = Date.now();
+  playOnce('greet');
+}
+
+// --- 拖动定位（捉宠手感） ---
+let pointer = null;
+let dragged = false;
+let suppressClick = false;
+
+function clampLauncher() {
+  const rect = launcher.getBoundingClientRect();
+  const width = rect.width || launcher.offsetWidth;
+  const height = rect.height || launcher.offsetHeight;
+  const left = Math.min(Math.max(rect.left, 8), Math.max(8, window.innerWidth - width - 8));
+  const top = Math.min(Math.max(rect.top, 8), Math.max(8, window.innerHeight - height - 8));
+  launcher.style.left = `${left}px`;
+  launcher.style.top = `${top}px`;
+  launcher.style.right = 'auto';
+  launcher.style.bottom = 'auto';
+}
+
+function restorePosition() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+    if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+      launcher.style.left = `${saved.x}px`;
+      launcher.style.top = `${saved.y}px`;
+      launcher.style.right = 'auto';
+      launcher.style.bottom = 'auto';
+      requestAnimationFrame(clampLauncher);
+    }
+  } catch {
+    // 忽略损坏的位置记录，退回默认右下角
+  }
+}
+
+function savePosition() {
+  const rect = launcher.getBoundingClientRect();
+  localStorage.setItem(POS_KEY, JSON.stringify({ x: rect.left, y: rect.top }));
+}
+
+launcher.addEventListener('pointerdown', event => {
+  if (event.button !== 0) return;
+  pointer = { x: event.clientX, y: event.clientY, rect: launcher.getBoundingClientRect() };
+  dragged = false;
+  launcher.setPointerCapture?.(event.pointerId);
 });
+
+launcher.addEventListener('pointermove', event => {
+  if (!pointer) return;
+  const dx = event.clientX - pointer.x;
+  const dy = event.clientY - pointer.y;
+  if (!dragged && Math.hypot(dx, dy) < 5) return;
+  dragged = true;
+  launcher.classList.add('is-dragging');
+  const left = Math.min(Math.max(pointer.rect.left + dx, 8), Math.max(8, window.innerWidth - launcher.offsetWidth - 8));
+  const top = Math.min(Math.max(pointer.rect.top + dy, 8), Math.max(8, window.innerHeight - launcher.offsetHeight - 8));
+  launcher.style.left = `${left}px`;
+  launcher.style.top = `${top}px`;
+  launcher.style.right = 'auto';
+  launcher.style.bottom = 'auto';
+});
+
+launcher.addEventListener('pointerup', () => {
+  if (!pointer) return;
+  const wasDragged = dragged;
+  pointer = null;
+  dragged = false;
+  launcher.classList.remove('is-dragging');
+  if (wasDragged) {
+    savePosition();
+    suppressClick = true;
+  }
+});
+
+launcher.addEventListener('pointerenter', hoverGreet);
+
+launcher.addEventListener('click', () => {
+  if (suppressClick) {
+    suppressClick = false;
+    return;
+  }
+  wake();
+  if (dialog.open) {
+    hide();
+    return;
+  }
+  playOnce('greet');
+  openDialog();
+});
+
 close.addEventListener('click', hide);
 dialog.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !event.isComposing) {
@@ -181,6 +383,28 @@ dialog.addEventListener('keydown', event => {
     hide();
   }
 });
+
+function openDialog() {
+  updateSuggestions();
+  const rect = launcher.getBoundingClientRect();
+  const margin = 10;
+  dialog.style.left = 'auto';
+  dialog.style.right = `${window.innerWidth - rect.right}px`;
+  const spaceAbove = rect.top;
+  const spaceBelow = window.innerHeight - rect.bottom;
+  if (spaceBelow >= 340 || spaceBelow >= spaceAbove) {
+    dialog.style.bottom = `${window.innerHeight - rect.top + margin}px`;
+    dialog.style.top = 'auto';
+  } else {
+    dialog.style.top = `${rect.bottom + margin}px`;
+    dialog.style.bottom = 'auto';
+  }
+  dialog.show();
+  launcher.setAttribute('aria-expanded', 'true');
+  title.focus();
+  scrollLog();
+}
+
 input.addEventListener('input', () => { send.disabled = !input.value.trim(); });
 form.addEventListener('submit', event => {
   event.preventDefault();
@@ -191,6 +415,15 @@ form.addEventListener('submit', event => {
   ask(question);
   input.focus({ preventScroll: true });
 });
+
+window.addEventListener('resize', () => {
+  if (!launcher.style.left) return;
+  clampLauncher();
+});
+
 document.addEventListener('desk:view', updateSuggestions);
 document.addEventListener('desk:language', updateLanguage);
 updateLanguage();
+restorePosition();
+setPet('idle');
+window.setTimeout(() => { if (petState === 'idle') playOnce('greet'); }, 700);

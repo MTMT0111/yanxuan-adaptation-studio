@@ -3,41 +3,69 @@
   --kanshan-edge: max(.75rem, env(safe-area-inset-right));
   --kanshan-bottom: max(.75rem, env(safe-area-inset-bottom));
   position: fixed;
-  inset: auto var(--kanshan-edge) var(--kanshan-bottom) auto;
   z-index: 12;
   font-family: inherit;
 }
 
+/* 动态宠物启动器 */
 .kanshan-launcher {
-  display: inline-flex;
-  min-height: 46px;
-  align-items: center;
-  gap: .55rem;
-  padding: .38rem .85rem .38rem .38rem;
+  inset: auto var(--kanshan-edge) var(--kanshan-bottom) auto;
+  display: grid;
+  place-items: center;
+  gap: .18rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.kanshan-launcher.is-dragging { cursor: grabbing; }
+
+.kanshan-launcher:active { cursor: grabbing; }
+
+.kanshan-pet {
+  display: grid;
+  place-items: center;
+  inline-size: clamp(64px, 13vw, 96px);
+  block-size: clamp(64px, 13vw, 96px);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 40%, var(--accent-soft) 0%, var(--surface) 78%);
+  box-shadow: 0 4px 18px #0002, inset 0 0 0 1px var(--field-line);
+  overflow: hidden;
+  transition: transform .18s ease;
+}
+
+.kanshan-launcher:hover .kanshan-pet { transform: translateY(-2px); }
+
+.kanshan-pet-img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  object-position: center 92%;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.kanshan-label {
+  font-size: .72rem;
+  font-weight: 650;
+  line-height: 1;
+  padding: .28rem .58rem;
   border: 1px solid var(--field-line);
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 4px 16px #0002;
-  font-size: .86rem;
-  font-weight: 650;
-  cursor: pointer;
+  box-shadow: 0 2px 8px #0001;
+  white-space: nowrap;
 }
 
-.kanshan-launcher[aria-expanded="true"] { visibility: hidden; }
-
-.kanshan-mark {
-  display: grid;
-  place-items: center;
-  inline-size: 32px;
-  block-size: 32px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 1rem;
-  font-weight: 750;
-}
-
+/* 对话面板 */
 .kanshan-assistant {
   width: min(24rem, calc(100% - var(--kanshan-edge) - .75rem));
   max-width: none;
@@ -155,7 +183,7 @@
 .kanshan-send { padding-inline: .75rem; background: var(--primary); color: var(--on-primary); cursor: pointer; }
 .kanshan-send:disabled { color: var(--subtle); background: var(--surface-alt); cursor: default; }
 
-.kanshan-launcher:focus-visible,
+.kanshan-launcher:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 999px; }
 .kanshan-assistant :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .kanshan-log:focus-visible { outline-offset: -3px; }
 

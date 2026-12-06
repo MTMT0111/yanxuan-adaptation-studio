@@ -41,6 +41,8 @@ const browserFiles = [
   'scene-dialog.css', 'scene-dialog.js', 'screen-studies.css', 'screen-studies.js',
   'screen-studies.json', 'service-desk.css', 'service-desk.js', 'site-runtime.js',
   'kanshan-assistant.css', 'kanshan-assistant.js', 'kanshan-guide.mjs',
+  'kanshan/kanshan-idle.webp', 'kanshan/kanshan-sway.webp', 'kanshan/kanshan-greet.webp',
+  'kanshan/kanshan-computer.webp', 'kanshan/kanshan-sleep.webp', 'kanshan/kanshan-dribble.webp',
   'style-directions.mjs', 'styles.css', 'workspace.css',
   'docs/demo/scene-draft.json', 'reference-texts/a-small-incident.txt',
   'docs/demo/scene-template.md', 'docs/demo/scene-pilot.md', 'docs/demo/buyer-decision.webp', 'docs/demo/editorial-buyer-brief.pdf',

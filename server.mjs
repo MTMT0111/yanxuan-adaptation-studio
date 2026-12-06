@@ -8,7 +8,7 @@ import { analyzeManuscript, ManuscriptStructureError } from './manuscript.mjs';
 import { samples } from './samples.mjs';
 import { AgentError, queryZhihu } from './zhihu-context.mjs';
 import { queryQuota } from './quota.mjs';
-import { reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus } from './ark-review.mjs';
+import { reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus, kanshanChat } from './ark-review.mjs';
 
 const staticFiles = new Map([
   ['/market-front.js',['market-front.js','text/javascript; charset=utf-8']],
@@ -123,6 +123,7 @@ const staticFiles = new Map([
   ['/service-desk.css', ['service-desk.css', 'text/css; charset=utf-8']],
   ...['kanshan-assistant.js', 'kanshan-guide.mjs'].map(name => ['/' + name, [name, 'text/javascript; charset=utf-8']]),
   ['/kanshan-assistant.css', ['kanshan-assistant.css', 'text/css; charset=utf-8']],
+  ...['kanshan-idle','kanshan-sway','kanshan-greet','kanshan-computer','kanshan-sleep','kanshan-dribble'].map(name => ['/kanshan/' + name + '.webp', ['kanshan/' + name + '.webp', 'image/webp']]),
   ['/cooperation.js', ['cooperation.js', 'text/javascript; charset=utf-8']],
   ['/prompt-studio.js', ['prompt-studio.js', 'text/javascript; charset=utf-8']],
   ['/prompt-studio.css', ['prompt-studio.css', 'text/css; charset=utf-8']],
@@ -301,6 +302,14 @@ const server = createServer(async (request, response) => {
       const body = await readJson(request, 85_000, '选段和提示词超过单次复核上限。');
       const id = searchParams.get('provider') ?? 'ark';
       sendJson(response, 200, await reviewPromptWithModel(id, body, Object.hasOwn(reviewSettings, id) ? reviewSettings[id] : {}));
+      return;
+    }
+    if (request.method === 'POST' && pathname === '/api/kanshan/chat') {
+      const body = await readJson(request, 8192, '问题过长。');
+      const question = typeof body?.question === 'string' ? body.question.trim() : '';
+      if (!question || question.length > 800) throw new AgentError(400, 'KANSHAN_INPUT_INVALID', '请输入 1 到 800 字的问题。');
+      const pane = typeof body?.pane === 'string' ? body.pane.slice(0, 32) : '';
+      sendJson(response, 200, await kanshanChat(reviewSettings.deepseek, question, pane));
       return;
     }
     if (request.method === 'GET' && pathname === '/api/zhihu/quota') {
