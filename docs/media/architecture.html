@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1440px; height: 860px; background: #131315; color: #f2efe9; font-family: "Microsoft YaHei","PingFang SC",sans-serif; padding: 40px 44px; }
+  .title { font-size: 30px; font-weight: 800; letter-spacing: .5px; }
+  .title small { font-size: 15px; color: #f6b45a; margin-left: 12px; font-weight: 600; }
+  .sub { color: #8b8b93; font-size: 14px; margin: 8px 0 26px; }
+  .flow { display: flex; gap: 10px; align-items: stretch; }
+  .box { flex: 1; background: #1d1d23; border: 1px solid #34343e; border-radius: 12px; padding: 14px 12px; min-height: 118px; }
+  .box .no { font-size: 12px; color: #f6b45a; font-weight: 700; }
+  .box b { display: block; font-size: 16px; margin: 6px 0 5px; }
+  .box span { font-size: 12px; color: #b7b3ac; line-height: 1.55; }
+  .arrow { align-self: center; color: #f6b45a; font-size: 22px; flex: 0 0 14px; text-align: center; }
+  .layers { margin-top: 26px; }
+  .layer { display: flex; gap: 10px; margin-top: 12px; }
+  .layer h4 { flex: 0 0 150px; font-size: 13px; color: #8b8b93; font-weight: 600; padding-top: 4px; }
+  .chip { flex: 1; background: #1a1a1f; border: 1px solid #2b2b34; border-radius: 10px; padding: 12px 14px; }
+  .chip b { font-size: 14px; color: #f2efe9; }
+  .chip span { display: block; font-size: 12px; color: #8b8b93; margin-top: 4px; line-height: 1.5; }
+  .foot { margin-top: 24px; border-top: 1px solid #26262c; padding-top: 14px; font-size: 12px; color: #6b6b73; display: flex; gap: 18px; }
+  .tag { color: #f6b45a; }
+</style></head><body>
+  <div class="title">盐选改编工作台 · 产品架构<small>AI × 出海</small></div>
+  <div class="sub">从原创故事到海外采购简报：一条以原文证据为基础、以人工编辑决策为核心、以目标市场为终点的改编前链路</div>
+
+  <div class="flow">
+    <div class="box"><div class="no">01</div><b>原创故事</b><span>盐言/知乎内容、作者投稿、授权稿</span></div>
+    <div class="arrow">›</div>
+    <div class="box"><div class="no">02</div><b>稿件初筛</b><span>DOCX/TXT/MD/Fountain 导入，开篇·冲突·关系·动作定位</span></div>
+    <div class="arrow">›</div>
+    <div class="box"><div class="no">03</div><b>原文证据审阅</b><span>回到原句核对，规则线索与人工结论分离</span></div>
+    <div class="arrow">›</div>
+    <div class="box"><div class="no">04</div><b>双人独立选场</b><span>两位编辑各自圈场并写明理由，揭晓并排核对</span></div>
+    <div class="arrow">›</div>
+    <div class="box"><div class="no">05</div><b>影视化试做</b><span>镜头对照、艺术方向、真人/AIGC 试拍设计</span></div>
+    <div class="arrow">›</div>
+    <div class="box"><div class="no">06</div><b>跨文化适配</b><span>美/英/墨/巴四市场，本地化任务与试投计划</span></div>
+    <div class="arrow">›</div>
+    <div class="box"><div class="no">07</div><b>海外采购简报</b><span>结构化提案 + 英文简报，给制片人一页可开会的材料</span></div>
+  </div>
+
+  <div class="layers">
+    <div class="layer">
+      <h4>内容与证据底座</h4>
+      <div class="chip"><b>故事 IP 库 · 138 条</b><span>精选阅评 / 镜头剧照 / 爆款素材库 / AIGC 试拍 / 跨平台案例 / 改编方法 / 原著剧本 / 试读结果 / 观众反馈</span></div>
+      <div class="chip"><b>改编研究库 · 41 条</b><span>市场案例评析 / 作品拆解 / 改编方法 / 提示词，全部标注来源与证据等级</span></div>
+      <div class="chip"><b>镜头剧照 · 17 组</b><span>带时码画面与出场对照，理解文字如何变成镜头</span></div>
+    </div>
+    <div class="layer">
+      <h4>AI 与开放能力</h4>
+      <div class="chip"><b>知乎开放平台</b><span>热榜 / 站内搜索 / 全网搜索 / 直答 Agent，摘录逐字校验后进证据</span></div>
+      <div class="chip"><b>方舟 / DeepSeek</b><span>章节深度审阅与提示词修订，可离线或服务端调用，导入结果须核对章节指纹与引文位置</span></div>
+      <div class="chip"><b>刘看山动态助手</b><span>知乎官方 IP，右下角常驻，可对话引导</span></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span><span class="tag">验证口径</span> 文本分与制作可行性分离 · 不输出爆款概率 · 少于 20 样本不显示百分位</span>
+    <span><span class="tag">责任边界</span> AI 分析不等于版权许可 · 付费原文不随项目提供</span>
+    <span><span class="tag">回归</span> 193 项测试 · 4 项 Playwright 页面检查</span>
+  </div>
+</body></html>
