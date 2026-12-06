@@ -94,6 +94,12 @@ body:has(.shelf-dialog[open]) {overflow:hidden}
 .dossier-hero .shelf-art img {position:absolute;inset:0;width:100%;height:100%}
 .dossier-hero .shelf-art.portrait-still img {object-fit:contain}
 .dossier-hero .shelf-caption {inset:12px auto auto 12px;max-width:calc(100% - 24px);padding:4px 8px;border-radius:3px;font-size:11px}
+.dossier-hero a.shelf-caption {color:white;text-underline-offset:3px;white-space:normal}
+:is(.shelf-art,.picks-frame) img[src$="shelf-scorpion-house.webp"] {object-position:50% 34%}
+:is(.shelf-art,.picks-frame) img[src$="shelf-before-the-reunion.webp"] {object-position:50% 42%}
+:is(.shelf-art,.picks-frame) img[src$="shelf-a-dream-as-before.webp"] {object-position:77% 35%}
+:is(.shelf-art,.picks-frame) img[src$="shelf-sumeimei-shop.webp"] {object-position:65% 50%}
+:is(.shelf-art,.picks-frame) img[src$="shelf-kong-yiji.webp"] {object-position:50% 25%}
 .dossier-hero img[src$="wash-0800.webp"] {object-view-box:inset(2% 0 8%)}
 .dossier-brief {align-self:center;min-width:0;padding:clamp(22px,3vw,40px)}
 .dossier-hero.dossier-text {display:block}

@@ -82,7 +82,7 @@ async function main() {
   const json = async name => JSON.parse(await source(name));
   const mediaPattern = /^\/study-media\/[a-z0-9][a-z0-9-]{0,75}\.webp$/u;
   const media = [];
-  for (const filename of ['diagnosis.html', 'index.html', 'appearance.css']) {
+  for (const filename of ['diagnosis.html', 'index.html', 'appearance.css', 'story-shelf-data.mjs']) {
     const text = (await source(filename)).toString('utf8');
     media.push(...Array.from(text.matchAll(/\/study-media\/[a-z0-9-]+\.webp/gu), found => found[0].slice(1)));
   }

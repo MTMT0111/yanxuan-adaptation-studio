@@ -41,7 +41,7 @@ export function mountShelfPicks(shelf) {
       const field = attr => t(ref[attr] || '',ref.en?.[attr] || ref[attr] || '');
       return {title:field('title'), author:ref.author, label:t('参考书目','Reference work'),
         status:t('仅供研究，未登记可洽谈权利','Research only. No rights offer listed.'),hook:field('hook'),
-        frame:ref.frame, format:field('format'),scene:field('scene'), limit:field('limit'), genre:field('genre'), url:ref.sourceUrl, path:'#exchange-ref-'+ref.id};
+        image:ref.frame || ref.cover, format:field('format'),scene:field('scene'), limit:field('limit'), genre:field('genre'), url:ref.sourceUrl, path:'#exchange-ref-'+ref.id};
     }
     const entry=listings.find(row=>'issue:'+row.number===key);
     if (entry) return {title:entry.title,author:entry.authorAlias,format:entry.format,label:t('公开来稿','Public submission'),
@@ -82,9 +82,9 @@ export function mountShelfPicks(shelf) {
     const item=node('li');item.className='picks-item';
     if(info){
       const work=node('a');work.href=info.path;work.className='picks-work';
-      if(info.frame){
+      if(info.image){
         const frame=node('span');frame.className='picks-frame';
-        const img=node('img');img.alt='';img.src=new URL(info.frame,import.meta.url).href;frame.append(img);work.append(frame);
+        const img=node('img');img.alt='';img.src=new URL(info.image,import.meta.url).href;frame.append(img);work.append(frame);
       }
       const copy=node('span');copy.className='picks-byline';
       copy.append(node('small',info.label),node('strong',info.title),node('span',info.author));work.append(copy);item.append(work);

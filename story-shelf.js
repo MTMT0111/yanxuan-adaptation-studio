@@ -48,38 +48,36 @@ function getOpen(row,stale) {
 }
 function val(row,key) {return t(row[key]||'',row.en?.[key] || row[key] || '');}
 function artwork(row,showCaption=false) {
-  const cover=el('div','','shelf-art');
-  if(row.frame) {
-    const img=el('img');
-    const source=showCaption ? row.frame : row.cover || row.frame;
-    img.src=new URL(source,import.meta.url).href;img.alt='';img.loading='lazy';img.decoding='async';
-    cover.classList.add('has-still');
-    if(row.frame.includes('qianjinmou'))cover.classList.add('portrait-still');
-    if(!showCaption && row.cover && row.frame!==row.cover){
-      const picture=el('picture'),compact=el('source');
-      compact.media='(max-width: 540px)';compact.srcset=new URL(row.frame,import.meta.url).href;
-      picture.append(compact,img);cover.append(picture);
-    }else cover.append(img);
-    if(showCaption && row.frameLabel)cover.append(el('span',val(row,'frameLabel'),'shelf-caption'));
-  } else {
-    const tone=Array.from(row.key).reduce((sum,c)=>sum+c.codePointAt(0),0)%4;
-    cover.classList.add('shelf-jacket','tone-'+tone);
-    const title=el('span',row.title,'shelf-cover-title'),credit=el('small',row.author,'shelf-cover-author');
-    title.setAttribute('aria-hidden','true');credit.setAttribute('aria-hidden','true');
-    cover.append(title,credit);
+  const cover=el('div','','shelf-art'),img=el('img');
+  const source=showCaption ? row.frame || row.cover : row.cover || row.frame;
+  img.src=new URL(source,import.meta.url).href;img.alt='';img.loading='lazy';img.decoding='async';
+  if(row.frame)cover.classList.add('has-still');
+  if(row.frame?.includes('qianjinmou'))cover.classList.add('portrait-still');
+  if(!showCaption && row.frame && row.cover && row.frame!==row.cover){
+    const picture=el('picture'),compact=el('source');
+    compact.media='(max-width: 540px)';compact.srcset=new URL(row.frame,import.meta.url).href;
+    picture.append(compact,img);cover.append(picture);
+  }else cover.append(img);
+  if(showCaption && row.frameLabel)cover.append(el('span',val(row,'frameLabel'),'shelf-caption'));
+  else if(showCaption && row.coverCredit){
+    const {label,en,url}=row.coverCredit;
+    const credit=external(t(label,en),url);
+    if(credit){credit.className='shelf-caption';cover.append(credit);}
   }
   return cover;
 }
 function card(row) {
-  const item=el('article','','shelf-card'+(row.frame?'':' shelf-card--text'));
+  const hasArt=Boolean(row.frame || row.cover);
+  const item=el('article','','shelf-card'+(hasArt?'':' shelf-card--text'));
   const coverLink=a('',row.href,'shelf-card-link');
   coverLink.setAttribute('aria-label',t('查看作品 ','Open work ')+row.title);
   const status=row.source ? row.direct?t('开放洽谈','Open to inquiries'):t('作者来稿','Submission'):t('参考书目','Reference');
   const badge=el('span',status,'shelf-availability'+(row.direct?' is-available':''));
+  if(row.coverCredit && row.format==='盐言公开试读')badge.append(t(' · 试读页配图',' · Preview artwork'));
   badge.id='shelf-status-'+row.key.replace(':','-');
   coverLink.setAttribute('aria-describedby',badge.id);
   const body=el('div','','shelf-copy');
-  if(row.frame)coverLink.append(artwork(row));
+  if(hasArt)coverLink.append(artwork(row));
   body.append(badge);
   body.append(
     el('h3',row.title),
@@ -87,7 +85,7 @@ function card(row) {
     el('div',[val(row,'genre'),val(row,'format')].filter(Boolean).join(' · '),'shelf-meta')
   );
   body.append(el('p',val(row,'hook'),'shelf-hook'));
-  if(!row.frame) {
+  if(!hasArt) {
     const action=el('span',row.source?t('查看来稿','View submission'):t('查看作品资料','View work'),'catalogue-card-action');
     const arrow=el('span','↗');
     arrow.setAttribute('aria-hidden','true');
@@ -241,7 +239,7 @@ export function mountStoryShelf(root) {
       queueLink.lastElementChild.dataset.pickCount='';
       primary.append(queueLink);
       brief.append(primary,access);
-      if(row.frame) hero.append(artwork(row,true));
+      if(row.frame || row.cover) hero.append(artwork(row,true));
       else hero.classList.add('dossier-text');
       hero.append(brief);
       const scene=el('section','','dossier-scene');

@@ -55,6 +55,28 @@ def check_home_search(page):
     expect(page.locator("#first-review-start")).to_be_visible()
 
 
+def check_catalogue_artwork(page):
+    page.goto(BASE + "?shelfType=reference#exchange-catalogue", wait_until="domcontentloaded")
+    cards = page.locator("#story-shelf .shelf-card-link")
+    expect(cards.first).to_be_visible()
+    seen = set()
+    while True:
+        titles = cards.evaluate_all("""links => links.map(link => link.hash)""")
+        assert titles and not seen.intersection(titles), titles
+        seen.update(titles)
+        expect(cards.locator(".shelf-art img")).to_have_count(len(titles))
+        cards.locator(".shelf-art img").evaluate_all("""images => Promise.all(images.map(image => {
+            image.loading = 'eager';
+            return image.decode();
+        }))""")
+        next_page = page.locator('.shelf-pagination a[aria-label="下一页"]')
+        if not next_page.count():
+            break
+        next_page.click()
+    expected = page.evaluate("async () => (await import('./story-shelf-data.mjs')).storyShelf.map(row => '#exchange-ref-' + row.id)")
+    assert seen == set(expected), seen
+
+
 def check_first_review(page):
     page.goto(BASE, wait_until="domcontentloaded")
     page.locator("#first-review-start").click()
@@ -568,6 +590,7 @@ def main():
     checks = (
         ("首页原创样稿初评与简报下载", check_first_review, (1440, 390)),
         ("首页快速搜索与返回作品市场", check_home_search, (1440, 390)),
+        ("参考书目各页封面均可加载", check_catalogue_artwork, (1440, 390)),
         ("导入新稿、恢复旧草稿以及按稿出具初筛简报", check_import_selection, (1440, 390)),
         ("来稿初筛双引文、判断保存及清单导出", check_paired_export, (1440,)),
         ("规则漏检的来稿手工补选、替换与导出", check_manual_pair, (1440, 390)),

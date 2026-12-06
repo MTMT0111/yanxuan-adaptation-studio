@@ -4,16 +4,20 @@ const formatLabels = {
   '盐言公开试读':'Salt Story preview','公版短篇':'Public-domain short story','开放制作剧本':'Open production script',
 };
 const genreLabels = {古装:'Period drama',悬疑:'Mystery',家庭:'Family',历史:'Historical fiction',现实:'Realism',奇幻:'Fantasy'};
-function item({id,title,screenTitle,author,genre,format,hook,scene,limit,evidence,sources,detailHref,frame,cover}) {
+function item({id,title,screenTitle,author,genre,format,hook,scene,limit,evidence,sources,detailHref,frame,cover,coverCredit}) {
   const [sourceLabel,englishLabel,sourceUrl] = sources[0];
   return {id,title,screenTitle,author,genre,format,hook:hook[0],scene:scene[0],limit:limit[0],evidence:evidence[0],
     sourceUrl,sourceLabel,sources:sources.map(([label,en,url])=>({label,en,url})),detailHref,
-    cover,frame:frame?.[0],frameLabel:frame?.[1],
+    cover,coverCredit,frame:frame?.[0],frameLabel:frame?.[1],
     en:{genre:genreLabels[genre],format:formatLabels[format],hook:hook[1],scene:scene[1],limit:limit[1],
       evidence:evidence[1],sourceLabel:englishLabel,frameLabel:frame?.[2]}};
 }
 const preview = id => 'https://story.zhihu.com/mvip/polymeric/content/' + id;
 const salt = id => ['盐言故事公开试读','Salt Story preview',preview(id)];
+// Cover art has its own attribution and does not count as a timecoded scene.
+const previewCredit = id => ({label:'盐言故事 · 试读页配图',en:'Salt Story · Preview artwork',url:preview(id)});
+const dreamSeries = 'https://wetv.vip/zh-cn/play/shzc8qkdayz2dbw/s4101j58o6p-%E4%B8%80%E5%A4%A2%E5%A6%82%E5%88%9D_01';
+const shopInterview = 'https://m.thepaper.cn/newsDetail_forward_28925993';
 const previewOnly = ['盐言原作试读 · 改编情况待核','Original preview · screen adaptation status unverified'];
 
 export const storyShelf = [
@@ -41,6 +45,7 @@ export const storyShelf = [
     cover:'./study-media/zhibi-0844.webp',
     frame:['./study-media/zhibi-1532.webp','《执笔》首集对峙站位 15:32','Episode 1, confrontation blocking, 15:32'],detailHref:'#study-zhibi-visible-agency'}),
   item({id:'scorpion-house',title:'替罪羊',author:'核融炉',genre:'悬疑',format:'盐言公开试读',
+    cover:'./study-media/shelf-scorpion-house.webp',coverCredit:previewCredit('1628715490788028417'),
     hook:['夫妻共同照料爬宠，这是外人能看见的生活。','The couple care for their reptiles together. That is what an outsider sees.'],
     scene:['公开段落写两人照料爬宠。试拍设想：把视线留在缸门，观察两人各自确认了什么。','The preview describes the couple tending reptiles. Pilot idea: hold on the enclosure door and observe what each person checks.'],
     limit:['镜头可以提示紧张感，不能用试拍设想替原作补证。','The staging can suggest tension. Check any claimed clue against the full passage.'],
@@ -53,34 +58,44 @@ export const storyShelf = [
     sources:[['中国青年报原著介绍','China Youth Daily book coverage','https://finance.sina.cn/2024-07-15/detail-inceezvc5007120.d.html?pos=108&vt=4'],['WeTV 定档预告','WeTV release trailer','https://wetv.vip/zh-cn/play/woe5kj2opebcw91/v4100p3jwht']],
     frame:['./study-media/jiening-0031.webp','《借宁安》定档预告 00:31','Official release trailer, 00:31'],detailHref:'#study-jieningan-relationship-action'}),
   item({id:'before-the-reunion',title:'重回认亲前',author:'曼芜',genre:'家庭',format:'盐言公开试读',
+    cover:'./study-media/shelf-before-the-reunion.webp',coverCredit:previewCredit('1728735425035005952'),
     hook:['一页相册把争执带出来，下一次睁眼，她又坐在认亲当天的公交车上。','A photo album sparks a dispute. She next opens her eyes on the bus taking her to meet her birth family.'],
     scene:['公开试读从相册转到养母叫醒她。试拍可对切翻页的手和摇醒她的手。','The preview moves from the album to her adoptive mother waking her. A pilot could match the hands across that transition.'],
     limit:['两个动作接得上，还要让观众辨认时间已经倒退。','A match cut still needs a cue that time has moved backwards.'],
     evidence:previewOnly,sources:[salt('1728735425035005952')]}),
   item({id:'spring-for-ayu',title:'余岁尚逢春（阿余）',author:'落后就要挨揍',genre:'家庭',format:'已播漫剧',
+    cover:'./study-media/shelf-spring-for-ayu.webp',
+    coverCredit:{label:'《余生逢玉伴心安》剧照 · 短剧百科',en:'Animated series still · Duanju Baike',url:'https://duanjubaike.org/zh-Hant/drama/37498'},
     hook:['阿余到了新家。连续三天，家里人每天都得重新看她一次。','Ayu arrives at a new home. Over three days the family has to reconsider its first impressions.'],
     scene:['试读按前三天依次交代事件。试拍设想：在同一处门前固定机位，每次只改变家人迎接她的动作。','The preview marks events across three days. Pilot idea: repeat a doorway setup and change only how the family greets her.'],
     limit:['改编剧名见季度披露转述；门前机位是编辑设想。','The adaptation title comes from quarterly reporting. The doorway setup is an editorial proposal.'],
     evidence:['盐言试读 · 漫剧《余生逢玉伴心安》','Original preview and reported animated adaptation'],
     sources:[salt('1760623776331587584'),['季度披露转述','Quarterly adaptation coverage','https://finance.sina.cn/stock/jdts/2026-10-28/detail-iniwukpz5954232.d.html?vt=4']]}),
   item({id:'a-dream-as-before',title:'一梦如初',author:'行之',genre:'古装',format:'真人短剧',
+    cover:'./study-media/shelf-a-dream-as-before.webp',
+    coverCredit:{label:'《一梦如初》剧集封面 · WeTV',en:'Series cover · WeTV',url:dreamSeries},
     hook:['在汴河边卖酒的宝银，重逢了早已失势的救命恩人。','Selling wine on the Bian River, Baoyin meets the fallen man who once saved her.'],
     scene:['图书介绍和 WeTV 简介都写到这次重逢。试排时可先让宝银认出对方，再用旁人对他的称呼揭开新身份。','Both synopses describe the reunion. Stage her recognition first, then let a bystander reveal his changed status through a form of address.'],
     limit:['已核对重逢事件，尚缺双方逐段逐镜的对应定位。','The reunion is documented. A passage-to-shot match is still open.'],
     evidence:['图书与发行平台梗概','Book and distributor synopses'],
-    sources:[['正版书介绍','Print edition synopsis','https://search.megbook.com.hk/mall/detail.jsp?proID=3943824'],['WeTV 剧集','WeTV series','https://wetv.vip/zh-cn/play/shzc8qkdayz2dbw/s4101j58o6p-%E4%B8%80%E5%A4%A2%E5%A6%82%E5%88%9D_01']],detailHref:'#study-yimeng-reunion-reversal'}),
+    sources:[['正版书介绍','Print edition synopsis','https://search.megbook.com.hk/mall/detail.jsp?proID=3943824'],['WeTV 剧集','WeTV series',dreamSeries]],detailHref:'#study-yimeng-reunion-reversal'}),
   item({id:'family-question',title:'胎里素宝宝',author:'嘻嘻嘻嘻',genre:'家庭',format:'盐言公开试读',
+    cover:'./study-media/shelf-family-question.webp',coverCredit:previewCredit('1728734848297123840'),
     hook:['众人等她答话，她却记得这次发问曾经发生过。','The room waits for an answer. She remembers hearing the same question before.'],
     scene:['公开选段有当众发问。试拍可从提问者的脸移到众人的视线，最后落在她身上。','The preview contains a public question. For a pilot, follow the onlookers’ gaze from the speaker to the woman who must answer.'],
     limit:['观众还需要一个可见细节，才知道她为何比别人早作反应。','Give the audience a visible clue to why she reacts first.'],
     evidence:previewOnly,sources:[salt('1728734807834783744')]}),
   item({id:'sumeimei-shop',title:'苏梅梅的超市',author:'二彻劈山',genre:'历史',format:'真人短剧',
+    cover:'./study-media/shelf-sumeimei-shop.webp',
+    coverCredit:{label:'《我在长征路上开超市》剧照 · 娱乐资本论',en:'Series still · Entertainment Capital',url:shopInterview},
     hook:['开店原是一次经营机会，一张合照让苏梅梅重新选择要把店开在哪里。','A shop is initially a business opportunity. A family photo changes where she wants to open it.'],
     scene:['据《我在长征路上开超市》主创访谈，首集以合照引出爷爷的讲述，随后她决定去长征路上开店。','According to the creators, the first episode uses a family photo to prompt her grandfather’s account and her decision to take the shop to the Long March.'],
     limit:['原作归属和剧版讲述各有出处，合照戏的原作段落未定位。','The book credit and creators’ account are traceable. The corresponding book passage has not been located.'],
     evidence:['作协书目与主创访谈','Writers’ association listing and creator interview'],
-    sources:[['江苏省作协书目','Jiangsu Writers Association listing','https://www.jszjw.com/topnews/20241023/1729670911930.shtml'],['主创访谈','Creator interview','https://m.thepaper.cn/newsDetail_forward_28925993']]}),
+    sources:[['江苏省作协书目','Jiangsu Writers Association listing','https://www.jszjw.com/topnews/20241023/1729670911930.shtml'],['主创访谈','Creator interview',shopInterview]]}),
   item({id:'kong-yiji',title:'孔乙己',author:'鲁迅',genre:'现实',format:'公版短篇',
+    cover:'./study-media/shelf-kong-yiji.webp',
+    coverCredit:{label:'程十发《孔乙己》插图 · 澎湃新闻',en:'Illustration by Cheng Shifa · The Paper',url:'https://m.thepaper.cn/newsDetail_forward_12680796'},
     hook:['同一家酒店，同一个柜台，两次付酒钱的动作已经换了模样。','At the same tavern counter, the way a man pays for his wine changes.'],
     scene:['细读两次付钱时的手势。可把机位固定在柜台边，让观众看手、铜钱和旁人的目光。','Compare the two payments. Frame hands and coins at the same counter and keep the onlookers in sight.'],
     limit:['读者观察练习；人物处境的变化还要靠前后两场衔接。','A reading exercise. The change in his situation depends on what connects the visits.'],
@@ -94,6 +109,8 @@ export const storyShelf = [
     sources:[['The Studio 制作档案','The Studio production archive','https://www.thestudio.io/osvideo/']],
     frame:['./study-media/biscuit-0012.webp','英文动画成片 00:12 · CC BY 4.0','Released animation, 00:12 · CC BY 4.0'],detailHref:'#study-biscuit-costume-continuity'}),
   item({id:'a-small-incident',title:'一件小事',author:'鲁迅',genre:'现实',format:'公版短篇',
+    cover:'./study-media/shelf-a-small-incident.webp',
+    coverCredit:{label:'赵延年《一件小事》插图 · 杭州网',en:'Illustrations by Zhao Yannian · Hangzhou.com.cn',url:'https://hznews.hangzhou.com.cn/wghz/content/2021-11/17/content_8097777_0.htm'},
     hook:['乘客想赶路，车夫却停下来扶人。一场戏里有两个相反的目的。','The passenger wants to keep moving. The rickshaw puller stops to help.'],
     scene:['原作把停车、搀扶和乘客此后的给钱放在一条动作线上。试拍时从乘客的视线观察车夫离开车把。','The stop, the helping hand and the passenger’s later payment form a chain of actions. Frame the abandoned handles from the passenger’s seat.'],
     limit:['乘客的自省写在叙述里，转成可见反应时需保留他的迟疑。','The passenger reflects in narration. A screen version needs a visible moment of doubt.'],
