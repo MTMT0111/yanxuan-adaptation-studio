@@ -28,6 +28,9 @@ button:disabled { cursor: wait; opacity: .72; }
 .topbar nav { display: flex; align-items: stretch; gap: 22px; }
 .nav-link { display: flex; align-items: center; min-height: 58px; color: var(--muted); font-size: 13px; white-space: nowrap; text-decoration: none; border-bottom: 2px solid transparent; }
 .nav-link:hover, .nav-link.is-current { color: var(--ink); border-bottom-color: var(--accent); }
+.tour-replay { position: fixed; left: 12px; bottom: 12px; z-index: 11; display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 12px; text-decoration: none; box-shadow: 0 2px 10px #0003; }
+.tour-replay:hover { color: var(--ink); border-color: var(--accent); }
+@media print { .tour-replay { display: none; } }
 .nav-link span { padding-left: 3px; }
 
 .cover-band { position: relative; display: grid; min-height: 118px; align-items: end; isolation: isolate; overflow: hidden; background: #171717; border-bottom: 1px solid var(--line); }
