@@ -231,6 +231,11 @@ function enter(skipped) {
   } catch { /* storage blocked */ }
   document.documentElement.classList.add('entry-done');
   close();
+  if (new URLSearchParams(location.search).has('forceEntry')) {
+    const url = new URL(location.href);
+    url.searchParams.delete('forceEntry');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }
   location.hash = skipped ? '#exchange' : (roles.find(r => r.id === state.role)?.dest || '#exchange');
 }
 
