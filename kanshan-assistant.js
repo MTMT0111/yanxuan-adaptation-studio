@@ -390,15 +390,16 @@ function openDialog() {
   const rect = launcher.getBoundingClientRect();
   const margin = 10;
   dialog.style.left = 'auto';
-  dialog.style.right = `${window.innerWidth - rect.right}px`;
+  dialog.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
   const spaceAbove = rect.top;
   const spaceBelow = window.innerHeight - rect.bottom;
-  if (spaceBelow >= 340 || spaceBelow >= spaceAbove) {
-    dialog.style.bottom = `${window.innerHeight - rect.top + margin}px`;
-    dialog.style.top = 'auto';
-  } else {
+  const openBelow = spaceBelow >= 320 && spaceBelow >= spaceAbove;
+  if (openBelow) {
     dialog.style.top = `${rect.bottom + margin}px`;
     dialog.style.bottom = 'auto';
+  } else {
+    dialog.style.bottom = `${window.innerHeight - rect.top + margin}px`;
+    dialog.style.top = 'auto';
   }
   dialog.show();
   launcher.setAttribute('aria-expanded', 'true');
