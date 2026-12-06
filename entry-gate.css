@@ -1,0 +1,144 @@
+/* 入场门：进入平台前的全屏导览（不登录→选角色→收集信息→进入）。全部复用 appearance.css 变量。 */
+
+html.entry-gate-open, html.entry-gate-open body { overflow: hidden; }
+
+.entry-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 4vw, 40px);
+  overflow: auto;
+  background:
+    radial-gradient(1200px 600px at 78% -8%, var(--accent-soft), transparent 60%),
+    var(--surface);
+  color: var(--ink);
+}
+
+.entry-gate[hidden] { display: none; }
+
+.entry-gate-card {
+  width: min(960px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 24px 60px #0003;
+  overflow: hidden;
+}
+
+.entry-gate-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .85rem clamp(16px, 3vw, 28px);
+  border-block-end: 1px solid var(--line);
+}
+
+.entry-gate-brand { display: flex; align-items: center; gap: .55rem; font-weight: 750; }
+.entry-gate-brand::before {
+  content: "";
+  inline-size: 10px; block-size: 10px; border-radius: 3px;
+  background: var(--primary);
+}
+
+.entry-gate-meta { display: flex; align-items: center; gap: .6rem; }
+.entry-gate-pips { display: flex; gap: 5px; }
+.entry-gate-pips i { inline-size: 22px; block-size: 5px; border-radius: 999px; background: var(--line); }
+.entry-gate-pips i.on { background: var(--primary); }
+.entry-gate-step { color: var(--subtle); font-variant-numeric: tabular-nums; font-size: .82rem; }
+
+.entry-gate-body { padding: clamp(20px, 4vw, 44px); }
+
+.entry-gate-eyebrow {
+  font-size: .76rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--accent); margin: 0 0 .4rem;
+}
+
+.entry-gate h1,
+.entry-gate h2 {
+  font-family: "Songti SC", "Noto Serif SC", serif;
+  line-height: 1.14;
+  letter-spacing: -.01em;
+  margin: 0 0 .4em;
+}
+.entry-gate h1 { font-size: clamp(1.8rem, 4.6vw, 2.9rem); }
+.entry-gate h2 { font-size: clamp(1.4rem, 3.4vw, 2.05rem); }
+
+.entry-gate-lead { font-size: clamp(1rem, 1.7vw, 1.1rem); color: var(--subtle); line-height: 1.7; margin: 0 0 1.2em; max-width: 60ch; }
+.entry-gate-note { margin: 0 0 1.4em; }
+
+.entry-gate-stamp {
+  display: inline-flex; align-items: center; gap: .4rem;
+  font-size: .78rem; color: var(--subtle);
+  border: 1px dashed var(--field-line); border-radius: 999px; padding: .3rem .7rem;
+}
+
+.entry-gate-actions { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; margin-top: .4rem; }
+.entry-gate-actions .grow { flex: 1 1 auto; }
+
+.entry-gate button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 12px;
+  border: 1px solid var(--field-line);
+  background: var(--surface);
+  color: var(--ink);
+  padding: .7rem 1.1rem;
+  font-weight: 650;
+  min-height: 46px;
+}
+.entry-gate button:hover { border-color: var(--primary); }
+.entry-gate button.primary { background: var(--primary); color: var(--on-primary); border-color: transparent; box-shadow: 0 6px 18px #0002; }
+.entry-gate button.ghost { background: transparent; border-color: transparent; color: var(--subtle); }
+
+.entry-gate-roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin: .3rem 0 1.2rem; }
+@media (max-width: 720px) { .entry-gate-roles { grid-template-columns: 1fr; } }
+
+.entry-gate-role {
+  text-align: start;
+  display: grid; gap: .4rem; align-content: start;
+  min-height: 150px;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  padding: .9rem;
+  background: var(--surface);
+}
+.entry-gate-role:hover { transform: translateY(-2px); }
+.entry-gate-role.is-on { border-color: var(--primary); box-shadow: 0 0 0 3px var(--accent-soft); }
+.entry-gate-role .ico { inline-size: 34px; block-size: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-weight: 800; }
+.entry-gate-role strong { font-size: 1rem; }
+.entry-gate-role span { font-size: .85rem; color: var(--subtle); line-height: 1.55; }
+.entry-gate-role .benefit { color: var(--accent); font-weight: 650; }
+
+.entry-gate-group { margin: 0 0 1rem; }
+.entry-gate-group h3 { font-size: .78rem; letter-spacing: .05em; text-transform: uppercase; color: var(--subtle); margin: 0 0 .5rem; }
+.entry-gate-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.entry-gate-chip {
+  border: 1px solid var(--line); border-radius: 999px;
+  padding: .4rem .8rem; font-size: .9rem; background: var(--surface); min-height: 38px;
+}
+.entry-gate-chip.is-on { background: var(--accent-soft); border-color: var(--primary); font-weight: 700; }
+
+.entry-gate-summary {
+  border: 1px solid var(--line); background: var(--accent-soft);
+  border-radius: 14px; padding: .8rem 1rem; margin: 0 0 1.1rem;
+  font-size: .95rem; line-height: 1.7;
+}
+
+.entry-gate .hide { display: none !important; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .entry-gate-card { animation: entry-gate-in .28s ease both; }
+  .entry-gate-role { transition: transform .15s ease, border-color .15s ease; }
+}
+@keyframes entry-gate-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media print { .entry-gate { display: none !important; } }
+
+html.entry-done #onboarding-guide { display: none; }
+
+.entry-gate-match { margin: 0 0 1.1rem; font-size: .92rem; line-height: 1.7; color: var(--subtle); }
+.entry-gate-match strong { color: var(--ink); }
+.entry-gate-match[hidden] { display: none; }

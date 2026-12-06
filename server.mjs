@@ -124,6 +124,8 @@ const staticFiles = new Map([
   ...['kanshan-assistant.js', 'kanshan-guide.mjs'].map(name => ['/' + name, [name, 'text/javascript; charset=utf-8']]),
   ['/kanshan-assistant.css', ['kanshan-assistant.css', 'text/css; charset=utf-8']],
   ...['kanshan-idle','kanshan-sway','kanshan-greet','kanshan-computer','kanshan-sleep','kanshan-dribble'].map(name => ['/kanshan/' + name + '.webp', ['kanshan/' + name + '.webp', 'image/webp']]),
+  ['/entry-gate.css', ['entry-gate.css', 'text/css; charset=utf-8']],
+  ['/entry-gate.js', ['entry-gate.js', 'text/javascript; charset=utf-8']],
   ['/cooperation.js', ['cooperation.js', 'text/javascript; charset=utf-8']],
   ['/prompt-studio.js', ['prompt-studio.js', 'text/javascript; charset=utf-8']],
   ['/prompt-studio.css', ['prompt-studio.css', 'text/css; charset=utf-8']],

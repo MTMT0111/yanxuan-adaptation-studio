@@ -43,6 +43,7 @@ const browserFiles = [
   'kanshan-assistant.css', 'kanshan-assistant.js', 'kanshan-guide.mjs',
   'kanshan/kanshan-idle.webp', 'kanshan/kanshan-sway.webp', 'kanshan/kanshan-greet.webp',
   'kanshan/kanshan-computer.webp', 'kanshan/kanshan-sleep.webp', 'kanshan/kanshan-dribble.webp',
+  'entry-gate.css', 'entry-gate.js',
   'style-directions.mjs', 'styles.css', 'workspace.css',
   'docs/demo/scene-draft.json', 'reference-texts/a-small-incident.txt',
   'docs/demo/scene-template.md', 'docs/demo/scene-pilot.md', 'docs/demo/buyer-decision.webp', 'docs/demo/editorial-buyer-brief.pdf',
