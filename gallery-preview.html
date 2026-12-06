@@ -49,7 +49,7 @@
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:border-color .15s,transform .15s,box-shadow .15s}
   .card:hover{border-color:#54545f;transform:translateY(-2px);box-shadow:0 8px 22px #0006}
   .thumb{position:relative;aspect-ratio:16/9;background:#0d0d0f;overflow:hidden}
-  .still{position:absolute;inset:0;background-size:cover;background-position:center;animation:kb 16s ease-in-out infinite alternate}
+  .still{position:absolute;inset:0;background-size:cover;background-position:center}
   @keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.14)}}
   @media (prefers-reduced-motion: reduce){.still{animation:none}}
   .thumb.grad{background:linear-gradient(135deg,#2a2117,#1a1a1f 60%);aspect-ratio:2.7/1}
