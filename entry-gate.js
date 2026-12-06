@@ -28,7 +28,6 @@ let overlay = null;
 function skipReason() {
   if (new URLSearchParams(location.search).has('forceEntry')) return '';
   if (navigator.webdriver) return 'automation';
-  try { if (localStorage.getItem(DONE_KEY) === '1') return 'done'; } catch { /* storage blocked */ }
   if (new URLSearchParams(location.search).has('skipEntry')) return 'param';
   return '';
 }
