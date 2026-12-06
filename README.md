@@ -2,7 +2,9 @@
 
 **帮助 IP 编辑决定哪篇故事值得交给制作人试改。** 一篇稿进复审时，制作人能看到编辑选中的场面、原文依据，以及尚待确认的权利和制作条件。作者可以先送审，也可以开放洽谈，让片方在作品目录里发现自己的稿件。
 
-**比赛体验 · AI × 出海**　用原创稿《末场放映》试一次编辑的工作。读第一章的拒签场，记录是否值得试改和选场理由。在出海工作台选择目标市场和渠道，下载同一场戏的本地化任务，再看制片人会用英文采购简报问什么。[开始初审](https://mtmt0111.github.io/yanxuan-adaptation-studio/#first-review) · [AI 出海工作台](https://mtmt0111.github.io/yanxuan-adaptation-studio/#global-desk) · [英文采购简报实例](https://mtmt0111.github.io/yanxuan-adaptation-studio/#international-example) · [产品说明计划书 PDF](docs/hackathon-product-plan.pdf)
+**比赛体验 · AI × 出海**　用原创稿《末场放映》试一次编辑的工作。读第一章的拒签场，记录是否值得试改和选场理由。在出海工作台选择目标市场和渠道，下载同一场戏的本地化任务，再看制片人会用英文采购简报问什么。[开始初审](https://mtmt0111.github.io/yanxuan-adaptation-studio/#first-review) · [AI 出海工作台](https://mtmt0111.github.io/yanxuan-adaptation-studio/#global-desk) · [英文采购简报实例](https://mtmt0111.github.io/yanxuan-adaptation-studio/#international-example) · [产品说明计划书 PDF](https://mtmt0111.github.io/yanxuan-adaptation-studio/docs/hackathon-product-plan.pdf)
+
+**故事 IP 库（新增）**　138 条 / 11 个分类的市场证据卡片墙：精选阅评 6、镜头剧照 17、爆款素材库 37、AIGC 试拍 5、选片研究 8、跨平台案例 19、改编方法 17、原著剧本 10、试读结果 14、观众反馈 5。默认「全部资料」混合流，左侧按分类、平台、是否有剧照筛选，支持搜索与分页；点开可看题材、主演、剧情、播放/热度数据、文本五维（HOOK/CONF/EMO/REL/VIS）、出海六维、审阅结论与来源。深色为默认，右上角「◐」可切暖白浅色；右下角接入知乎官方 IP 刘看山动态助手。[打开故事 IP 库](https://mtmt0111.github.io/yanxuan-adaptation-studio/gallery-preview.html)
 
 <details>
 <summary>浏览作品市场、来稿初筛、研究案例与其他工作台</summary>
@@ -110,6 +112,8 @@
 ## 比赛版与资料来源
 
 知乎黑客松版名为「盐选改编潜力诊断器」。盐选、盐言故事的已播改编是首批研究案例，审阅入口也接受作者自投或制作方取得授权的其他来源稿件。知乎接入用于编辑主动提交的公开题材检索，搜索摘要和来源可回看，账号额度可按需查询。[赛事资源核查](赛事资源核查.md)
+
+**故事 IP 库**把选片需要的市场证据集中成一个独立页面：138 条、11 个分类，含精选阅评、镜头剧照、爆款素材库、AIGC 试拍、选片研究、跨平台案例、改编方法、原著剧本、试读结果与观众反馈。研究结论统一标注「基于公开简介、未经原片核验」，不冒充原片核验；无授权剧照不配图。[在线打开](https://mtmt0111.github.io/yanxuan-adaptation-studio/gallery-preview.html)
 
 作品索引有 19 项，放映页有 7 组镜头研究和 17 张带时码的画面。《锁金宫》的婚后照顾动机可查盐言公开试读，《千金谋》的初遇救人可查红果首集，页面将两个不同场面的动作和动机放在一起复核。《为有暗香来》的婚日醒转可从《洗铅华》首章试读对到优酷首集。《Biscuit》可对照完整制作剧本、原始提示词与 60 秒竖屏成片。[案例研究](改编案例研究.md) · [场面对照与出处](screen-studies.json) · [剧本筛选与镜头提示词资料](research/剧本与镜头资料.md)
 

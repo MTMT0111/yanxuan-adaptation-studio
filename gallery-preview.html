@@ -35,6 +35,7 @@
   .side-item:hover{background:var(--chip)}
   .side-item.is-on{background:var(--chipon);color:var(--accent);font-weight:700}
   .side-item .n{font-size:.74rem;color:var(--muted)}
+  .side-list a.side-item{text-decoration:none}
   .chips{display:flex;flex-wrap:wrap;gap:6px}
   .fchip{border:1px solid var(--line);background:var(--card);color:#c9c6bf;border-radius:999px;padding:.28rem .6rem;font-size:.78rem;cursor:pointer;min-height:30px}
   .fchip:hover{border-color:var(--accent)}
@@ -115,13 +116,17 @@
     <input class="search" id="q" type="search" placeholder="搜索剧名 / 平台 / 关键词…">
     <nav class="nav"><a href="#0">发现</a><a href="#0">市场</a><a href="#0">研究库</a><a href="#0">关于</a></nav>
     <button class="theme-toggle" id="theme-toggle" aria-label="切换深色/浅色模式" title="深色 / 浅色">◐</button>
-    <a class="cta" href="./diagnosis.html">进入工作台 ↗</a>
+    <a class="cta" href="./">进入工作台 ↗</a>
   </header>
   <div class="layout">
     <aside class="sidebar">
       <section><h4>分类</h4><div class="side-list" id="cats"></div></section>
       <section><h4>平台</h4><div class="chips" id="platf"></div></section>
       <section><h4>筛选</h4><div class="chips" id="statusf"></div></section>
+      <section><h4>资料</h4><div class="side-list">
+        <a class="side-item" href="./docs/hackathon-product-plan.pdf" target="_blank" rel="noopener">产品说明计划书 PDF</a>
+        <a class="side-item" href="./">返回工作台</a>
+      </div></section>
     </aside>
     <main class="main">
       <div class="mainhead"><h2 id="mainTitle">精选阅评</h2><span class="cnt" id="cnt"></span></div>
