@@ -74,9 +74,11 @@ export function registerCopy(copy) {
 function applyLanguage() {
   document.documentElement.lang = locale;
   const toggle = document.getElementById('language');
-  toggle.textContent = t('EN', '中文');
-  toggle.lang = t('en', 'zh-CN');
-  toggle.setAttribute('aria-label', t('切换到英文', 'Switch to Chinese'));
+  if (toggle) {
+    toggle.textContent = t('EN', '中文');
+    toggle.lang = t('en', 'zh-CN');
+    toggle.setAttribute('aria-label', t('切换到英文', 'Switch to Chinese'));
+  }
   applyScan();
   document.dispatchEvent(new Event('desk:language'));
 }
@@ -92,7 +94,8 @@ function applyScan() {
   scan(document.documentElement);
   observer.observe(document.documentElement, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attributes});
 }
-document.getElementById('language').onclick = () => {
+const languageToggle = document.getElementById('language');
+if (languageToggle) languageToggle.onclick = () => {
   locale = t('en', 'zh-CN');
   try { localStorage.setItem(key, locale); } catch {}
   applyLanguage();
