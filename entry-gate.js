@@ -1,6 +1,4 @@
 import { t } from './language.js';
-import { loadGuideAssets } from './guide-assets.js';
-import { matchGuide } from './guide-matcher.mjs';
 
 const DONE_KEY = 'yanxuan:entry-done';
 const STORE_KEY = 'yanxuan:entry';
@@ -91,10 +89,11 @@ async function renderMatch() {
   if (!node) return;
   node.hidden = false;
   node.textContent = t('正在按你的选择匹配对标…', 'Matching comparables…');
-  assetsPromise ??= loadGuideAssets().catch(() => ({}));
+  assetsPromise ??= import('./guide-assets.js').then(({ loadGuideAssets }) => loadGuideAssets()).catch(() => ({}));
   let result = { count: 0, items: [] };
   try {
     const assets = await assetsPromise;
+    const { matchGuide } = await import('./guide-matcher.mjs');
     const out = matchGuide(guideInput(), assets);
     const items = (out.groups || []).flatMap(group => group.items || [])
       .sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 3);
