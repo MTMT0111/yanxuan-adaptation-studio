@@ -29,7 +29,7 @@ const browserFiles = [
   'scene-review.js','scene-review-panel.js','scene-review-store.mjs','scene-ballot.mjs','scene-review.css',
   'selection-batch.mjs', 'selection-panel.js', 'submission-history.mjs',
   'editorial-decision.mjs', 'international-review.mjs', 'overseas-desk.js', 'overseas-desk.css',
-  'docs/demo/international-buyer-brief.md', 'docs/demo/editorial-review.webp',
+  'docs/demo/international-buyer-brief.md', 'docs/demo/editorial-review.webp', 'docs/hackathon-product-plan.pdf',
   'chapter-review.mjs', 'chapter-review-panel.js', 'task-templates.js', 'adaptation-spec.js', 'agent-panel.js', 'analysis.mjs', 'appearance.css', 'appearance.js',
   'audience-library.css', 'audience-library.js', 'audience-library.json', 'case-library.css',
   'case-library.js', 'cases.json', 'cooperation.js', 'cover.webp', 'development.css',
