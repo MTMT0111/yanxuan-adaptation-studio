@@ -55,7 +55,7 @@ const browserFiles = [
   'evaluation-v02-view.mjs', 'evaluation-panel.js', 'evaluation-panel.css', 'evaluation-demo.js',
   'docs/demo/evaluation-v02-fixture.json',
 ];
-const pages = [['diagnosis.html', 'index.html'], ['index.html', 'agent.html'], ['evaluation-demo.html', 'evaluation-demo.html']];
+const pages = [['diagnosis.html', 'index.html'], ['index.html', 'agent.html'], ['evaluation-demo.html', 'evaluation-demo.html'], ['gallery-preview.html', 'gallery-preview.html']];
 
 function references(value, pattern) {
   if (typeof value === 'string') return pattern.test(value) ? [value.slice(1)] : [];

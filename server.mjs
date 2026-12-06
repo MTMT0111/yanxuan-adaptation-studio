@@ -75,6 +75,7 @@ const staticFiles = new Map([
   ['/evaluation-v02-view.mjs', ['evaluation-v02-view.mjs', 'text/javascript; charset=utf-8']],
   ['/evaluation-demo.js', ['evaluation-demo.js', 'text/javascript; charset=utf-8']],
   ['/evaluation-demo.html', ['evaluation-demo.html', 'text/html; charset=utf-8']],
+  ['/gallery-preview.html', ['gallery-preview.html', 'text/html; charset=utf-8']],
   ['/docs/demo/evaluation-v02-fixture.json', ['docs/demo/evaluation-v02-fixture.json', 'application/json; charset=utf-8']],
   ['/workspace.css', ['workspace.css', 'text/css; charset=utf-8']],
   ['/development.css', ['development.css', 'text/css; charset=utf-8']],

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>盐选改编 · 故事 IP 库</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --panel:#ffffff; --card:#ffffff; --line:#e6e9ee; --ink:#121417; --muted:#6b7280;
+    --accent:#0084ff; --accent2:#0070e0; --chip:#f1f4f8; --chipon:#e7f1ff; --badge:#ffffffd9; --field:#f4f6f9;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+  .app{display:grid;grid-template-rows:auto 1fr;min-height:100dvh}
+  /* 顶栏 */
+  .topbar{display:flex;align-items:center;gap:16px;padding:12px 22px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:20}
+  .logo{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.02em;font-size:1.05rem}
+  .logo b{color:var(--accent)}
+  .search{flex:1;max-width:520px;min-height:40px;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:10px;padding:0 12px 0 34px;font:inherit;font-size:.9rem;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b7280' stroke-width='2'><circle cx='7' cy='7' r='5'/><path d='m11 11 4 4'/></svg>");background-repeat:no-repeat;background-position:12px center}
+  .search::placeholder{color:var(--muted)}
+  .nav{display:flex;gap:18px;margin-left:auto;font-size:.88rem;color:var(--muted)}
+  .nav a{color:var(--muted);text-decoration:none}.nav a:hover{color:var(--ink)}
+  .cta{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:1px solid transparent;border-radius:10px;background:linear-gradient(180deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 12px #0084ff33;font-weight:800;font-size:.86rem;cursor:pointer;text-decoration:none;white-space:nowrap}
+  /* 布局 */
+  .layout{display:grid;grid-template-columns:236px 1fr;min-height:0}
+  .sidebar{border-right:1px solid var(--line);padding:18px 14px;overflow:auto;height:calc(100dvh - 65px);position:sticky;top:65px}
+  .sidebar section{margin-bottom:22px}
+  .sidebar h4{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:700}
+  .side-list{display:flex;flex-direction:column;gap:2px}
+  .side-item{text-align:left;background:transparent;border:0;color:#3f4650;font:inherit;font-size:.9rem;padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+  .side-item:hover{background:var(--chip)}
+  .side-item.is-on{background:var(--chipon);color:var(--accent);font-weight:700}
+  .side-item .n{font-size:.74rem;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .fchip{border:1px solid var(--line);background:var(--card);color:#3f4650;border-radius:999px;padding:.28rem .6rem;font-size:.78rem;cursor:pointer;min-height:30px}
+  .fchip:hover{border-color:var(--accent)}
+  .fchip.is-on{background:var(--chipon);border-color:var(--accent);color:var(--accent);font-weight:700}
+  /* 主区 */
+  .main{padding:22px 26px 70px;overflow:auto}
+  .mainhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .mainhead h2{font-family:"Songti SC","Noto Serif SC",serif;font-size:1.4rem;margin:0;font-weight:800}
+  .mainhead .cnt{color:var(--muted);font-size:.82rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:border-color .15s,transform .15s}
+  .card:hover{border-color:#cfe0f5;transform:translateY(-2px);box-shadow:0 10px 24px #0f172a12}
+  .thumb{position:relative;aspect-ratio:16/9;background:#eef1f5;overflow:hidden}
+  .still{position:absolute;inset:0;background-size:cover;background-position:center;animation:kb 16s ease-in-out infinite alternate}
+  @keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.14)}}
+  @media (prefers-reduced-motion: reduce){.still{animation:none}}
+  .thumb.grad{background:linear-gradient(135deg,#eaf2ff,#f7f9fc 60%);aspect-ratio:2.7/1}
+  .thumb.grad::after{content:"";position:absolute;inset:0;background:radial-gradient(180px 120px at 85% 0%,rgba(0,132,255,.18),transparent 60%)}
+  .kick{position:absolute;left:12px;bottom:12px;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:800}
+  .badge{position:absolute;top:10px;left:10px;font-size:.66rem;font-weight:700;color:#121417;background:var(--badge);border:1px solid #0f172a14;border-radius:6px;padding:.16rem .5rem;backdrop-filter:blur(4px)}
+  .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:5px;flex:1}
+  .body h3{font-family:"Songti SC","Noto Serif SC",serif;font-size:1.05rem;font-weight:800;margin:0;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .sub{font-size:.78rem;color:var(--muted)}
+  .desc{font-size:.8rem;color:#4a525c;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:6px}
+  .verdict{font-size:.72rem;font-weight:700;color:var(--accent);background:var(--chipon);border-radius:999px;padding:.15rem .55rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:74%}
+  .verdict.gray{color:var(--muted);background:var(--chip)}
+  .more{font-size:.74rem;color:var(--muted)}
+  .empty{color:var(--muted);padding:2rem 0}
+  .pager{display:flex;justify-content:center;align-items:center;gap:.6rem;margin-top:22px}
+  .pager button{min-height:36px;padding:0 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;cursor:pointer;font:inherit}
+  .pager button:disabled{opacity:.4;cursor:default}
+  .pager .pn{color:var(--muted);font-size:.82rem}
+  /* 评审 */
+  .dims{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+  .dim{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px}
+  .dim .top{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}.dim h4{margin:0;font-size:1rem}.dim .w{color:var(--accent);font-weight:800}
+  .dim .bar{height:6px;border-radius:999px;background:#e9edf2;overflow:hidden;margin:.5rem 0 .6rem}.dim .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .dim p{margin:.2rem 0;font-size:.82rem;line-height:1.55;color:var(--muted)}.dim .anchor{color:#2f3540}
+  .note-box{border:1px dashed var(--line);border-radius:12px;padding:.8rem 1rem;color:var(--muted);font-size:.84rem;line-height:1.6;margin-top:14px}
+  /* 详情 */
+  dialog{border:1px solid var(--line);border-radius:16px;padding:0;max-width:min(720px,92vw);width:100%;background:var(--panel);color:var(--ink);box-shadow:0 24px 60px #0f172a33}
+  dialog::backdrop{background:#0f172a66}
+  .d-img{width:100%;aspect-ratio:16/9;background-size:cover;background-position:center;background-color:#eef1f5}
+  .d-body{padding:16px 18px 20px;max-height:64vh;overflow:auto}
+  .d-body h3{font-family:"Songti SC","Noto Serif SC",serif;font-size:1.25rem;margin:.2rem 0 .5rem}
+  .d-body p{margin:.4rem 0;line-height:1.65;font-size:.9rem;color:#3f4650}
+  .d-body p b,.d-body .kv b{color:var(--ink)}
+  .d-body a{color:var(--accent)}
+  .close{position:absolute;right:10px;top:10px;border:1px solid #e6e9ee;background:#fff;color:#121417;border-radius:8px;width:34px;height:34px;cursor:pointer;z-index:2}
+  @media (max-width:820px){
+    .nav{display:none}
+    .layout{grid-template-columns:1fr}
+    .sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+    .side-list{flex-direction:row;flex-wrap:wrap}
+    .side-item{padding:6px 9px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="logo"><b>盐选</b>改编 · 故事库</div>
+    <input class="search" id="q" type="search" placeholder="搜索剧名 / 平台 / 关键词…">
+    <nav class="nav"><a href="#0">发现</a><a href="#0">市场</a><a href="#0">研究库</a><a href="#0">关于</a></nav>
+    <a class="cta" href="./">进入工作台 ↗</a>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+      <section><h4>分类</h4><div class="side-list" id="cats"></div></section>
+      <section><h4>平台</h4><div class="chips" id="platf"></div></section>
+      <section><h4>筛选</h4><div class="chips" id="statusf"></div></section>
+    </aside>
+    <main class="main">
+      <div class="mainhead"><h2 id="mainTitle">精选阅评</h2><span class="cnt" id="cnt"></span></div>
+      <div class="grid" id="grid"></div>
+      <div class="pager" id="pager"></div>
+      <div id="rubric" style="display:none"></div>
+    </main>
+  </div>
+</div>
+<dialog id="detail"><button class="close" id="d-close" aria-label="关闭">✕</button><div id="d-content"></div></dialog>
+<script>
+const PAGE=12;
+const TABS=[['reviews','精选阅评'],['stills','镜头剧照'],['material','爆款素材库'],['aigc','AIGC 试拍'],['scout','选片研究'],['cases','跨平台案例'],['methods','改编方法'],['shelf','原著剧本'],['reads','试读结果'],['audience','观众反馈'],['rubric','评审标准']];
+const DIMS5=[['HOOK','钩子','0.20','正文前300字是否出现异常状态/反常关系/时间压力','三项齐全且与主角处境绑定=5；两项=3；一项或靠旁白=1'],['CONF','冲突推进','0.20','对立面是否意志明确、强于主角，冲突多久升级一次','有资源/权力且主动出手=5；被动=3；无实体=1'],['EMO','情绪兑现','0.20','有无明确压抑→释放/反转节点','≥2次落点且合理=5；1次=3；平铺=1'],['REL','人物与关系','0.20','关系是否同含利益与情感；配角是否各担功能','两类冲突同源=5；并存分离=3；单一=1'],['VIS','影像外化','0.20','关键情节能否用画面而非台词交代','转折全部可视觉化=5；一半=3；靠对白=1']];
+const DIMS6=[['0–3s 视觉钩子','0.25','前一秒能否用画面抓住跨文化观众'],['付费断章力','0.20','第8–12集能否卡在高情绪处让观众付费续看'],['文化母题换壳','0.20','中式专有梗能否换成目标市场等价母题'],['台词极简·口型','0.15','长句占比/句长是否适合AI配音与口型'],['AIGC 视觉杠杆','0.10','奇幻特效是否适合AIGC漫剧量产'],['合规安全','0.10','目标区衣着/宗教/婚外情等红线']];
+const REVIEWS=[
+ {show:'红果·都市情感',title:'盛夏芬德拉',desc:'建议试改 · 情感兼现强、换壳友好；首3秒偏慢。',link:'https://duanjuspot.com/charts/2025-top-short-dramas-recommend',label:'2025爆款TOP10·短剧情报局',full:{题材:'都市情感·先婚后爱',主演:'郭宇欣',剧情:'「尊重式霸总」×独立清醒女主，克制深情的成年人情感，电影级质感。',数据:'4天破10亿、17天破30亿；红果热度12347万；全网话题5亿+。',五维:'HOOK 4 · CONF 3 · EMO 5 · REL 4 · VIS 4（研究版）',出海:'0-3s 中｜换壳 易｜台词 中｜AIGC 低｜合规 高',结论:'建议试改：情感兼现强、先婚后爱母题普世，适合英语/拉美；需首3秒加冲突。',核验:'研究版·基于公开简介，未经原片核验'}},
+ {show:'红果·女性复仇',title:'好一个乖乖女',desc:'建议试改 · 高情绪+普世复仇母题，出海友好。',link:'https://duanjuspot.com/charts/2025-top-short-dramas-recommend',label:'2025爆款TOP10·短剧情报局',full:{题材:'女性复仇·觉醒',主演:'—',剧情:'寄人篱下扮乖乖女多年，大婚当天掀桌子，与豪门二公子联手反击。',数据:'播放40亿+；平台首部热度破7000万女性复仇题材。',五维:'HOOK 5 · CONF 5 · EMO 5 · REL 4 · VIS 4（研究版）',出海:'0-3s 强｜换壳 易｜台词 中｜AIGC 中｜合规 高',结论:'建议试改：情绪强+复仇母题普世，出海友好；需本地化豪门设定。',核验:'研究版·基于公开简介，未经原片核验'}},
+ {show:'红果·奇幻反差',title:'十八岁太奶奶驾到',desc:'建议试改 · 设定自带钩子，AIGC漫剧友好。',link:'https://duanjuspot.com/charts/2025-top-short-dramas-recommend',label:'2025爆款TOP10·短剧情报局',full:{题材:'奇幻·反差喜剧',主演:'李柯以',剧情:'女科学家重生高中女生，外表18内心沧桑，反差喜剧+家庭温情。',数据:'系列累计80亿；第三部热度破2亿。',五维:'HOOK 5 · CONF 3 · EMO 4 · REL 4 · VIS 4（研究版）',出海:'0-3s 强｜换壳 易｜台词 中｜AIGC 高｜合规 高',结论:'建议试改：重生反差设定普世、自带钩子，适合AIGC漫剧出海。',核验:'研究版·基于公开简介，未经原片核验'}},
+ {show:'红果·仙侠大女主',title:'云缅（云渺）系列',desc:'建议试改 · 视觉强、女性向爽感，配 glossary 可出海。',link:'https://duanjuspot.com/charts/2025-top-short-dramas-recommend',label:'2025爆款TOP10·短剧情报局',full:{题材:'奇幻僁侠·大女主',主演:'王小亿',剧情:'3000年女修专心搞事业、超度亡魂查身世，反恋爱脑大女主。',数据:'系列100亿；《云缅5》预约500万+；王小亿首位获赞破亿女演员。',五维:'HOOK 4 · CONF 4 · EMO 4 · REL 3 · VIS 4（研究版）',出海:'0-3s 强｜换壳 中（需术语表）｜台词 中｜AIGC 高｜合规 高',结论:'建议试改（AIGC漫剧）：视觉强、女性向爽感，配专有词术语表可出海。',核验:'研究版·基于公开简介，未经原片核验'}},
+ {show:'古装·甜虐',title:'请君入我怀',desc:'建议试改 · 甜虐情绪强，古装可AIGC漫剧。',link:'https://duanjuspot.com/charts/2025-top-short-dramas-recommend',label:'2025爆款TOP10·短剧情报局',full:{题材:'古装·甜虐',主演:'—',剧情:'穿成丞相之女×暴君生死羁绑，女主智商在线驯服帝王。',数据:'播放30亿+；甜虐榜前排。',五维:'HOOK 5 · CONF 4 · EMO 5 · REL 4 · VIS 3（研究版）',出海:'0-3s 强｜换壳 中｜台词 中｜AIGC 高（古装漫剧）｜合规 中',结论:'建议试改（AIGC/译配）：甜虐情绪强，古装可AIGC漫剧规避演员违和。',核验:'研究版·基于公开简介，未经原片核验'}},
+ {show:'红果·男频逆袭',title:'一品布衣',desc:'补强后复审 · 爽感强但对海外需处理开局。',link:'https://duanjuspot.com/charts/2025-top-short-dramas-recommend',label:'2025爆款TOP10·短剧情报局',full:{题材:'男频·草根逆袭爽剧',主演:'—',剧情:'卖妻求生开局，靠现代发酵技术酿烈酒翻身，解锁医术权谋，爽点密集。',数据:'播放24亿+；红果热度7600万；单日2.38亿；完播90%+。',五维:'HOOK 5 · CONF 4 · EMO 4 · REL 3 · VIS 3（研究版）',出海:'0-3s 强｜换壳 中｜台词 中｜AIGC 中｜合规 低（卖妻/古装）',结论:'补强后复审：爽感强，AIGC漫剧可试；但卖妻开局与古装需处理合规。',核验:'研究版·基于公开简介，未经原片核验'}},
+];
+let DATA={},TAB='reviews',Q='',PAGEIDX={},PLAT='',STATUS='';
+const reviewsKeep=new Set(['盛夏芬德拉','好一个乖乖女','十八岁太奶奶驾到','云缅（云渺）系列','请君入我怀','一品布衣']);
+function el(t,c,x){const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n;}
+function link(list,fb){if(Array.isArray(list)){const s=list.find(o=>o&&(o.url||o.link));if(s)return s.url||s.link;}return fb||'';}
+function srcLabel(list){if(Array.isArray(list)){const s=list.find(o=>o&&(o.url||o.link));if(s)return s.label||'来源';}return '来源';}
+function short(t){return (t||'').split(/[｜|：:]/)[0].trim();}
+function txt(v){if(v==null)return '';if(typeof v==='string')return v;return v.zh||v.en||v.label||'';}
+function toArr(j){if(Array.isArray(j))return j;if(!j)return[];return j.items||j.cases||j.entries||j.studies||j.reads||Object.values(j).find(Array.isArray)||[];}
+async function loadJSON(u){try{const r=await fetch(u);return r.ok?await r.json():null;}catch(e){return null;}}
+function push(tab,o){(DATA[tab]=DATA[tab]||[]).push(o);}
+Promise.all([loadJSON('/screen-studies.json'),loadJSON('/cases.json'),loadJSON('/material-library.json'),loadJSON('/reference-shelf.json'),loadJSON('/audience-library.json'),loadJSON('/research/scout-studies/aigc.json'),loadJSON('/research/scout-studies/drama.json'),loadJSON('/research/scout-studies/longform.json'),loadJSON('/research/editorial-library/craft.json'),loadJSON('/research/editorial-library/workshop.json'),loadJSON('/research/field-reads/2026-12-04.json'),loadJSON('/research/field-reads/2026-12-04-second.json')]).then(([st,cs,ml,sh,au,ag,dr,lf,craft,ws,r1,r2])=>{
+  if(st)for(const s of st)for(const f of (s.frames||[]))push('stills',{show:short(s.title),title:s.title,desc:f.reading,tags:[f.focus].filter(Boolean),image:f.src,link:s.screenSource?.url,label:s.screenSource?.label,full:Object.assign({},f,{source:s.screenSource})});
+  if(cs)for(const c of cs)push('cases',{show:c.platform,title:c.title,desc:c.observation,link:link(c.sources),label:srcLabel(c.sources),full:c});
+  if(ml)for(const g of (ml.groups||[]))for(const it of (g.items||[]))push('material',{show:txt(g.title)||'',title:txt(it.title),desc:txt(it.basis),tags:(it.tags||[]).slice(0,2),image:it.image,link:it.link||link(it.sources),label:srcLabel(it.sources),full:it});
+  if(sh)for(const r of sh)push('shelf',{show:r.group||'原著',title:r.title,desc:r.context||r.question||'',link:link(r.sources),label:srcLabel(r.sources),full:r});
+  if(au&&au.cases)for(const c of au.cases)push('audience',{show:c.platform||'观众',title:c.title,desc:c.lead||c.observed||'',image:c.image,link:link(c.sources),label:srcLabel(c.sources),full:c});
+  const scout=(arr,tag)=>{if(!arr)return;for(const c of arr)push('scout',{show:c.platform||tag,title:c.title,desc:txt(c.scene)||txt(c.hypothesis),link:link(c.sources),label:srcLabel(c.sources),full:c});};
+  if(ag)for(const c of ag)push('aigc',{show:c.platform||'AIGC',title:c.title,desc:txt(c.scene)||txt(c.hypothesis),link:link(c.sources),label:srcLabel(c.sources),full:c});
+  scout(dr,'选片');scout(lf,'长剧');
+  for(const c of toArr(craft))push('methods',{show:c.category||'方法',title:c.title,desc:c.summary,link:link(c.sources),label:srcLabel(c.sources),full:c});
+  for(const c of toArr(ws))push('methods',{show:c.category||'工作坊',title:c.title,desc:c.summary,link:link(c.sources),label:srcLabel(c.sources),full:c});
+  for(const r of toArr(r1).concat(toArr(r2)))push('reads',{show:r.scope||'试读',title:r.title,desc:r.editorNote||(Array.isArray(r.recommendation)?r.recommendation.join(' / '):'')||'',link:r.url,label:'盐言公开试读',full:r});
+  DATA.reviews=REVIEWS.filter(r=>reviewsKeep.has(r.title));
+  renderSide();renderMain();
+}).catch(e=>{document.getElementById('grid').innerHTML='<p class="empty">数据加载出错：'+e.message+'</p>';});
+function count(id){return (DATA[id]||[]).length;}
+function renderSide(){
+  const cats=document.getElementById('cats');cats.replaceChildren();
+  for(const [id,name] of TABS){const b=el('button','side-item tab'+(id===TAB?' is-on':''));b.dataset.id=id;b.append(el('span','',name),el('span','n',''+(id==='rubric'?'':count(id))));b.onclick=()=>{TAB=id;PAGEIDX[id]=0;PLAT='';STATUS='';renderSide();renderMain();};cats.append(b);}
+  const items=DATA[TAB]||[];const platf=document.getElementById('platf');platf.parentElement.style.display='';platf.replaceChildren();
+  const shows=[...new Set(items.map(x=>x.show).filter(Boolean))].slice(0,12);
+  if(!shows.length){platf.append(el('span','fchip','—'));}else for(const s of shows){const b=el('button','fchip'+(PLAT===s?' is-on':''),s);b.onclick=()=>{PLAT=PLAT===s?'':s;renderSide();renderMain();};platf.append(b);}
+  const sf=document.getElementById('statusf');sf.parentElement.style.display='';sf.replaceChildren();
+  for(const [k,label] of [['img','有剧照'],['rev','研究版']]){const b=el('button','fchip'+(STATUS===k?' is-on':''),label);b.onclick=()=>{STATUS=STATUS===k?'':k;renderSide();renderMain();};sf.append(b);}
+  if(TAB==='rubric'){platf.replaceChildren();sf.replaceChildren();platf.parentElement.style.display='none';sf.parentElement.style.display='none';}
+}
+function renderMain(){
+  const grid=document.getElementById('grid'),rubric=document.getElementById('rubric'),cnt=document.getElementById('cnt'),pager=document.getElementById('pager'),title=document.getElementById('mainTitle');
+  title.textContent=(TABS.find(t=>t[0]===TAB)||[,''])[1];
+  if(TAB==='rubric'){grid.style.display='none';pager.style.display='none';rubric.style.display='';cnt.textContent='';renderRubric(rubric);return;}
+  grid.style.display='';pager.style.display='';rubric.style.display='none';
+  let items=(DATA[TAB]||[]).slice();
+  if(PLAT)items=items.filter(x=>x.show===PLAT);
+  if(STATUS==='img')items=items.filter(x=>x.image);
+  if(STATUS==='rev')items=items.filter(x=>x.full&&(x.full.五维||x.full['五维']));
+  const q=Q.trim().toLowerCase();if(q)items=items.filter(x=>(x.title+' '+x.show+' '+(x.desc||'')).toLowerCase().includes(q));
+  const pages=Math.max(1,Math.ceil(items.length/PAGE));let p=Math.min(PAGEIDX[TAB]||0,pages-1);PAGEIDX[TAB]=p;
+  cnt.textContent=`共 ${items.length} 条 · ${p+1}/${pages} 页`;
+  grid.replaceChildren();
+  if(!items.length){grid.append(el('p','empty','没有匹配的条目。'));renderPager(pager,p,pages);return;}
+  for(const it of items.slice(p*PAGE,p*PAGE+PAGE))grid.append(card(it));
+  renderPager(pager,p,pages);
+}
+function renderPager(pager,p,pages){pager.replaceChildren();if(pages<=1)return;const prev=el('button','','‹ 上一页');prev.disabled=p<=0;prev.onclick=()=>{PAGEIDX[TAB]=p-1;renderMain();};const next=el('button','','下一页 ›');next.disabled=p>=pages-1;next.onclick=()=>{PAGEIDX[TAB]=p+1;renderMain();};pager.append(prev,el('span','pn',`${p+1} / ${pages}`),next);}
+function tabName(){return (TABS.find(t=>t[0]===TAB)||[,'内容'])[1];}
+function card(it){
+  const c=el('article','card');c.tabIndex=0;
+  const th=el('div','thumb'+(it.image?'':' grad'));
+  if(it.image){const s=el('div','still');s.style.backgroundImage=`url('${it.image}')`;th.append(s);}
+  const badge=el('span','badge',it.image?'剧照':tabName());th.append(badge);
+  if(!it.image)th.append(el('span','kick','STORY / '+(it.show||tabName())));
+  const body=el('div','body');body.append(el('h3','',it.title||''),el('div','sub',it.show||''));
+  if(it.desc)body.append(el('div','desc',it.desc));
+  const foot=el('div','foot');const v=it.full&&(it.full.结论)?el('span','verdict',String(it.full.结论).slice(0,10)):el('span','verdict gray',it.full?'研究版':'资料');foot.append(v,el('span','more','详情 ›'));body.append(foot);
+  c.append(th,body);c.onclick=()=>openDetail(it);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDetail(it);}};
+  return c;
+}
+function openDetail(it){
+  const box=document.getElementById('d-content');box.replaceChildren();
+  if(it.image){const d=el('div','d-img');d.style.backgroundImage=`url('${it.image}')`;box.append(d);}
+  const b=el('div','d-body');b.append(el('div','sub',it.show||''),el('h3','',it.title||''));
+  if(it.desc)b.append(el('p','',it.desc));
+  if(it.full)for(const [k,v] of Object.entries(it.full)){if(v==null||v===''||['src','image','id'].includes(k))continue;
+    if(Array.isArray(v)){const t=v.map(x=>x&&(x.label||x.name||x.title||(typeof x==='string'?x:''))).filter(Boolean);if(t.length)b.append(el('p','kv',k+'：'+t.join('；')));continue;}
+    if(typeof v==='object'){const t=txt(v);if(t)b.append(el('p','kv',k+'：'+t));continue;}
+    if(typeof v==='string'&&v.length<=1500)b.append(el('p','kv',k+'：'+v));}
+  if(it.link){const p=el('p','');const a=el('a','',it.label||'官方来源');a.href=it.link;a.target='_blank';a.rel='noopener noreferrer';p.append(document.createTextNode('来源：'),a);b.append(p);}
+  b.append(el('p','','版权：官方物料/来源链接，仅作研究引用，不搬运正片。'));
+  box.append(b);document.getElementById('detail').showModal();
+}
+function renderRubric(box){
+  box.replaceChildren();
+  box.append(el('p','sub','文本五维为 v0.2 冻结研究版；出海六维为加层，尚未验证，不与五维混算。'));
+  const d5=el('div','dims');for(const [id,name,w,q,a] of DIMS5){const d=el('div','dim');const top=el('div','top');top.append(el('h4','',id+' '+name),el('span','w',w));const bar=el('div','bar');const f=el('i','');f.style.width='80%';bar.append(f);d.append(top,bar,el('p','anchor',q),el('p','anchor','锚点：'+a),el('p','','NA：材料不足记 NA，不出总分'));d5.append(d);}
+  const d6=el('div','dims');d6.style.marginTop='14px';for(const [name,w,desc] of DIMS6){const d=el('div','dim');const top=el('div','top');top.append(el('h4','',name),el('span','w',Math.round(Number(w)*100)+'%'));const bar=el('div','bar');const f=el('i','');f.style.width=(Number(w)*100)+'%';bar.append(f);d.append(top,bar,el('p','',desc));d6.append(d);}
+  box.append(d5,d6,el('div','note-box','NA 规则：信息不足/未覆盖记 NA，不作 0 分；存在 NA 时不出文本总分。HOOK 窗口为正文前 300 字。阈值与权重为设计先验，非验证结论；不输出爆款概率或市场成功率。'));
+}
+document.getElementById('q').addEventListener('input',e=>{Q=e.target.value;PAGEIDX[TAB]=0;renderMain();});
+document.getElementById('d-close').onclick=()=>document.getElementById('detail').close();
+document.getElementById('detail').addEventListener('click',e=>{if(e.target.id==='detail')e.target.close();});
+</script>
+</body>
+</html>
