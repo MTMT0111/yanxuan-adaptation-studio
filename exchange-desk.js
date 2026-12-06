@@ -8,6 +8,10 @@ import {makePickButton,mountShelfPicks} from './shelf-picks.js';
 import {staticPages} from './site-runtime.js';
 import {makeAuthorSubmission} from './author-intake.mjs';
 import {readManuscriptFile} from './import-manuscript.js';
+import {GUIDE_OPTIONS, splitGuideHash} from './guide-state.mjs';
+import {watchGuidePrefill} from './guide-prefill.js';
+import {recordGuideExchangeCatalog} from './guide-assets.js';
+import {isOpenGuideListing} from './guide-matcher.mjs';
 
 registerCopy({
   '私下提交原稿':'Submit a manuscript privately','原稿文件':'Manuscript file','下载私下投稿包':'Download private submission',
@@ -37,7 +41,7 @@ registerCopy({
   '编辑审阅与上架':'Editorial review and listing','试点对接进度':'Pilot progress','查找知乎题材与来源':'Explore topics and sources on Zhihu',
 });
 
-const genres = {逆袭:['逆袭','Comeback'],甜宠:['甜宠','Romance'],悬疑:['悬疑','Mystery'],现实:['现实','Realism'],古装:['古装','Period'],喜剧:['喜剧','Comedy'],其他:['其他','Other']};
+const genres = {逆袭:['逆袭','Comeback'],甜宠:['甜宠','Romance'],悬疑:['悬疑','Mystery'],现实:['现实','Realism'],古装:['古装','Period'],奇幻:['奇幻','Fantasy'],家庭:['家庭','Family'],喜剧:['喜剧','Comedy'],其他:['其他','Other']};
 const formats = {'真人竖屏短剧':['真人竖屏短剧','Live-action vertical drama'],'AIGC 竖屏短剧':['AIGC 竖屏短剧','AI vertical drama'],'动画 / 漫剧':['动画 / 漫剧','Animation / motion comic'],'影视短片':['影视短片','Short film'],'待定':['待定','Open format']};
 const teams = {opc:['一人公司 / OPC','Solo studio / OPC'],creator:['独立创作者','Independent creator'],producer:['制片团队','Production team'],platform:['平台采购','Platform buyer']};
 const get = id => document.getElementById(id);
@@ -61,7 +65,7 @@ async function readSnapshot() {
   if (!response.ok) throw new Error('Catalog snapshot unavailable');
   const data = await response.json();
   const asOf = Date.parse(data?.generatedAt);
-  if (!Number.isFinite(asOf) || asOf>Date.now()+300000 || data.version !== 1 || data.partial !== false ||
+  if (!Number.isFinite(asOf) || asOf>Date.now()+300000 || data.version !== 1 || typeof data.partial !== 'boolean' ||
       !Array.isArray(data.entries) || data.counts?.entries !== data.entries.length ||
       !data.entries.every(entry=>entry && Number.isSafeInteger(entry.number) && entry.number>0 &&
         typeof entry.title==='string' && (entry.review || entry.listingMode==='author-direct') && Array.isArray(entry.requests))) throw new Error('Invalid catalog snapshot');
@@ -103,6 +107,40 @@ export function setupExchange() {
   const shelf = mountStoryShelf(shelfRoot);
   const form = get('ex-submission-form'), request = get('ex-request-form');
   const packetButton = get('ex-private-download'), fileInput = get('ex-manuscript'), packetStatus = get('ex-private-status');
+  const authorGuide = node('p');
+  authorGuide.className = 'guide-prefill-note';
+  authorGuide.setAttribute('role','status');
+  authorGuide.tabIndex = -1;
+  authorGuide.translate = false;
+  authorGuide.hidden = true;
+  form.before(authorGuide);
+  let authorIntent;
+  const guidedFields = new WeakMap();
+  const touchedFields = new WeakSet();
+  function showAuthorGuide() {
+    if (!authorIntent) return;
+    const direction = {
+      public: ['请核对公开梗概与授权选项，再准备公开投稿草稿。','Review the public synopsis and consent options before preparing a public submission.'],
+      private: ['请填写作品名称和署名，再到下方选择原稿并下载私下投稿包。','Enter the title and author name, then choose your manuscript below and download the private submission.'],
+      'self-test': ['可先在稿件审阅中自测试拍场景，或在本页核对投稿资料。','You can test a scene in manuscript review or check your submission details here.'],
+    };
+    const choices = [form.elements.genre,form.elements.format].filter(field=>guidedFields.get(field) === field.value)
+      .map(field=>field.selectedOptions[0].textContent);
+    authorGuide.textContent = [choices.length ? t('已带入导引选择','Guide choices filled in')+' · '+choices.join(' / ') : '',t(...direction[authorIntent])].filter(Boolean).join(' · ');
+  }
+  form.addEventListener('change',event=>{
+    touchedFields.add(event.target);
+    guidedFields.delete(event.target);
+    showAuthorGuide();
+  });
+  form.addEventListener('reset',()=>{
+    authorIntent = undefined;
+    guidedFields.delete(form.elements.genre);
+    guidedFields.delete(form.elements.format);
+    touchedFields.delete(form.elements.genre);
+    touchedFields.delete(form.elements.format);
+    authorGuide.hidden = true;
+  });
   let lastPacket;
   packetButton.onclick = async () => {
     const file = fileInput.files[0];
@@ -128,8 +166,12 @@ export function setupExchange() {
   let catalog, catalogAsOf=0, catalogSource, error, refreshError, expiryTimer;
   let busy=false, updated=0, selectedNumber=0, lastRoute, focusDetails=false;
   const selected = () => catalog?.entries.find(row=>row.number === selectedNumber);
-  const stale = () => staticPages && catalog && Date.now()-catalogAsOf>=maxCatalogAge;
-  const notify = (state,result=null) => document.dispatchEvent(new CustomEvent('exchange:catalog',{detail:{state,result}}));
+  const stale = () => catalog && Date.now()-catalogAsOf>=maxCatalogAge;
+  const notify = (state,result=null) => {
+    const detail={state,result,asOf:catalogAsOf,source:catalogSource};
+    recordGuideExchangeCatalog(detail);
+    document.dispatchEvent(new CustomEvent('exchange:catalog',{detail}));
+  };
   function labels() {
     const choose = t('请选择','Select…');
     selectOptions(form.elements.genre,Object.keys(genres),genres,choose);
@@ -147,9 +189,10 @@ export function setupExchange() {
   function renderDetail() {
     detail.replaceChildren();
     const entry = selected();
+    const availabilityStale = stale();
     if (entry) zhihu.setTitle(entry.title);
     detail.hidden = !entry;
-    intent.hidden = !entry || stale();
+    intent.hidden = !entry || availabilityStale;
     if (intent.hidden) { intent.open=false; request.querySelector('.ex-result').replaceChildren(); }
     if (!entry) { intent.open = false; return; }
     const header = node('header');
@@ -176,15 +219,17 @@ export function setupExchange() {
     const globalLink=link(t('查看出海路径','Explore international routes'),'#global-desk');
     globalLink.onclick=()=>document.dispatchEvent(new CustomEvent('global:work',{detail:{kind:'listing',id:String(entry.number),title:entry.title}}));
     sources.append(globalLink);
-    if (entry.contactUrl && entry.authorLogin) {
+    const authorOpen = isOpenGuideListing(entry);
+    if (authorOpen && !availabilityStale) {
       const contact = node('button',t('联系投稿作者','Contact submitting author')+' @'+entry.authorLogin);
       contact.type='button'; contact.className='ex-solid';
       const status = node('span'); status.setAttribute('role','status');
       contact.onclick = async () => {
+        if (stale()) return;
         contact.disabled=true; status.textContent=t('正在确认作者是否仍开放洽谈…','Checking the author’s availability…');
         try {
           const verified=await getAuthorContact(entry.number);
-          if (!contact.isConnected || selected()?.number!==entry.number) return;
+          if (!contact.isConnected || stale() || selected()?.number!==entry.number) return;
           status.textContent='';
           const reply=link(t('进入这部作品的公开对话','Open this story’s public conversation')+' · @'+verified.authorLogin,verified.url,true);
           contact.replaceWith(reply); reply.focus();
@@ -199,8 +244,7 @@ export function setupExchange() {
     const summary=node('section'), options=node('aside'), overview=node('div');
     overview.className='listing-overview'; summary.className='listing-summary'; options.className='listing-options';
     summary.append(byline,node('p',entry.synopsis));
-    const available=Boolean(entry.contactUrl && entry.authorLogin);
-    const rights=node('p',stale()?t('洽谈状态待刷新','Refresh to verify availability'):available?t('作者开放洽谈','Author open to inquiries'):t('公开投稿','Public submission'));
+    const rights=node('p',availabilityStale?t('洽谈状态待刷新','Refresh to verify availability'):authorOpen?t('作者开放洽谈','Author open to inquiries'):t('公开投稿','Public submission'));
     rights.className='dossier-state';
     options.append(rights,node('p',t('改编范围、地区与许可条件需与权利方确认。','Confirm adaptation rights, territories and terms with the rights holder.')),sources,makePickButton('issue:'+entry.number,true));
     overview.append(summary,options);
@@ -216,7 +260,7 @@ export function setupExchange() {
     }
     interests.append(entry.requests.length ? records : node('p',t('尚无已复核的公开意向。','No reviewed expressions of interest yet.')));
     detail.append(interests);
-    if (stale()) detail.append(node('p',t('请刷新目录，实时确认项目仍在选后再登记意向。','Refresh the catalog to confirm that the project is still available before registering interest.')));
+    if (availabilityStale) detail.append(node('p',t('请刷新目录，实时确认项目仍在选后再登记意向。','Refresh the catalog to confirm that the project is still available before registering interest.')));
     if (focusDetails) {
       focusDetails = false;
       requestAnimationFrame(()=>{ if (!detail.hidden && !root.hidden) { detail.focus({preventScroll:true}); detail.scrollIntoView({block:'start'}); } });
@@ -239,11 +283,12 @@ export function setupExchange() {
       return;
     }
     if (!catalog) return;
-    if (staticPages) {
+    if (staticPages || catalogSource==='snapshot' || refreshError || stale()) {
       const time = new Date(catalogAsOf).toLocaleString(document.documentElement.lang,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
       const source = catalogSource==='snapshot' ? t('本站目录更新于','Site catalog updated') : t('目录实时核对于','Catalog verified live');
       state.append(node('p',source + ' ' + time));
       if (refreshError) state.append(node('p',t('实时刷新失败，当前仍显示上次核对的目录。','Live refresh failed. Showing the most recently verified catalog.')));
+      if (stale()) state.append(node('p',t('目录已过期。请刷新以确认作者是否仍开放洽谈。','This catalog has expired. Refresh it to check whether authors are still open to inquiries.')));
     }
     if (catalog.partial) state.append(node('p',t('本次只核对了部分公开记录。','Only part of the public catalog could be verified on this pass.')));
     if (selectedNumber && !selected()) {
@@ -257,7 +302,7 @@ export function setupExchange() {
     notify('loading'); render();
     try {
       let next;
-      if (staticPages && !force) {
+      if (!force) {
         try { next=await readSnapshot(); } catch { /* A first deployment may still be publishing its snapshot. */ }
       }
       if (!next) next={result:await loadExchange(),asOf:Date.now(),source:'live'};
@@ -266,22 +311,26 @@ export function setupExchange() {
       }
       notify('ready',catalog);
     } catch(problem) {
-      if (staticPages && force && !catalog) {
+      if (force && !catalog) {
         try {
           const snapshot=await readSnapshot();
           catalog=snapshot.result; catalogAsOf=snapshot.asOf; catalogSource=snapshot.source;
         } catch { /* Both sources are unavailable. */ }
       }
-      if (staticPages && catalog) { refreshError=problem; notify('ready',catalog); }
+      if (catalog) { refreshError=problem; notify('ready',catalog); }
       else { error=problem; catalog=undefined; notify('error'); }
     }
     finally { busy=false; updated=Date.now(); labels(); render(); }
     clearTimeout(expiryTimer);
-    if (staticPages && catalog?.entries.length && !stale()) expiryTimer=setTimeout(render,Math.max(1,catalogAsOf+maxCatalogAge-Date.now()+25));
+    if (catalog && !stale()) expiryTimer=setTimeout(()=>{
+      recordGuideExchangeCatalog({state:'stale'});
+      render();
+    },Math.max(1,catalogAsOf+maxCatalogAge-Date.now()+25));
   }
   function enter() {
-    const hash = location.hash;
-    if (hash && !/^#exchange(?:$|-)/.test(hash)) { lastRoute=undefined; return; }
+    const {route} = splitGuideHash(location.hash);
+    const hash = route ? '#'+route : '';
+    if (hash && hash!=='#guide' && !/^#exchange(?:$|-)/.test(hash)) { lastRoute=undefined; return; }
     if (lastRoute !== hash) {
       lastRoute=hash;
       const match = /^#exchange-title-([1-9]\d*)$/.exec(hash);
@@ -296,6 +345,26 @@ export function setupExchange() {
     refresh();
   }
   labels();
+  watchGuidePrefill('author-intake',incoming=>{
+    if (incoming.role !== 'author') return;
+    const selections = {genre:GUIDE_OPTIONS.genre[incoming.genre[0]]?.[0],format:{
+      'live-short':'真人竖屏短剧','aigc-short':'AIGC 竖屏短剧',animation:'动画 / 漫剧','short-film':'影视短片',undecided:'待定',
+    }[incoming.format]};
+    for (const [key,value] of Object.entries(selections)) {
+      const field = form.elements[key];
+      if (!touchedFields.has(field) && (!field.value || field.value === guidedFields.get(field))) {
+        const previous = field.value;
+        field.value = value || '';
+        if (value) guidedFields.set(field,value);
+        else guidedFields.delete(field);
+        if (field.value !== previous) form.querySelector('.ex-result').replaceChildren();
+      }
+    }
+    authorIntent = incoming.intent;
+    authorGuide.hidden = false;
+    showAuthorGuide();
+    requestAnimationFrame(()=>{if(!form.closest('[data-pane]').hidden)authorGuide.focus({preventScroll:true});});
+  });
   setUpDraft(form,makeSubmissionUrl,()=>form.elements.directListingConsent.checked ? {directListingConsent:true,discussionConsent:true} : {});
   setUpDraft(request,makeRequestUrl,()=>({targetIssue:busy || error || stale() ? 0 : selected()?.number}));
   const sourceRoute = /^#exchange-source-tools(?:\/([a-z0-9-]+))?$/;
@@ -321,7 +390,7 @@ export function setupExchange() {
     syncSourceTools();
     if (event.detail==='exchange') enter(); else lastRoute=undefined;
   });
-  document.addEventListener('desk:language',()=>{labels();render();});
+  document.addEventListener('desk:language',()=>{labels();showAuthorGuide();render();});
   syncSourceTools();
   enter();
 }

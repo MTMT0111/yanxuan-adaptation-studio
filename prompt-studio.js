@@ -2,6 +2,7 @@ import { arkBody, chapterPassages, example, inspectPrompt, modes, revisePrompt }
 import { registerCopy, t } from './language.js';
 import { siteFetch } from './site-runtime.js';
 import { mountPromptTrial } from './prompt-trial.js';
+import { launchContext, shotTrialGoal } from './platform-playbook.mjs';
 
 registerCopy({
   '提示词修订台': 'Prompt studio',
@@ -82,6 +83,10 @@ const icon = name => '<svg class="tool-icon" aria-hidden="true"><use href="/vend
 function mount() {
   studio.innerHTML = `
     <header class="prompt-top"><h2 tabindex="-1">提示词修订台</h2><span id="prompt-origin">原创演示选段</span></header>
+    <section id="prompt-global-goal" class="prompt-global-goal" aria-labelledby="prompt-global-heading" hidden>
+      <h3 id="prompt-global-heading"></h3><p id="prompt-global-copy"></p>
+      <button type="button" id="prompt-global-apply"></button><p id="prompt-global-status" role="status"></p>
+    </section>
     <div class="prompt-brief">
       <div class="prompt-source-head"><label for="prompt-source">试做选段</label>
         <select id="prompt-paragraphs" aria-label="选择本章自然段" hidden></select>
@@ -122,6 +127,39 @@ function mount() {
   const before = ui('before');
   const after = ui('after');
   const goal = ui('goal');
+  let addedGoal = '';
+  function currentLaunchGoal() {
+    const hash = window.location.hash;
+    return hash.startsWith('#prompt-studio?') ? launchContext(hash) : null;
+  }
+  function showLaunchGoal() {
+    const plan = currentLaunchGoal();
+    ui('global-goal').hidden = !plan;
+    if (!plan) return;
+    ui('global-heading').textContent = t('出海试验的镜头目的', 'Shot goal for the international pilot');
+    ui('global-copy').textContent = t(...shotTrialGoal(plan));
+    ui('global-apply').textContent = t('带入镜头目的', 'Add to shot goal');
+    ui('global-status').textContent = '';
+  }
+  ui('global-apply').addEventListener('click', () => {
+    const plan = currentLaunchGoal();
+    if (!plan) return;
+    const selectedGoal = t(...shotTrialGoal(plan));
+    const current = goal.value.trim();
+    const suffix = ' / ' + addedGoal;
+    let original = current;
+    if (current === addedGoal) original = '';
+    else if (addedGoal && current.endsWith(suffix)) original = current.slice(0, -suffix.length);
+    const updated = [original, selectedGoal].filter(Boolean).join(' / ');
+    if (updated.length > goal.maxLength) {
+      ui('global-status').textContent = t('镜头目的空间不足。请先缩短现有文字，再添加出海目标。', 'Shorten the existing shot goal before adding this pilot goal.');
+      return;
+    }
+    goal.value = updated;
+    addedGoal = selectedGoal;
+    goal.dispatchEvent(new Event('input', { bubbles: true }));
+    ui('global-status').textContent = t('镜头目的已更新。原文选段保持原样。', 'Shot goal updated. The selected source passage is unchanged.');
+  });
   const paragraphs = ui('paragraphs');
   const status = text => { ui('message').textContent = text; };
   let mode = 'synthetic';
@@ -403,7 +441,10 @@ function mount() {
   revise(false);
   mountPromptTrial(ui('compare'), () => ({ A: before.value, B: current() ? after.value : '' }), save);
   checkProvider();
+  showLaunchGoal();
+  document.addEventListener('desk:view', event => { if (event.detail === 'prompt-studio') showLaunchGoal(); });
   document.addEventListener('desk:language', () => {
+    showLaunchGoal();
     showParagraphs();
     showProviderOptions();
     if (proposal) {

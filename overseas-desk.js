@@ -1,8 +1,10 @@
 import { registerCopy, t } from './language.js';
 import { siteFetch, staticPages } from './site-runtime.js';
+import { channelProfiles } from './platform-playbook-data.mjs';
 import {
   anchors, buildInternationalBrief, buildLocalizationTask, dimensions, emptyReview, markets,
-  observedStatus, sceneKey, shareable, statuses, validSnapshot,
+  observedStatus, platformPilotFromHash, requestGenres, requestedGenres, sceneKey, shareable,
+  statuses, validSnapshot,
 } from './international-review.mjs';
 
 const copy = {
@@ -46,6 +48,8 @@ function download(text,filename) {
 
 export function createOverseasDesk(onChange,onMarketChange,workIdentity,onBriefDownload) {
   const root = get('desk');
+  const proposalContent = document.getElementById('coop-content');
+  const proposalEmpty = document.getElementById('coop-empty');
   const records = new Map();
   const activeRequests = new Map();
   const requestPanel = node('div');
@@ -53,6 +57,29 @@ export function createOverseasDesk(onChange,onMarketChange,workIdentity,onBriefD
   requestPanel.id = 'overseas-request';
   requestPanel.hidden = true;
   get('context').after(requestPanel);
+  const pilotPanel = node('div');
+  pilotPanel.id = 'overseas-platform-pilot';
+  pilotPanel.className = 'overseas-caption project-feedback';
+  pilotPanel.translate = false;
+  pilotPanel.hidden = true;
+  const pilotLabel = node('strong');
+  const pilotNote = node('p');
+  pilotNote.setAttribute('role','status');
+  const pilotActions = node('div');
+  pilotActions.className = 'coop-actions';
+  const applyPilot = node('button');
+  const dismissPilot = node('button');
+  const removePilot = node('button');
+  applyPilot.id = 'overseas-platform-apply';
+  dismissPilot.id = 'overseas-platform-dismiss';
+  removePilot.id = 'overseas-platform-remove';
+  for (const button of [applyPilot,dismissPilot,removePilot]) {
+    button.type = 'button';
+    button.className = 'import-action';
+    pilotActions.append(button);
+  }
+  pilotPanel.append(pilotLabel,pilotNote,pilotActions);
+  proposalEmpty.before(pilotPanel);
   const rows = new Map();
   let context;
   let key;
@@ -61,6 +88,7 @@ export function createOverseasDesk(onChange,onMarketChange,workIdentity,onBriefD
   let modelRequest;
   let modelSignature;
   let suggestion;
+  let pendingPilot;
   let providersLoaded = false;
   addOptions(get('market'),markets);
   let handoff=0;
@@ -76,13 +104,90 @@ export function createOverseasDesk(onChange,onMarketChange,workIdentity,onBriefD
     } catch { get('scope').textContent=t('无法识别当前稿件，请重试。','Could not identify the current manuscript. Try again.'); }
   };
 
+  function currentBuyerPassage() {
+    return context?.material === 'buyer' && Boolean(context.range);
+  }
+  function conflictsWithRequest(pilot) {
+    return pilot.market !== market && (review?.brief || activeRequests.has(sceneKey(context,pilot.market)));
+  }
+  function renderPilotPanel() {
+    const hasPassage = currentBuyerPassage();
+    const attached = hasPassage && review?.platformPilot;
+    const plan = pendingPilot || attached;
+    pilotPanel.hidden = !plan;
+    if (!plan) return;
+    if (hasPassage && pilotPanel.parentElement !== proposalContent) proposalContent.prepend(pilotPanel);
+    else if (!hasPassage && pilotPanel.parentElement === proposalContent) proposalEmpty.before(pilotPanel);
+    const marketLabel = t(...markets[plan.market]);
+    pilotLabel.textContent = t('平台试投方案', 'Platform discovery pilot') + ' · ' + channelProfiles[plan.channel].name + ' · ' + marketLabel;
+    applyPilot.hidden = dismissPilot.hidden = !pendingPilot;
+    removePilot.hidden = Boolean(pendingPilot || !attached);
+    applyPilot.textContent = t('应用到当前选段', 'Apply to current passage');
+    dismissPilot.textContent = t('取消带入', 'Dismiss handoff');
+    removePilot.textContent = t('移除平台试投方案', 'Remove platform pilot');
+    if (!hasPassage) {
+      applyPilot.disabled = true;
+      pilotNote.textContent = t('先从项目库或稿件审阅打开选段的采购推荐稿。', 'Open an acquisition proposal for a manuscript passage first.');
+      return;
+    }
+    const passageLabel = context.title + ' · ' + context.chapter.title + ' [' + context.range.start + ', ' + context.range.end + ')'
+      + ' · ' + (context.buyer || t('接收方待填', 'Recipient pending'));
+    const conflict = Boolean(pendingPilot && conflictsWithRequest(pendingPilot));
+    applyPilot.disabled = conflict;
+    if (!pendingPilot) {
+      pilotNote.textContent = t('已应用到英文简报 · ', 'Included in the English brief · ') + passageLabel;
+    } else if (conflict) {
+      pilotNote.textContent = passageLabel + t('。此选段已有采购需求绑定，请使用同一市场的试投方案。', '. This passage has a linked commissioning brief. Use a pilot for the same market.');
+    } else {
+      pilotNote.textContent = t('应用目标 · ', 'Apply to · ') + passageLabel + (plan.market !== market
+        ? t('。切换市场后需重新确认分享范围。', '. Changing market resets sharing clearance.') : '');
+    }
+  }
+  function dismissHandoff() {
+    pendingPilot = undefined;
+    if (platformPilotFromHash(location.hash)) history.replaceState(history.state,'','#cooperation');
+  }
+  function readPilotHandoff() {
+    const pilot = platformPilotFromHash(location.hash);
+    if (pilot) pendingPilot = pilot;
+    renderPilotPanel();
+  }
+  applyPilot.onclick = () => {
+    if (!pendingPilot || !currentBuyerPassage() || conflictsWithRequest(pendingPilot)) return;
+    const pilot = pendingPilot;
+    dismissHandoff();
+    const previousMarket = market;
+    market = pilot.market;
+    const baseKey = sceneKey(context,market);
+    const targetKey = activeRequests.get(baseKey) || baseKey;
+    records.set(targetKey,{...(records.get(targetKey) || emptyReview()),platformPilot:pilot});
+    key = undefined;
+    root.open = true;
+    if (previousMarket !== market) onMarketChange();
+    else { render(context); onChange(); }
+    root.querySelector(':scope > summary').focus({preventScroll:true});
+  };
+  dismissPilot.onclick = () => {
+    dismissHandoff();
+    renderPilotPanel();
+    (root.hidden ? document.getElementById('project-select') : root.querySelector(':scope > summary')).focus({preventScroll:true});
+  };
+  removePilot.onclick = () => {
+    if (!currentBuyerPassage() || !review?.platformPilot) return;
+    delete review.platformPilot;
+    get('message').textContent = '';
+    render(context);
+    onChange();
+    root.querySelector(':scope > summary').focus({preventScroll:true});
+  };
+
   function refreshPreview() {
     const evidenced = dimensions.filter(d => observedStatus(review.checks[d.id]) !== 'pending').length;
     get('progress').textContent = t(market + ' · 已记录依据 ' + evidenced + '/' + dimensions.length,market + ' · Evidence recorded ' + evidenced + '/' + dimensions.length);
     get('preview').textContent = buildInternationalBrief(context,market,review);
     get('scope').textContent = shareable(context)
       ? t('已确认这位接收方可阅读选段与英文提案。地区改编权须另行核实。','This recipient is cleared to read the passage and pitch. Territorial adaptation rights require separate confirmation.')
-      : t('当前导出仅含审阅状态及原文位置。填入接收方并确认选段展示范围后，简报才会附上选段与英文提案。','The draft includes review status and source locations. Name the recipient and clear the passage in Proposal settings to include the excerpt and English pitch.');
+      : t('可导出审阅状态、原文位置和已应用的平台试投方案。填入接收方并确认选段展示范围后，简报才会附上选段与英文提案。','The draft includes review status, source locations and any applied platform pilot. Name the recipient and clear the passage in Proposal settings to include the excerpt and English pitch.');
     for (const d of dimensions) {
       const row = review.checks[d.id];
       const status = observedStatus(row);
@@ -96,10 +201,10 @@ export function createOverseasDesk(onChange,onMarketChange,workIdentity,onBriefD
     requestPanel.replaceChildren();
     requestPanel.hidden = !brief;
     if (!brief) return;
-    const genre = {逆袭:'Comeback',甜宠:'Romance',悬疑:'Mystery',现实:'Realism',any:'Open genre'};
+    const genres = requestedGenres(brief).map(genre=>t(genre,requestGenres[genre]));
     requestPanel.append(node('strong',t('内部采购需求','Internal commissioning brief') + ' · v' + brief.revision));
     const details = [
-      [t('选题','Objective'),[t(brief.genre === 'any' ? '不限题材' : brief.genre,genre[brief.genre]),
+      [t('选题','Objective'),[genres.length ? genres.join(' / ') : t('不限题材','Any genre'),
         brief.requireUnadapted ? t('仅考虑尚未改编作品','Previously unadapted titles only') : ''].filter(Boolean).join(' · ')],
       [t('目标受众（原文）','Target audience (as supplied)'),brief.audience],
       [t('制作约束（原文）','Production constraints (as supplied)'),brief.constraints],
@@ -115,6 +220,7 @@ export function createOverseasDesk(onChange,onMarketChange,workIdentity,onBriefD
     records.set(key,review);
     get('message').textContent = '';
     refreshPreview();
+    renderPilotPanel();
     onChange();
   }
   for (const d of dimensions) {
@@ -164,6 +270,7 @@ export function createOverseasDesk(onChange,onMarketChange,workIdentity,onBriefD
     if (!next?.range || next.material !== 'buyer') {
       invalidateSuggestion();
       root.hidden = true;
+      renderPilotPanel();
       return;
     }
     root.hidden = false;
@@ -190,6 +297,7 @@ export function createOverseasDesk(onChange,onMarketChange,workIdentity,onBriefD
     showRequest(review.brief);
     updateDisclosure();
     refreshPreview();
+    renderPilotPanel();
   }
   get('market').onchange = () => {
     market = get('market').value;
@@ -296,7 +404,14 @@ export function createOverseasDesk(onChange,onMarketChange,workIdentity,onBriefD
     get('preview').textContent = get('context').textContent = get('message').textContent = '';
     for (const field of fields) get(field).value = '';
     for (const row of rows.values()) { row.note.value = ''; row.select.value = 'pending'; row.include.checked = false; }
+    renderPilotPanel();
   }
+  document.addEventListener('desk:view',event => {
+    if (event.detail === 'global-desk') pendingPilot = undefined;
+    if (event.detail === 'cooperation') readPilotHandoff();
+  });
+  document.addEventListener('desk:language',renderPilotPanel);
+  readPilotHandoff();
   return {
     render,clear,validSnapshot,recipientCopy,
     bindRequest(next,brief) {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildInternationalBrief, buildLocalizationTask, dimensions, emptyReview, observedStatus, proposalRequirements, sceneKey, validSnapshot } from './international-review.mjs';
+import { buildInternationalBrief, buildLocalizationTask, dimensions, emptyReview, observedStatus, platformPilotFromHash, proposalRequirements, requestedGenres, sceneKey, validSnapshot } from './international-review.mjs';
+import { channelProfiles } from './platform-playbook-data.mjs';
 
 const sourceText = '第一章\n她停住。\n他把票翻了过来。';
 const context = {
@@ -33,6 +34,28 @@ test('a buyer request is tied to the exact review and revision; private instruct
   const approved = {...context,rights:true};
   assert.doesNotMatch(buildInternationalBrief(approved,brief.market,item),/private demographic|private budget|mandate-2/);
   assert.doesNotMatch(buildLocalizationTask(approved,brief.market,item),/private demographic|private budget|mandate-2/);
+});
+
+test('a UK guide request preserves its selected genres and revision through an international review snapshot',() => {
+  const saved = {id:'guide-request',revision:4,buyer:context.buyer,market:'en-GB',format:context.format,
+    genre:'any',genres:['古装','奇幻','家庭'],requireUnadapted:false,audience:'',constraints:'Internal production notes'};
+  const brief = proposalRequirements(saved);
+  const key = sceneKey(context,brief.market,brief);
+  const data = JSON.parse(JSON.stringify({version:1,market:brief.market,records:[[key,{...review,brief}]]}));
+  const [[savedKey,savedReview]] = data.records;
+  assert.ok(validSnapshot(data,[context.chapter]));
+  assert.equal(savedKey,key);
+  assert.deepEqual(savedReview.brief,saved);
+  assert.deepEqual(requestedGenres(savedReview.brief),saved.genres);
+  assert.notEqual(key,sceneKey(context,brief.market,{...brief,revision:5}));
+  assert.notEqual(key,sceneKey(context,'en-US',{...brief,market:'en-US'}));
+  assert.match(buildInternationalBrief(context,brief.market,savedReview),/United Kingdom · English/);
+  assert.doesNotMatch(buildInternationalBrief(context,brief.market,savedReview),/Internal production notes/);
+  assert.deepEqual(requestedGenres(proposalRequirements({...saved,genre:'奇幻',genres:undefined})),['奇幻']);
+  for (const changes of [{genres:['奇幻','奇幻']},{genres:['奇幻','unknown']},{genres:['奇幻']},
+    {genre:'奇幻'},{market:'hongguo'},{format:'长篇或短片'}]) {
+    assert.equal(proposalRequirements({...saved,...changes}),null);
+  }
 });
 
 test('English brief preserves a hold, a reproducible locator, and scope for unapproved recipients', () => {
@@ -97,4 +120,49 @@ test('evidence keys and snapshots bind recipient, territory, format and exact pa
   const invalidKey = sceneKey({...context,range:{start:-1,end:6}},'en-US');
   assert.equal(validated({version:1,market:'en-US',records:[[invalidKey,review]]}),false);
   assert.equal(validated({version:1,market:'en-US',records:[[key,{...review,checks:{culture:{status:'certified',note:'bad key'}}}]]}),false);
+});
+
+test('only supported development pilots can enter the English brief from a URL', () => {
+  assert.deepEqual(platformPilotFromHash('#cooperation?market=us&channel=youtube&route=development'),
+    {market:'en-US',channel:'youtube',route:'development'});
+  assert.deepEqual(platformPilotFromHash('#cooperation?market=uk&channel=tiktok&route=development&note=private'),
+    {market:'en-GB',channel:'tiktok',route:'development'});
+  for (const hash of ['#cooperation', '#global-desk?market=us&channel=youtube&route=development',
+    '#cooperation?market=es&channel=tiktok&route=development', '#cooperation?market=uk&channel=constructor&route=development',
+    '#cooperation?market=us&channel=youtube&route=distribution', '#cooperation?market=us&channel=youtube',
+    '#cooperation?market=us&market=uk&channel=youtube&route=development']) {
+    assert.equal(platformPilotFromHash(hash),null,hash);
+  }
+});
+
+test('a saved pilot must match the destination market and contain neutral platform context only', () => {
+  const key = sceneKey(context,'en-US');
+  const platformPilot = {market:'en-US',channel:'youtube',route:'development'};
+  const snapshot = pilot => ({version:1,market:'en-US',records:[[key,{...review,platformPilot:pilot}]]});
+  assert.ok(validSnapshot(JSON.parse(JSON.stringify(snapshot(platformPilot))),[context.chapter]));
+  assert.ok(validSnapshot(snapshot(undefined),[context.chapter]));
+  for (const change of [{market:'en-GB'},{channel:'other'},{channel:{toString:null}},{route:'distribution'},{notes:'private'}]) {
+    assert.equal(validSnapshot(snapshot({...platformPilot,...change}),[context.chapter]),false);
+  }
+});
+
+test('platform evidence and the pilot task travel without exposing an uncleared manuscript', () => {
+  const youtube = {...review,platformPilot:{market:'en-US',channel:'youtube',route:'development'}};
+  const tiktok = {...review,platformPilot:{market:'en-GB',channel:'tiktok',route:'development'}};
+  for (const output of [buildInternationalBrief(context,'en-US',youtube),buildLocalizationTask(context,'en-US',youtube)]) {
+    assert.match(output,/Discovery pilot · YouTube Shorts/);
+    assert.match(output,/support\.google\.com\/youtube\/answer\/15424877/);
+    assert.ok(output.includes(channelProfiles.youtube.test[1]));
+    assert.match(output,/approved in the target-language reader test/);
+    assert.match(output,/Hold development/);
+    assert.doesNotMatch(output,/TikTok|marker|他把票翻了过来。/);
+  }
+  for (const output of [buildInternationalBrief(context,'en-GB',tiktok),buildLocalizationTask(context,'en-GB',tiktok)]) {
+    assert.match(output,/Discovery pilot · TikTok/);
+    assert.ok(output.includes(channelProfiles.tiktok.test[1]));
+    assert.match(output,/approved in the target-language reader test/);
+    assert.match(output,/support\.tiktok\.com\/en\/using-tiktok\/exploring-videos\/how-tiktok-recommends-content/);
+    assert.doesNotMatch(output,/YouTube|marker|他把票翻了过来。/);
+  }
+  assert.doesNotMatch(buildInternationalBrief(context,'en-US',tiktok),/Discovery pilot/);
 });

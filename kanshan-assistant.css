@@ -1,0 +1,164 @@
+.kanshan-launcher,
+.kanshan-assistant {
+  --kanshan-edge: max(.75rem, env(safe-area-inset-right));
+  --kanshan-bottom: max(.75rem, env(safe-area-inset-bottom));
+  position: fixed;
+  inset: auto var(--kanshan-edge) var(--kanshan-bottom) auto;
+  z-index: 12;
+  font-family: inherit;
+}
+
+.kanshan-launcher {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  gap: .55rem;
+  padding: .38rem .85rem .38rem .38rem;
+  border: 1px solid var(--field-line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 4px 16px #0002;
+  font-size: .86rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.kanshan-launcher[aria-expanded="true"] { visibility: hidden; }
+
+.kanshan-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.kanshan-assistant {
+  width: min(24rem, calc(100% - var(--kanshan-edge) - .75rem));
+  max-width: none;
+  max-height: calc(100dvh - var(--kanshan-bottom) - .75rem);
+  height: 31rem;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--field-line);
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 12px 40px #0003;
+  font-size: .88rem;
+  line-height: 1.5;
+}
+
+.kanshan-assistant[open] { display: flex; flex-direction: column; }
+
+.kanshan-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  padding: .55rem .6rem .55rem .9rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.kanshan-header h2 { margin: 0; font-size: 1rem; font-weight: 680; }
+
+.kanshan-assistant button, .kanshan-assistant input { font: inherit; }
+
+.kanshan-close {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+}
+
+.kanshan-assistant .kanshan-close { font-size: 1.45rem; }
+.kanshan-close:hover { background: var(--surface-alt); }
+
+.kanshan-log {
+  flex: 1 1 auto;
+  min-height: 3rem;
+  padding: .8rem .9rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.kanshan-turn { display: grid; gap: .5rem; margin-top: .75rem; }
+.kanshan-log p { margin: 0; }
+
+.kanshan-reply, .kanshan-user {
+  width: fit-content;
+  max-width: 100%;
+  padding: .58rem .73rem;
+  border-radius: 9px;
+  background: var(--surface-alt);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.kanshan-user { justify-self: end; max-width: 92%; background: var(--accent-soft); }
+.kanshan-links { display: flex; flex-wrap: wrap; gap: .2rem .65rem; margin-top: .2rem; }
+.kanshan-links a { display: inline-flex; align-items: center; min-height: 32px; font-weight: 600; color: var(--link); }
+
+.kanshan-suggestions {
+  display: flex;
+  gap: .4rem;
+  align-items: center;
+  padding: .35rem .9rem;
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: thin;
+}
+
+.kanshan-suggestions button {
+  flex-shrink: 0;
+  max-width: 100%;
+  padding: .32rem .58rem;
+  min-height: 36px;
+  color: var(--link);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.kanshan-suggestions button:hover { background: var(--surface-alt); border-color: var(--field-line); }
+
+.kanshan-form { display: flex; gap: .45rem; padding: .54rem .9rem .9rem; }
+
+.kanshan-form input, .kanshan-send {
+  min-height: 44px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+}
+
+.kanshan-form input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding-inline: .62rem;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.kanshan-send { padding-inline: .75rem; background: var(--primary); color: var(--on-primary); cursor: pointer; }
+.kanshan-send:disabled { color: var(--subtle); background: var(--surface-alt); cursor: default; }
+
+.kanshan-launcher:focus-visible,
+.kanshan-assistant :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.kanshan-log:focus-visible { outline-offset: -3px; }
+
+@media print {
+  .kanshan-launcher, .kanshan-assistant { display: none !important; }
+}

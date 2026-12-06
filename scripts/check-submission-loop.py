@@ -1,4 +1,4 @@
-"""Exercise private intake through bilingual feedback using one original fictional manuscript."""
+"""Exercise private intake, platform preparation and bilingual feedback with one fictional manuscript."""
 import argparse
 import hashlib
 import json
@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from shutil import copytree
 from tempfile import TemporaryDirectory
+from urllib.parse import urlencode
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -32,6 +33,7 @@ REVISION = 'Keep the anchor in a close-up so the ticket defect can be understood
 ZH_REPLY = '灯箱上的船锚能读清，同意进入单场试改。'
 EN_REPLY = 'Show how the broken lines meet before the clerk hands over the medicine.'
 EN_FINAL = 'The revised close-up answers the question. Proceed to a rehearsal read.'
+TIKTOK_REFERENCE = 'https://support.tiktok.com/en/using-tiktok/exploring-videos/how-tiktok-recommends-content'
 
 
 def upload(name, text):
@@ -92,13 +94,120 @@ def clearance(page, recipient):
     page.locator('#coop-rights').select_option('approved')
 
 
+def pilot_fragment(channel, **extra):
+    query = urlencode({'market': 'uk', 'channel': channel, 'route': 'development', **extra})
+    return '#cooperation?' + query
+
+
+def assert_cold_platform_handoff(browser, base):
+    with browser.new_context(viewport={'width': 390, 'height': 840}) as context:
+        page = context.new_page()
+        page.goto(base + pilot_fragment('tiktok'))
+        panel = page.locator('#overseas-platform-pilot')
+        expect(panel).to_contain_text('先从项目库')
+        expect(page.locator('#overseas-platform-apply')).to_be_disabled()
+        page.locator('#language').click()
+        expect(panel).to_contain_text('Open an acquisition proposal')
+        page.emulate_media(media='print')
+        expect(panel).to_be_hidden()
+        page.emulate_media(media='screen')
+
+        page.locator('#coop-empty a[href="#workbench"]').click()
+        expect(page.locator('#workbench')).to_be_visible()
+        page.evaluate("location.hash = 'cooperation'")
+        expect(panel).to_be_visible()
+        page.evaluate("location.hash = 'global-desk'")
+        expect(page.locator('#global-desk')).to_be_visible()
+        page.evaluate("location.hash = 'cooperation'")
+        expect(page.locator('#cooperation')).to_be_visible()
+        expect(panel).to_be_hidden()
+
+        page.evaluate('(fragment) => { location.hash = fragment; }', pilot_fragment('tiktok'))
+        page.locator('#overseas-platform-dismiss').click()
+        expect(page).to_have_url(base + '#cooperation')
+        expect(panel).to_be_hidden()
+
+
+def apply_platform_handoff(page, base, folder):
+    panel = page.locator('#overseas-platform-pilot')
+    apply = page.locator('#overseas-platform-apply')
+    position = page.locator('#coop-quote')
+    recipient = page.locator('#coop-buyer')
+    market = page.locator('#overseas-market')
+    rights = page.locator('#coop-rights')
+    preview = page.locator('#overseas-preview')
+    original_position = position.input_value()
+
+    page.evaluate('(fragment) => { location.hash = fragment; }', pilot_fragment('tiktok', note='PRIVATE_PILOT'))
+    for item in (TITLE, '第二章', EN_READER):
+        expect(panel).to_contain_text(item)
+    expect(market).to_have_value('en-US')
+    expect(rights).to_have_value('approved')
+    expect(preview).not_to_contain_text('Discovery pilot')
+    apply.click()
+    expect(page).to_have_url(base + '#cooperation')
+    expect(position).to_have_value(original_position)
+    expect(recipient).to_have_value(EN_READER)
+    expect(market).to_have_value('en-GB')
+    expect(rights).to_have_value('pending')
+    expect(preview).not_to_contain_text(PASSAGE)
+    expect(preview).to_contain_text('Discovery pilot · TikTok')
+    expect(preview).not_to_contain_text('PRIVATE_PILOT')
+    pilot_task = download(page, '#overseas-task', folder / 'pilot-localization.txt')
+    assert 'Discovery pilot · TikTok' in pilot_task and TIKTOK_REFERENCE in pilot_task
+    assert 'two endings at similar lengths' in pilot_task
+    assert all(private not in pilot_task for private in (PASSAGE, EN_READER, 'PRIVATE_PILOT'))
+
+    page.emulate_media(media='print')
+    expect(panel).to_be_hidden()
+    page.emulate_media(media='screen')
+    page.locator('#overseas-platform-remove').click()
+    expect(preview).not_to_contain_text('Discovery pilot')
+    page.evaluate('(fragment) => { location.hash = fragment; }', pilot_fragment('youtube'))
+    apply.click()
+    expect(preview).to_contain_text('Discovery pilot · YouTube Shorts')
+    expect(preview).to_contain_text('using an action in one and a line of dialogue in the other')
+    expect(preview).not_to_contain_text('TikTok')
+
+    clearance(page, EN_READER)
+    page.evaluate('(fragment) => { location.hash = fragment; }', pilot_fragment('tiktok'))
+    apply.click()
+    expect(rights).to_have_value('approved')
+    expect(preview).to_contain_text('Discovery pilot · TikTok')
+    expect(preview).to_contain_text(PASSAGE)
+    recipient.fill('A separate recipient')
+    expect(panel).to_be_hidden()
+    expect(preview).not_to_contain_text(PASSAGE)
+    recipient.fill(EN_READER)
+    expect(panel).to_contain_text('TikTok')
+    clearance(page, EN_READER)
+
+
+def pause_exchange_setup(route):
+    response = route.fetch()
+    assert response.ok, response.status
+    pause = 'await new Promise(resolve => { window.releaseAuthorDownloads = resolve; });\n'
+    route.fulfill(content_type='text/javascript; charset=utf-8', body=pause + response.text())
+
+
 def run(browser, base, folder):
     errors = []
+    assert_cold_platform_handoff(browser, base)
     with browser.new_context(accept_downloads=True) as author:
         author_page = author.new_page()
         author_page.on('pageerror', lambda error: errors.append(str(error)))
-        author_page.goto(base + '#exchange-submit')
+        author_page.route('**/exchange-desk.js', pause_exchange_setup)
+        author_page.goto(base + '#guide?role=author&genre=suspense&format=live-short&stage=serial&intent=private')
+        guide = author_page.locator('#onboarding-guide')
+        guide.get_by_role('link', name='带着条件去投稿').click()
+        author_page.wait_for_function("typeof window.releaseAuthorDownloads === 'function'")
+        expect(author_page.locator('#ex-private-download')).to_be_disabled()
+        author_page.evaluate("() => { window.releaseAuthorDownloads(); delete window.releaseAuthorDownloads; }")
+        expect(author_page.locator('#ex-private-download')).to_be_enabled()
         form = author_page.locator('#ex-submission-form')
+        expect(form.locator('[name=genre]')).to_have_value('悬疑')
+        expect(form.locator('[name=format]')).to_have_value('真人竖屏短剧')
+        expect(form.locator('[name=shareConsent]')).not_to_be_checked()
         form.locator('[name=title]').fill(TITLE)
         form.locator('[name=authorAlias]').fill(AUTHOR)
         author_page.locator('#ex-manuscript').set_input_files(upload(TITLE + '.txt', FIRST))
@@ -227,12 +336,14 @@ def run(browser, base, folder):
         expect(page.locator('#overseas-preview')).not_to_contain_text(PASSAGE)
         clearance(page, EN_READER)
         open_details(page, '#overseas-desk')
+        apply_platform_handoff(page, base, folder)
+        print('PASS exact passage and reader, YouTube/TikTok trials, locale clearance and quote-free task', flush=True)
         page.locator('#overseas-logline').fill(LOGLINE)
         page.locator('#overseas-rationale').fill('The physical match makes the discovery visible on camera.')
         page.locator('#overseas-localization').fill('Retain the ferry counter and the printed anchor.')
         en = download(page, '#overseas-download', folder / 'en-brief.txt')
         assert en == read_received_file(browser, folder / 'en-brief.txt')
-        assert all(s in en for s in (PASSAGE, EN_READER, LOGLINE, 'Pilot the selected scene'))
+        assert all(s in en for s in (PASSAGE, EN_READER, LOGLINE, 'Pilot the selected scene', 'Discovery pilot · TikTok', TIKTOK_REFERENCE))
         register(page, 'international', previous=1)
         feedback(page, 2, 'evidence', EN_REPLY, 'QA-EN-01')
         page.locator('#decisions a[href="#cooperation"]').click()
@@ -243,6 +354,9 @@ def run(browser, base, folder):
         revised = download(page, '#overseas-download', folder / 'en-brief-revised.txt')
         assert revised == read_received_file(browser, folder / 'en-brief-revised.txt')
         assert REVISION in revised and REVISION not in en
+        assert page.locator('#project-select').input_value() == new['projectId']
+        page.locator('#cooperation [data-project-action="save"]').click()
+        expect(page.locator('#cooperation [data-project-status]')).to_have_text('项目已保存在此浏览器。')
         register(page, 'international', previous=2, revision='按 QA-EN-01 补充船锚特写。')
         feedback(page, 3, 'agreed', EN_FINAL, 'QA-EN-02')
         page.reload()
@@ -259,7 +373,7 @@ def run(browser, base, folder):
         assert [c['brief']['text'] for c in copies] == [zh, en, revised]
         assert [c['brief']['recipient'] for c in copies] == [ZH_READER, EN_READER, EN_READER]
         assert [c['brief']['documentKind'] for c in copies] == ['proposal', 'international', 'international']
-        assert [c['brief']['locale'] for c in copies] == ['zh-CN', 'en-US', 'en-US']
+        assert [c['brief']['locale'] for c in copies] == ['zh-CN', 'en-GB', 'en-GB']
         assert copies[2]['reference'] == '按 QA-EN-01 补充船锚特写。'
         assert [r['stage'] for r in replies] == ['agreed', 'evidence', 'agreed']
         assert [(e['version'], e['feedback'], e['reference']) for e in replies] == [
@@ -269,6 +383,11 @@ def run(browser, base, folder):
             assert brief['projectId'] == new['projectId'] and brief['chapterId'] == 'chapter-2'
             assert new['text'][brief['start']:brief['end']] == PASSAGE
             assert brief['ballot']['slot'] == 'A' and brief['ballot']['reason'] == REASON
+        page.locator('#decisions a[href="#cooperation"]').click()
+        page.locator('#project-select').select_option(new['projectId'])
+        expect(page.locator('#overseas-platform-pilot')).to_contain_text('TikTok')
+        expect(page.locator('#overseas-market')).to_have_value('en-GB')
+        expect(page.locator('#overseas-localization')).to_have_value(REVISION)
         assert not errors, errors
         print('PASS two ballots, adopted passage, three matching files and three version-bound responses after reload', flush=True)
         receipt = {
@@ -279,6 +398,7 @@ def run(browser, base, folder):
             'request': new['previousRequest']['verifyQuestion'], 'review': new['requestReview'],
             'materialRequestFile': request_path.name,
             'adoptedBallot': copies[0]['brief']['ballot'], 'passage': PASSAGE,
+            'platformPilot': {'channel': 'TikTok', 'locale': 'en-GB', 'taskFile': 'pilot-localization.txt'},
             'deliveries': [{'version': c['version'], 'recipient': c['brief']['recipient'],
                             'file': f, 'fileSHA256': hashlib.sha256((folder / f).read_bytes()).hexdigest(),
                             'feedbackRef': r['reference']} for c, r, f in zip(copies, replies,

@@ -81,7 +81,8 @@ export function buildScreeningBrief(record, source, language = 'zh', pageUrl = '
     [tr('初审方向','Review format'),tr(...intakeTasks[task])],
     [tr('编辑登记的改编情况','Adaptation history (editor record)'),tr(...(adaptationLabels[record.adaptationStatus] || adaptationLabels.unknown))]
   ];
-  if (record.submission?.id) facts.unshift([tr('投稿编号','Submission ID'),record.submission.id]);
+  const submissionId = record.submission?.id?.trim();
+  if (submissionId) facts.unshift([tr('投稿编号','Submission ID'),submissionId]);
   for (const item of material.cases) {
     // A local reviewer can always reopen the case. Only publish absolute links for hosted pages.
     try { const url = new URL(item.path,pageUrl); url.search=''; item.link = url.protocol === 'https:' ? url.href : item.path; }
@@ -100,7 +101,6 @@ export function buildScreeningBrief(record, source, language = 'zh', pageUrl = '
     [tr('需补读的章段或材料','Passage or material requested'),record.requestPassage.trim()],
     [tr('希望核实的因果','Causal question to verify'),record.verifyQuestion.trim()]
   ] : null;
-  const submissionId = record.submission?.id;
   const authorRequestHeading = tr('作者补章请求','Request for additional material');
   return {
     title:record.title, decision:tr(...decisionLabels[record.decision]), hold, facts,

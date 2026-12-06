@@ -11,8 +11,10 @@ const output = resolve(values.output ?? resolve(root, 'dist/pages'));
 // The artifact is public. Only reviewed static assets and browser modules belong here.
 const browserFiles = [
   'workspace-layout.css','workspace-layout.js','platform-catalogue.css','market-front.css','market-front.js',
+  'onboarding-guide.css', 'onboarding-guide.js', 'guide-state.mjs', 'guide-matcher.mjs', 'guide-assets.js', 'guide-prefill.js',
   'first-review.css', 'first-review.js', 'author-intake.mjs',
   'intake-rubric.mjs','screening-rubric-view.js','global-routes.mjs','global-desk.js','global-desk.css','market-cases.mjs',
+  'platform-playbook.mjs','platform-playbook-data.mjs',
   'research/shelf-sources.json', 'editorial-library.js','scout-library.js','scout-review.css','prompt-trial.js',
   'research/scout-studies/drama.json','research/scout-studies/aigc.json','research/scout-studies/longform.json',
   'research/scout-studies/drama-media.json','research/scout-studies/aigc-media.json','research/scout-studies/longform-media.json','scout-media.css',
@@ -38,6 +40,7 @@ const browserFiles = [
   'reference-shelf.json', 'review-file.mjs', 'review-transfer.js', 'samples.mjs', 'scene-core.mjs',
   'scene-dialog.css', 'scene-dialog.js', 'screen-studies.css', 'screen-studies.js',
   'screen-studies.json', 'service-desk.css', 'service-desk.js', 'site-runtime.js',
+  'kanshan-assistant.css', 'kanshan-assistant.js', 'kanshan-guide.mjs',
   'style-directions.mjs', 'styles.css', 'workspace.css',
   'docs/demo/scene-draft.json', 'reference-texts/a-small-incident.txt',
   'docs/demo/scene-template.md', 'docs/demo/scene-pilot.md', 'docs/demo/buyer-decision.webp', 'docs/demo/editorial-buyer-brief.pdf',
@@ -113,6 +116,8 @@ async function main() {
     artifacts.set(destination, text);
   }
 
+  // The separate catalogue job replaces this marker only after it verifies a complete snapshot.
+  artifacts.set('exchange-catalogue.json', JSON.stringify({ status: 'unavailable' }));
   artifacts.set('.nojekyll', '');
   for (const [destination, content] of artifacts) {
     const path = resolve(output, destination);

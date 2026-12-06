@@ -4,6 +4,7 @@ import { getScreeningPairHandoff, getScreeningRubric, importScreeningFile, impor
   requestFieldLimit, savedPairJudgments, scenePairJudgments, screeningDecisions as decisions, setScreeningDecision,
   summarizeScreening, validPairJudgmentPatch, verifiedScreeningSource } from './screening-intake.mjs';
 import { mountScreeningBrief } from './screening-brief-view.js';
+import { watchGuidePrefill } from './guide-prefill.js';
 import { screeningObservationGoal } from './screening-brief.mjs';
 import { setupSelectionDesk } from './selection-panel.js';
 import { mountScreeningZhihu } from './screening-zhihu.js';
@@ -303,11 +304,11 @@ export function setupScreening(openReview) {
     quote.append(document.createTextNode(sampleText.slice(Math.max(0,evidence.start-140),evidence.start)),mark,document.createTextNode(sampleText.slice(evidence.end,evidence.end+140)));
     out.replaceChildren(caption,quote);out.hidden=false;out.focus();
   }});
-  field('demo-toggle').onclick=async()=>{
+  async function toggleDemo(show){
     const pane=field('demo');
-    pane.hidden=!pane.hidden;
-    field('demo-toggle').setAttribute('aria-expanded',String(!pane.hidden));
-    if(pane.hidden || sampleText || sampleBusy)return;
+    pane.hidden=!show;
+    field('demo-toggle').setAttribute('aria-expanded',String(show));
+    if(!show || sampleText || sampleBusy)return;
     sampleBusy=true;demo.pending();
     try {
       const response=await fetch(new URL('./reference-texts/kong-yiji.txt',import.meta.url));
@@ -319,7 +320,20 @@ export function setupScreening(openReview) {
       sampleText=text;
     } catch {demo.failed();}
     finally {sampleBusy=false;}
-  };
+  }
+  field('demo-toggle').onclick=()=>toggleDemo(field('demo').hidden);
+  watchGuidePrefill('screening',state=>{
+    if(state.role!=='learner' || state.topic!=='trial')return;
+    void toggleDemo(true);
+    const title = field('demo').querySelector('h2');
+    title.tabIndex=-1;
+    requestAnimationFrame(()=>{
+      if(field('demo').hidden || field('demo').closest('[data-pane]').hidden)return;
+      title.focus({preventScroll:true});
+      title.scrollIntoView({block:'nearest'});
+    });
+  });
+
   function isCurrentPairSource(sourceRecord) {
     const active=records.find(row=>row.projectId===selectedId);
     return active?.projectId===sourceRecord.projectId && active.revision===sourceRecord.revision

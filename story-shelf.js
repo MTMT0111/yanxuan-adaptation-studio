@@ -1,6 +1,9 @@
 import {registerCopy,t} from './language.js';
 import {storyShelf} from './story-shelf-data.mjs';
 import {makePickButton} from './shelf-picks.js';
+import {GUIDE_OPTIONS} from './guide-state.mjs';
+import {guideListingFacets, guideReferenceFacets} from './guide-matcher.mjs';
+import {watchGuidePrefill} from './guide-prefill.js';
 
 registerCopy({'我最想拍的一场（选填）':'The scene I would film first (optional)',
   '发布后，作品简介和 GitHub 署名对所有人可见。原稿、联系方式和许可文件请私下保留。':'Your synopsis and GitHub handle will be public. Keep the manuscript, contact details and rights documents private.',
@@ -8,9 +11,10 @@ registerCopy({'我最想拍的一场（选填）':'The scene I would film first 
 
 const pageSize=6;
 const modes={all:['全部作品','All works'],direct:['开放洽谈','Open to inquiries'],submission:['作者来稿','Submissions'],reference:['参考书目','References']};
-const param={page:'shelfPage',type:'shelfType',q:'shelfQuery',genre:'shelfGenre',format:'shelfFormat',sort:'shelfSort'};
+const param={page:'shelfPage',type:'shelfType',q:'shelfQuery',genre:'shelfGenre',format:'shelfFormat',sort:'shelfSort',
+  guideGenre:'shelfGuideGenre',guideFormat:'shelfGuideFormat',guideMarket:'shelfGuideMarket',guideCost:'shelfGuideCost'};
 const sortModes={catalogue:['目录顺序','Catalogue order'],scene:['有镜头对照优先','Scene studies first'],title:['按作品名称','Title A–Z']};
-const openGenres={逆袭:'Comeback',甜宠:'Romance',悬疑:'Mystery',现实:'Realism',古装:'Period',喜剧:'Comedy',其他:'Other'};
+const openGenres=Object.fromEntries([...Object.values(GUIDE_OPTIONS.genre),['喜剧','Comedy']]);
 const openFormats={'真人竖屏短剧':'Live-action vertical drama','AIGC 竖屏短剧':'AI vertical drama','动画 / 漫剧':'Animation / motion comic','影视短片':'Short film','待定':'Open format'};
 const el=(tag,copy,cls)=>{const e=document.createElement(tag);if(copy)e.textContent=copy;if(cls)e.className=cls;return e;};
 function a(text,href,cls) {const e=el('a',text,cls);e.href=href;return e;}
@@ -18,8 +22,13 @@ function button(text,cls) {const b=el('button',text,cls);b.type='button';return 
 function params() {
   const data=new URLSearchParams(location.search);
   const type=data.get(param.type);
+  const guideFormat=data.get(param.guideFormat),guideMarket=data.get(param.guideMarket);
   return {type:Object.hasOwn(modes,type)?type:'all',page:Math.max(1,parseInt(data.get(param.page),10)||1),
     q:(data.get(param.q)||'').slice(0,100),genre:data.get(param.genre)||'',format:data.get(param.format)||'',
+    guideGenre:(data.get(param.guideGenre)||'').split(',').filter(key=>key!=='any' && Object.hasOwn(GUIDE_OPTIONS.genre,key)).join(','),
+    guideFormat:Object.hasOwn(GUIDE_OPTIONS.format,guideFormat)?guideFormat:'',
+    guideMarket:guideMarket!=='any' && Object.hasOwn(GUIDE_OPTIONS.market,guideMarket)?guideMarket:'',
+    guideCost:data.get(param.guideCost)==='low-cost'?'low-cost':'',
     sort:Object.hasOwn(sortModes,data.get(param.sort))?data.get(param.sort):'catalogue'};
 }
 function urlFor(next,hash='#exchange') {
@@ -32,9 +41,10 @@ function urlFor(next,hash='#exchange') {
   return url;
 }
 function getOpen(row,stale) {
+  const guideFacets=guideListingFacets(row);
   return {key:'issue:'+row.number,id:String(row.number),title:row.title,author:row.authorAlias,genre:row.genre,format:row.format,
     en:{genre:openGenres[row.genre],format:openFormats[row.format]},hook:row.review?.recommendation || row.scenePitch || row.synopsis,source:row,
-    direct:Boolean(row.contactUrl && row.authorLogin && !stale),href:'#exchange-title-'+row.number};
+    guideFacets,direct:guideFacets.open && !stale,href:'#exchange-title-'+row.number};
 }
 function val(row,key) {return t(row[key]||'',row.en?.[key] || row[key] || '');}
 function artwork(row,showCaption=false) {
@@ -101,7 +111,7 @@ function field(label,content) {
 }
 
 export function mountStoryShelf(root) {
-  const refs=storyShelf.map(row=>({...row,key:'ref:'+row.id,href:'#exchange-ref-'+row.id}));
+  const refs=storyShelf.map(row=>({...row,key:'ref:'+row.id,href:'#exchange-ref-'+row.id,guideFacets:guideReferenceFacets(row)}));
   let open=[],status='loading',catalogStale=false,typing=false,activeRef='',lookupId='',pendingRefFocus='';
   let refBackPending=false;
   const head=el('header','','catalogue-heading');head.id='catalogue-browser';head.tabIndex=-1;
@@ -119,7 +129,7 @@ export function mountStoryShelf(root) {
     if(head.getBoundingClientRect().top<0)head.scrollIntoView({block:'start'});
   }
   done.onclick=closeFilters;
-  const clearFilters=()=>change({type:'all',q:'',genre:'',format:'',page:1});
+  const clearFilters=()=>change({type:'all',q:'',genre:'',format:'',guideGenre:'',guideFormat:'',guideMarket:'',guideCost:'',page:1});
   reset.onclick=()=>{clearFilters();filterCaption.focus();};
   filterActions.append(reset,done);
   filter.append(filterCaption,facetNav,facets,filterActions);sidebar.append(filter);
@@ -168,7 +178,11 @@ export function mountStoryShelf(root) {
   narrow.addEventListener('change',arrangeFilters);
   facets.onchange=event=>{
     const input=event.target;
-    if(input.matches('input[data-facet]'))change({[input.dataset.facet]:input.value,page:1});
+    if(input.matches('input[data-facet]')){
+      const facet=input.dataset.facet;
+      const guided={genre:'guideGenre',format:'guideFormat'}[facet];
+      change({[facet]:input.value,...(guided?{[guided]:''}:{}),page:1});
+    }
   };
   sort.onchange=()=>change({sort:sort.value,page:1});
   root.addEventListener('keydown',event=>{
@@ -275,8 +289,9 @@ export function mountStoryShelf(root) {
   }
   function matchesFilters(row,values,skip='') {
     if(skip!=='type' && ((values.type==='direct' && !row.direct) || (values.type==='submission' && !row.source) || (values.type==='reference' && row.source)))return false;
-    if(skip!=='genre' && values.genre && row.genre!==values.genre)return false;
-    if(skip!=='format' && values.format && row.format!==values.format)return false;
+    if(skip!=='genre' && (values.genre && row.genre!==values.genre || values.guideGenre && !row.guideFacets.genres.some(key=>values.guideGenre.split(',').includes(key))))return false;
+    if(skip!=='format' && (values.format && row.format!==values.format || values.guideFormat && !row.guideFacets.formats.some(key=>key===values.guideFormat || key==='short-film' && values.guideFormat==='film-series')))return false;
+    if(values.guideMarket && !row.guideFacets.markets.includes(values.guideMarket))return false;
     const query=values.q.trim().toLocaleLowerCase();
     return !query || [row.title,...(row.screenTitle || []),row.author,row.genre,row.format,row.hook,row.scene,row.en?.genre,row.en?.format,row.en?.hook,row.en?.scene]
       .filter(Boolean).join(' ').toLocaleLowerCase().includes(query);
@@ -309,7 +324,11 @@ export function mountStoryShelf(root) {
     search.setAttribute('aria-label',search.placeholder);if(search.value!==s.q)search.value=s.q;
     const active=[['q',s.q,s.q],['type',s.type!=='all',t(...modes[s.type])],
       ['genre',s.genre,val(rows.find(row=>row.genre===s.genre)||s,'genre')],
-      ['format',s.format,val(rows.find(row=>row.format===s.format)||s,'format')]].filter(([,value])=>value);
+      ['format',s.format,val(rows.find(row=>row.format===s.format)||s,'format')],
+      ['guideGenre',s.guideGenre,s.guideGenre.split(',').filter(Boolean).map(key=>t(...GUIDE_OPTIONS.genre[key])).join(' / ')],
+      ['guideFormat',s.guideFormat,s.guideFormat && t(...GUIDE_OPTIONS.format[s.guideFormat])],
+      ['guideMarket',s.guideMarket,s.guideMarket && t(...GUIDE_OPTIONS.market[s.guideMarket])],
+      ['guideCost',s.guideCost,s.guideCost && t(...GUIDE_OPTIONS.limit[s.guideCost])]].filter(([,value])=>value);
     root.classList.toggle('catalogue-refined',Boolean(active.length || s.page>1 || s.sort!=='catalogue'));
     reset.textContent=t('清除筛选','Clear filters');reset.hidden=!active.length;
     filterCaption.textContent=t('筛选条件','Filters')+(active.length?' · '+active.length:'');
@@ -334,6 +353,7 @@ export function mountStoryShelf(root) {
     const matches=rows.filter(row=>matchesFilters(row,s));
     if(s.sort==='title')matches.sort((a,b)=>a.title.localeCompare(b.title,t('zh-CN','en')));
     if(s.sort==='scene')matches.sort((a,b)=>Number(Boolean(b.detailHref))-Number(Boolean(a.detailHref)));
+    if(s.guideCost)matches.sort((a,b)=>Number(Boolean(b.guideFacets.compact))-Number(Boolean(a.guideFacets.compact)));
     done.textContent=t('查看 '+matches.length+' 部作品','Show '+matches.length+(matches.length===1?' work':' works'));
     const pages=Math.max(1,Math.ceil(matches.length/pageSize)),page=Math.min(s.page,pages);
     if(page!==s.page && status!=='loading') applyUrl(urlFor({...s,page},location.hash),true);
@@ -351,11 +371,12 @@ export function mountStoryShelf(root) {
       clear.onclick=()=>{clearFilters();grid.querySelector('.shelf-card-link')?.focus();};
       const empty=el('div','','shelf-empty');
       let text=t('没有符合条件的作品。','No works match these filters.');
-      if(!s.q&&!s.genre&&!s.format&&['direct','submission'].includes(s.type)){
+      if(['direct','submission'].includes(s.type)){
         if(status==='loading')text=t('正在读取公开来稿…','Loading submissions…');
         else if(status==='error')text=t('来稿目录暂时不可用。','The submissions catalogue is unavailable.');
         else if(s.type==='direct' && catalogStale)text=t('目录需要刷新才能确认哪些作品开放洽谈。','Refresh the catalogue to confirm which works accept inquiries.');
-        else text=s.type==='direct'?t('暂无接受公开对接的作品。','No works currently accept direct inquiries.'):t('暂无公开来稿。','No public submissions yet.');
+        else if(s.type==='direct' && (s.guideGenre || s.guideFormat || s.guideMarket)) text=t('暂无符合条件的公开可谈来稿。','No open submissions match these filters.');
+        else if(!s.q&&!s.genre&&!s.format)text=s.type==='direct'?t('暂无接受公开对接的作品。','No works currently accept direct inquiries.'):t('暂无公开来稿。','No public submissions yet.');
       }
       empty.append(el('p',text),clear);
       if(s.type==='direct')empty.append(a(t('按采购条件选稿','Review a buyer brief'),'#buyer-desk'));
@@ -420,6 +441,12 @@ export function mountStoryShelf(root) {
     }
   });
   document.addEventListener('desk:language',()=>render(true));
+  watchGuidePrefill('exchange-catalogue',state=>{
+    if(state.role!=='buyer')return;
+    change({page:1,q:'',type:state.limit==='open'?'direct':'all',genre:'',format:'',guideGenre:state.genre.join(','),
+      guideFormat:state.format,guideMarket:state.market==='any'?'':state.market,guideCost:state.limit==='low-cost'?state.limit:''},true);
+    requestAnimationFrame(()=>{if(location.hash==='#exchange-catalogue')head.focus({preventScroll:true});});
+  });
   render();
   return {syncRoute,setCatalog(entries,{state='ready',stale=false}={}){
     status=state;catalogStale=stale;open=(entries||[]).map(row=>getOpen(row,stale||state!=='ready'));render();

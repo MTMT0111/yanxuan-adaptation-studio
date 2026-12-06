@@ -2,7 +2,7 @@
 
 **帮助 IP 编辑决定哪篇故事值得交给制作人试改。** 一篇稿进复审时，制作人能看到编辑选中的场面、原文依据，以及尚待确认的权利和制作条件。作者可以先送审，也可以开放洽谈，让片方在作品目录里发现自己的稿件。
 
-**比赛体验 · AI × 出海**　用原创稿《末场放映》试一次编辑的工作。读第一章的拒签场，写下是否值得试改及理由，下载自己的初审单。再打开同一场已有的英语采购简报，看看制片人会拿什么问题去做第一次围读。[开始初审](https://mtmt0111.github.io/yanxuan-adaptation-studio/#first-review) · [英文采购简报实例](https://mtmt0111.github.io/yanxuan-adaptation-studio/#international-example) · [产品说明计划书 PDF](docs/hackathon-product-plan.pdf)
+**比赛体验 · AI × 出海**　用原创稿《末场放映》试一次编辑的工作。读第一章的拒签场，记录是否值得试改和选场理由。在出海工作台选择目标市场和渠道，下载同一场戏的本地化任务，再看制片人会用英文采购简报问什么。[开始初审](https://mtmt0111.github.io/yanxuan-adaptation-studio/#first-review) · [AI 出海工作台](https://mtmt0111.github.io/yanxuan-adaptation-studio/#global-desk) · [英文采购简报实例](https://mtmt0111.github.io/yanxuan-adaptation-studio/#international-example) · [产品说明计划书 PDF](docs/hackathon-product-plan.pdf)
 
 <details>
 <summary>浏览作品市场、来稿初筛、研究案例与其他工作台</summary>
@@ -25,7 +25,7 @@
 
 第一次体验可以直接翻页，打开《锁金宫》看救人场，再把它和《执笔者》加入选片夹，比较首场动作和制作限制。书架支持按题材、形式或公开洽谈状态筛选，最多比较三部并导出。案例书目供研究；真实来稿仅在投稿人主动开放时出现联系入口。浏览和比较免登录，真实发布与回复由本人在 GitHub 确认。作者自述、编辑推荐和权利授权分别记录。样章、联系方式与授权文件由双方私下交接。
 
-**用原创样稿练一次初审**　打开《末场放映》，选一场，记录编辑决定、原文依据和待核实问题。点「继续复审」可在工作台打开同一章节，继续修改判断或下载练习初审单。在同一个浏览器标签页刷新时会恢复草稿。[打开样稿练习](https://mtmt0111.github.io/yanxuan-adaptation-studio/#first-review)
+**用原创样稿练一次初审**　打开《末场放映》，选一场，记录编辑决定、原文依据和待核实问题。可预览或下载中英简报，也可在工作台打开同一章节继续审阅。在同一个浏览器标签页刷新时会恢复草稿。[打开样稿练习](https://mtmt0111.github.io/yanxuan-adaptation-studio/#first-review)
 
 **初筛一篇稿子**　可用《孔乙己》免上传试评，也可导入授权稿。点开开篇、冲突、关系或可拍动作，直接回读原句。编辑可将原句引用到复审理由，对正式来稿标记规则误报或漏检，按任务导出匿名校准计数。[打开来稿初筛](https://mtmt0111.github.io/yanxuan-adaptation-studio/#screening)
 
@@ -41,11 +41,11 @@
 
 ![《孔乙己》公版样稿演练的两张示例票：摸出四文大钱与伸手罩住碟子，揭晓后可核对规则引文](docs/demo/independent-scene-review.webp)
 
-**带一部作品谈出海**　持有原作时，为本地开发制片人准备一个可试改的场景；持有成片时，为发行采购准备可看片段、译配条件和地区权利信息。工作单按美国或英国英语市场列出试读问题，可下载英文版。书架上的《执笔者》可以直接带入试用。[打开《执笔者》出海工作单](https://mtmt0111.github.io/yanxuan-adaptation-studio/#global-desk/ref/author-of-fate) · [赛道、市场与案例出处](docs/global-screening-evidence.md)
+**AI 出海工作台**　从作品市场进入，选择美国英语、英国英语、墨西哥西语或巴西葡语。从原作开发或成片译配起步，下载一场戏的 A/B 本地化任务，并根据案例和平台说明规划私下试读、YouTube Shorts 或 TikTok 试投。英文市场的原作开发计划可应用到当前选场的英文采购简报，由编辑逐项确认买方和授权。公开试投由运营人在对应的创作者后台完成。[打开《执笔者》出海工作单](https://mtmt0111.github.io/yanxuan-adaptation-studio/#global-desk/ref/author-of-fate) · [赛道、市场与案例出处](docs/global-screening-evidence.md)
 
 [看真实盐言案例《锁金宫》与红果《千金谋》的对照](https://mtmt0111.github.io/yanxuan-adaptation-studio/#study-qianjinmou-rescue-reframed)
 
-出海工作单按稿件来源和编号保存，公开书目、作者投稿、项目库和手动新建的同名稿各有独立备注。可用「当前标签页工作单」切回之前的作品；刷新可续填，关闭前可下载留档。
+出海工作单按稿件来源和编号保存，备注跟随项目、目标市场、出海路径和试投渠道。可用「当前标签页工作单」切回之前的作品，刷新可续填，关闭前可下载留档。
 
 **按海外买方的需求选稿**　编辑先登记接收方、目标市场、受众和制作条件，再比较已导入的故事。每篇稿分别显示适合复审的依据、缺失材料和需要人工判断的条件。确定试读章节后，可沿用同一份需求准备英文提案，单独确认这位买方可以看到的材料。[打开采购选稿工作台](https://mtmt0111.github.io/yanxuan-adaptation-studio/#buyer-desk) · [首批客户、稿源与一周试点验收](docs/overseas-pilot.md)
 

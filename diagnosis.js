@@ -9,7 +9,8 @@ import { assessmentLabels, readReviewFile } from './review-file.mjs';
 import { setupProjects } from './project-library.js';
 import { setupScreening } from './screening-panel.js';
 import { setupBuyerDesk } from './buyer-desk.js';
-import { assessBuyerFit, listBuyerBriefs } from './buyer-fit.mjs';
+import { assessBuyerFit, buyerMarkets, listBuyerBriefs } from './buyer-fit.mjs';
+import { formats as internationalFormats, markets as internationalMarkets, proposalRequirements } from './international-review.mjs';
 import { listScreeningCandidates, screeningDecisions } from './screening-intake.mjs';
 import { createSceneDialog } from './scene-dialog.js';
 import { setupSceneAdoption } from './scene-review.js';
@@ -252,6 +253,13 @@ document.getElementById('first-review-workbench-locate').addEventListener('click
 document.addEventListener('desk:view', syncPracticeRoute);
 document.addEventListener('desk:language', () => showPracticeStatus(practiceLoad.dataset.state));
 
+function proposalNextStep(brief) {
+  if (brief.market==='any') return t('请先明确目标市场，再按具体市场准备简报。','Specify the target market before preparing its brief.');
+  if (!Object.hasOwn(internationalMarkets,brief.market)) return t('本需求面向国内平台。请在采购提案中填写发行市场与制作条件。','This request targets a domestic platform. Record its market and production requirements in the acquisition proposal.');
+  if (!Object.hasOwn(internationalFormats,brief.format)) return t('请先在需求中确定一种制作形态，再按该形态准备英文简报。','Choose one production format in the request before preparing the English brief.');
+  return t('请在采购选稿中核对需求后重试。','Review the request again on the buyer desk.');
+}
+
 function showIntakeHandoff() {
   intakeHandoff.hidden = !intakeCandidate;
   if (!intakeCandidate) return;
@@ -274,11 +282,15 @@ function showIntakeHandoff() {
   if (!intakeMandate) return;
   const canPrepare = assessBuyerFit(intakeMandate,intakeCandidate).status === 'review';
   const chapterApproved = canInvite() && assessmentChapter.value === intakeCandidate.summary.chapterId;
-  document.getElementById('mandate-summary').textContent = [intakeMandate.buyer,intakeMandate.market,intakeMandate.audience,intakeMandate.constraints].filter(Boolean).join(' · ');
-  document.getElementById('mandate-prepare').disabled = !canPrepare || !chapterApproved;
+  const canBind = Boolean(proposalRequirements(intakeMandate));
+  document.getElementById('mandate-summary').textContent = [intakeMandate.buyer,t(...buyerMarkets[intakeMandate.market]),intakeMandate.audience,intakeMandate.constraints].filter(Boolean).join(' · ');
+  const prepare = document.getElementById('mandate-prepare');
+  prepare.textContent = canBind ? t('按本次需求准备英文简报','Prepare an English brief for this request') : t('前往采购提案','Open acquisition proposal');
+  prepare.disabled = !canPrepare || !chapterApproved;
   document.getElementById('mandate-next').textContent = !canPrepare
     ? t('请先在采购选稿页复核未满足的要求。','Review the outstanding conditions on the buyer desk.')
-    : chapterApproved ? '' : t('本章获编辑推荐试改后可准备内部简报。','Complete a pilot recommendation for this chapter to prepare the internal brief.');
+    : !chapterApproved ? t('本章获编辑推荐试改后可准备内部简报。','Complete a pilot recommendation for this chapter to prepare the internal brief.')
+      : canBind ? '' : proposalNextStep(intakeMandate);
 }
 async function openIntakeReview(id, chapterId, range, candidate, {selection,mandate} = {}) {
   const project = await projects.openForReview(id);
@@ -328,6 +340,10 @@ document.getElementById('mandate-prepare').onclick = async () => {
     }
     if (!canInvite() || assessmentChapter.value !== candidate.summary.chapterId || assessBuyerFit(savedBrief,savedCandidate).status !== 'review') return;
     const index = currentReport.chapters.findIndex(c => c.id === candidate.summary.chapterId);
+    if (!proposalRequirements(savedBrief)) {
+      cooperation.recommendChapter(index,Object.hasOwn(internationalFormats,savedBrief.format) ? savedBrief.format : undefined);
+      return;
+    }
     const ok = cooperation.prepareBuyerBrief(index,savedBrief,{start:candidate.summary.start,end:candidate.summary.end});
     if (!ok) state.textContent = t('当前原文与选段无法对应，请重新选稿。','Reopen the selection to verify the source passage.');
   } catch {

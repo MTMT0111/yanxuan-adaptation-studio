@@ -31,3 +31,10 @@ Wattpad 在 2026 年 10 月 15 日宣布与 ReelShort 合作改编三部书，�
 - PubMatch 的版权目录可以按作品翻页，卖方自行设置联系人并确定地区、期限、独家性和可授权的版型。版权方可以先获知潜在买家信息后再议价。首页参考书目与实际愿意向指定买方提供样章的授权供应应分列计数。[PubMatch 小说目录](https://www.pubmatch.com/search/advanced-search.html?txt_category=Fiction&srch_for=titles&home_search=0) · [卖方权利与联系人设置](https://www.pubmatch.com/sellingforeign-bookrights.html)
 
 首轮验收可要求一项买方真实选择的路径、一份获准按该用途分享的项目、一份相应的发行或试写材料，以及一次索样、补材料、暂缓或安排试写的反馈。将观看量与试点操作记录分开统计。客户付费意愿、不同地区的改编成功率以及服务能否提升转化，均需以实际订单或同口径买方试点验证。
+
+## 公开渠道试投
+
+工作台为美国英语、英国英语、墨西哥西语和巴西葡语分别提供一条读者验证问题，并引用 ReelShort 在对应地区商店的产品页作为同业上架样本。当地市场规模、付费率与受众偏好需另取数据。
+
+- YouTube Shorts 用同一场戏测试动作开头和对白开头。记录同一频道等长观察窗口内的有效观看次数、继续观看比例及观众对冲突的复述。[YouTube Shorts 数据说明](https://support.google.com/youtube/answer/12220281?hl=en) · [YouTube Studio 上传步骤](https://support.google.com/youtube/answer/57407?hl=en)
+- TikTok 保持开场相同，比较「停在主角选择前」和「交代选择、保留后果」两个结尾。使用创作者后台能取得的观看时长、完播或评论数据。完整剧集发行可查 TikTok Drama Centre 的企业审核及签约流程。[TikTok Studio](https://newsroom.tiktok.com/helping-creators-bring-creativity-to-life-with-tiktok-studio?lang=en) · [TikTok 短剧发行指引](https://ads.tiktok.com/resources/help/article/how-to-publish-your-mini-drama-content?lang=en-GB)

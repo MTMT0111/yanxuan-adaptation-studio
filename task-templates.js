@@ -1,4 +1,6 @@
 import {t, registerCopy} from './language.js';
+import {GUIDE_OPTIONS} from './guide-state.mjs';
+import {watchGuidePrefill} from './guide-prefill.js';
 
 registerCopy({
   '英文采购简报实例':'International acquisition brief',
@@ -35,6 +37,16 @@ const templates = [
     ['连续性与后期','Continuity & post-production','固定人物参考、服装、手的方向、笔与盒的位置。27/26 的数字使用后期叠加或实拍素材。逐帧检查手部、遮挡、道具数量和位移；失败镜头只改一个变量后重试。','Lock character reference, costume, hand direction and prop placement. Add 27/26 in post or use filmed inserts. Inspect hands, occlusions and prop counts frame by frame; change one variable when retrying.'],
     ['记录与验收','Record & review','保存实际模型版本、提示词版本、参考图来源、生成耗时与返工次数，再询问观众为何停笔。此处提示词为演示草案，尚未在视频模型上验证；不填写虚构的模型结果或成本。','Record the actual model and prompt versions, reference sources, time and retries, then test the viewer’s understanding. This demonstration prompt has not been validated with a video model; no results or costs are claimed.'] ]},
 ];
+const sceneChecks = {
+  costume:['选一处规矩迫使人物表态的场面，检查能否通过动作交代规矩。','Choose a scene in which a rule forces a character to take a position. Check whether action can explain the rule.'],
+  suspense:['找出观众能看见的线索，标记它何时改变人物的选择。','Find a clue viewers can see and mark when it changes the character’s choice.'],
+  comeback:['找出第一次局势反转，检查观众能否看懂人物靠什么扳回主动。','Find the first reversal and check whether viewers can see how the character regains control.'],
+  romance:['找一场双方关系发生变化的戏，用动作或距离表现变化。','Find where the relationship changes. Show the change through action or distance.'],
+  reality:['找一场具体处境迫使人物做选择的戏，保留能交代代价的细节。','Find a scene where circumstances force a decision. Keep the details that show its cost.'],
+  fantasy:['选一场可以演示世界规则与代价的戏，先验证核心视觉动作。','Pick a scene that demonstrates a world rule and its cost. Test its key visual action first.'],
+  family:['找一场家庭成员说法或做法冲突的戏，标出每人的选择。','Find where family members disagree in word or action. Identify each person’s choice.'],
+  other:['选一场人物必须行动并承担后果的戏，标出对应段落。','Choose a scene where a character must act and face the consequences. Mark the source passage.'],
+};
 
 export function initTaskTemplates(api) {
   const root = document.querySelector('#task-templates');
@@ -67,12 +79,13 @@ export function initTaskTemplates(api) {
   syncInternationalRun();
   window.addEventListener('hashchange',showInternationalExample);
   showInternationalExample();
-  let selected = 'review', opened = false, task = null;
+  let selected = 'review', opened = false, task = null, guideContext = null;
   const label = pair => t(...pair);
   function node(tag, text, className) { const n=document.createElement(tag); if(text) n.textContent=text; if(className)n.className=className; return n; }
   function button(text, fn, className='import-action') {const b=node('button',text,className);b.type='button';b.onclick=fn;return b;}
   function start(id, demo) {
     if(demo && !api.example()) return;
+    guideContext = null;
     task=id==='overseas' ? internationalTask : templates.find(x=>x.id===id);
     location.hash='workbench';
     renderGuide();
@@ -83,9 +96,19 @@ export function initTaskTemplates(api) {
     guide.replaceChildren(); guide.hidden=!task;
     if(!task)return;
     const top=node('div',null,'task-guide-head');
-    top.append(node('strong',label(task.title)),button(t('结束引导','Dismiss guide'),()=>{task=null;renderGuide();}));guide.append(top);
+    const heading = node('strong',label(task.title));
+    heading.tabIndex = -1;
+    top.append(heading,button(t('结束引导','Dismiss guide'),()=>{task=null;guideContext=null;renderGuide();}));guide.append(top);
     const ready=api.ready();
     guide.append(node('p',ready?t('稿件已分析。阅读章节依据并记录你的判断，再准备交付。','Analysis ready. Review chapter evidence and record your judgment before preparing a deliverable.'):t('导入自己的稿件，或粘贴正文后分析。模板只提供任务指引，不会带入示例结论。','Import your manuscript or paste it and run analysis. Templates guide the task without copying example conclusions.')));
+    if (guideContext) {
+      const {genre, format, stage}=guideContext;
+      const details = [GUIDE_OPTIONS.genre[genre[0]],GUIDE_OPTIONS.format[format],GUIDE_OPTIONS.stage[stage]].filter(Boolean).map(label);
+      const note = node('p',details.join(' · '),'guide-prefill-note');
+      note.translate = false;
+      guide.append(note,node('p',label(sceneChecks[genre[0]] || sceneChecks.other)));
+      if (stage === 'outline') guide.append(node('small',t('只有大纲时，先写出包含人物动作、选择与后果的段落，供初评引用。','If you have only an outline, write a scene with action, a choice and a consequence so your review can cite it.')));
+    }
     const actions=node('div',null,'template-actions');
     const analyze=button(t('分析当前稿件','Analyze manuscript'),()=>api.analyze());
     const review=button(t('审阅章节依据','Review chapter evidence'),()=>api.review());review.disabled=!ready;
@@ -123,6 +146,18 @@ export function initTaskTemplates(api) {
   new MutationObserver(renderGuide).observe(document.querySelector('#report-state'),{childList:true,characterData:true,subtree:true});
   new MutationObserver(render).observe(document.querySelector('#template-open-sample'),{attributes:true,attributeFilter:['disabled']});
   document.addEventListener('desk:language',()=>{render();renderGuide();});
+  watchGuidePrefill('workbench',state=>{
+    if (state.role !== 'author') return;
+    guideContext = state;
+    const template = {'live-short':'live','aigc-short':'aigc'}[state.format] || 'review';
+    task = templates.find(item=>item.id===template);
+    renderGuide();
+    requestAnimationFrame(()=>{
+      if (guide.hidden || guide.closest('[data-pane]').hidden) return;
+      guide.querySelector('.task-guide-head strong')?.focus({preventScroll:true});
+      guide.scrollIntoView({block:'nearest'});
+    });
+  });
   render();
 }
 

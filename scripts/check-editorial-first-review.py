@@ -18,7 +18,28 @@ def read_download(page, button):
     return Path(download.value.path()).read_text(encoding="utf-8-sig")
 
 
-def check_first_review(page):
+def check_handoff(page, manuscript, quote, decision, action, *expected, download_from_preview=False):
+    page.locator("#first-review-preview").click()
+    expect(page.locator("#first-review-handoff")).to_be_visible()
+    preview = page.locator("#first-review-handoff-text").text_content()
+    download_button = "#first-review-handoff-download" if download_from_preview else "#first-review-download"
+    report = read_download(page, page.locator(download_button))
+    assert report == preview, "The downloaded handoff differs from the preview"
+    for text in (
+        "末场放映", "The Last Screening", "制片条件 / Production brief",
+        "编辑决定 / Editorial decision · " + decision, quote, *expected,
+    ):
+        assert text in report, (text, report)
+    _, next_step = report.split("系统建议 / Suggested next step", 1)
+    assert action in next_step, next_step
+    offsets = re.search(r"UTF-16.*\[(\d+),\s*(\d+)\)", report)
+    assert offsets, report
+    start, end = map(int, offsets.groups())
+    assert manuscript[2 * start:2 * end].decode("utf-16-le") == quote
+    return report
+
+
+def check_home_search(page):
     page.goto(BASE, wait_until="domcontentloaded")
     # Both the home search controller and the catalogue render their controls at startup.
     expect(page.locator('#feature-selector button[aria-pressed="true"]')).to_be_attached()
@@ -31,10 +52,22 @@ def check_first_review(page):
     expect(page.locator('.shelf-card-link[href="#exchange-ref-scent-of-time"]')).to_be_visible()
     assert parse_qs(urlsplit(page.url).query).get("shelfQuery") == ["为有暗香来"]
     page.locator(".wordmark").click()
+    expect(page.locator("#first-review-start")).to_be_visible()
+
+
+def check_first_review(page):
+    page.goto(BASE, wait_until="domcontentloaded")
     page.locator("#first-review-start").click()
     expect(page.locator("#first-review")).to_be_visible()
     expect(page).to_have_url(re.compile(r"#first-review$"))
     passage = page.locator("#first-review-passage")
+    decision = page.locator("#first-review-decision")
+    rationale = page.locator("#first-review-reason")
+    question_field = page.locator("#first-review-check")
+    preview = page.locator("#first-review-preview")
+    handoff = page.locator("#first-review-handoff")
+    rationale_en = page.locator("#first-review-reason-en")
+    question_en = page.locator("#first-review-check-en")
     expect(passage).to_be_visible()
     assert passage.locator("option").count() > 1
     passage.select_option(index=0)
@@ -43,40 +76,97 @@ def check_first_review(page):
     assert "多出来的票根" in chapter
     assert "林芮没接笔" in quote
 
-    decision = "建议进入试改"
+    preview.click()
+    expect(decision).to_be_focused()
+    expect(handoff).to_be_hidden()
     reason = "编辑演练：先拍柜台上的签字选择，再核对证物。"
     question = "观众能否在对话之前看懂她拒绝签字的原因？"
-    page.locator("#first-review-decision").select_option(label=decision)
-    page.locator("#first-review-reason").fill(reason)
-    page.locator("#first-review-check").fill(question)
+    decision.select_option("pilot")
+    rationale.fill("   ")
+    question_field.fill(question)
+    preview.click()
+    expect(rationale).to_be_focused()
+    expect(handoff).to_be_hidden()
+    rationale.fill(reason)
     passage.select_option(index=1)
-    second_quote = page.locator("#first-review-quote").inner_text()
-    expect(page.locator("#first-review-reason")).to_have_value("")
-    page.locator("#first-review-decision").select_option("hold")
-    page.locator("#first-review-reason").fill("先确认两份记录是否是同一时段。")
+    second_quote = page.locator("#first-review-quote").text_content()
+    expect(rationale).to_have_value("")
+    hold_reason = "先确认两份记录是否是同一时段。"
+    # Simulate the saved records from before the optional English fields existed.
+    page.evaluate("""({active, drafts}) => {
+        const base = new URL('.', new URL('./first-review.js', document.baseURI)).pathname;
+        sessionStorage.setItem('story-diagnosis.first-review.v1:' + base, JSON.stringify({active, drafts}));
+    }""", {
+        "active": second_quote,
+        "drafts": {
+            quote: {"decision": "pilot", "reason": reason, "check": question},
+            second_quote: {"decision": "hold", "reason": hold_reason, "check": ""},
+        },
+    })
     page.reload(wait_until="domcontentloaded")
     expect(passage).to_have_value("1")
     expect(page.locator("#first-review-quote")).to_have_text(second_quote)
-    expect(page.locator("#first-review-decision")).to_have_value("hold")
-    expect(page.locator("#first-review-reason")).to_have_value("先确认两份记录是否是同一时段。")
-    expect(page.locator("#first-review-check")).to_have_value("")
+    expect(decision).to_have_value("hold")
+    expect(rationale).to_have_value(hold_reason)
+    expect(question_field).to_have_value("")
     passage.select_option(index=0)
-    expect(page.locator("#first-review-decision")).to_have_value("pilot")
-    expect(page.locator("#first-review-reason")).to_have_value(reason)
-    expect(page.locator("#first-review-check")).to_have_value(question)
-    report = read_download(page, page.locator("#first-review-download"))
-    for text in ("末场放映", "多出来的票根", quote, decision, reason, question):
-        assert text in report, (text, report)
-    offsets = re.search(r"UTF-16.*\[(\d+),\s*(\d+)\)", report)
-    assert offsets, report
+    expect(decision).to_have_value("pilot")
+    expect(rationale).to_have_value(reason)
+    expect(question_field).to_have_value(question)
     manuscript = page.evaluate(
         """async () => {
             const {samples} = await import(new URL('./samples.mjs', document.baseURI));
             return samples.find(sample => sample.id === 'final-screening').text;
         }"""
+    ).encode("utf-16-le")
+    pilot_report = check_handoff(
+        page, manuscript, quote, "建议进入试改 / Recommend a pilot adaptation",
+        "Run one English-language table read", "多出来的票根", reason, question,
+        "What would she be agreeing to if she signed?",
+        download_from_preview=True,
     )
-    start, end = map(int, offsets.groups())
-    assert manuscript.encode("utf-16-le")[2 * start:2 * end].decode("utf-16-le") == quote
+    assert pilot_report.count("待补 / Pending") == 2, pilot_report
+
+    passage.select_option(index=1)
+    expect(handoff).to_be_hidden()
+    hold_check = "看到能对齐时段的值班记录再重审。"
+    hold_rationale_en = "The two records may cover different periods."
+    hold_check_en = "Resume review once the duty log ties them to the same period."
+    question_field.fill(hold_check)
+    page.locator("#first-review-english > summary").click()
+    rationale_en.fill(hold_rationale_en)
+    question_en.fill(hold_check_en)
+    page.reload(wait_until="domcontentloaded")
+    expect(passage).to_have_value("1")
+    expect(rationale_en).to_have_value(hold_rationale_en)
+    expect(question_en).to_have_value(hold_check_en)
+    hold_report = check_handoff(
+        page, manuscript, second_quote, "建议暂缓开发 / Hold development",
+        "Pause the pilot", "Chapter 3 · Aligning two records", hold_reason,
+        hold_check, hold_rationale_en, hold_check_en,
+    )
+    assert quote not in hold_report and "待补 / Pending" not in hold_report, hold_report
+
+    decision.select_option("revise")
+    expect(handoff).to_be_hidden()
+    revise_check = "请补放映日志和监控时间，核对四分钟的误差。"
+    question_field.fill(revise_check)
+    page.locator("#first-review-english > summary").click()
+    question_en.fill("")
+    page.locator("#language").click()
+    expect(page.locator("html")).to_have_attribute("lang", "en")
+    revise_report = check_handoff(
+        page, manuscript, second_quote, "建议补强后复审 / Revise and return for review",
+        "Request or prepare the missing material", revise_check, "surveillance timestamps",
+    )
+    assert hold_check not in revise_report and hold_check_en not in revise_report, revise_report
+    assert revise_report.count("待补 / Pending") == 1, revise_report
+    page.locator("#language").click()
+    expect(page.locator("html")).to_have_attribute("lang", "zh-CN")
+    passage.select_option(index=0)
+    expect(handoff).to_be_hidden()
+    expect(rationale_en).to_have_value("")
+    expect(question_en).to_have_value("")
 
     page.locator('.first-review-footer a[href="#international-example"]').click()
     expect(page.locator("#international-example-title")).to_have_text("英文采购简报实例")
@@ -85,7 +175,6 @@ def check_first_review(page):
     page.goto(BASE + "#screening", wait_until="domcontentloaded")
     page.locator('#screening-empty a[href="#first-review"]').click()
     expect(page.locator("#first-review-reason")).to_have_value(reason)
-
 
     passage.select_option(label="第四章 · 被遮住的验收表")
     selected_quote = page.locator("#first-review-quote").inner_text().strip()
@@ -166,7 +255,6 @@ def check_import_selection(page):
     expect(title).to_have_text("旧稿")
     expect(rationale).to_have_value("留在旧稿上的未完意见。")
     expect(page.locator("#screening-count")).to_contain_text("2 / 2")
-
 
 
 def check_paired_export(page):
@@ -478,7 +566,8 @@ def check_material_revisions(page):
 def main():
     expect.set_options(timeout=12000)
     checks = (
-        ("首页样稿同场复审、草稿恢复及练习简报下载", check_first_review, (1440, 390)),
+        ("首页原创样稿初评与简报下载", check_first_review, (1440, 390)),
+        ("首页快速搜索与返回作品市场", check_home_search, (1440, 390)),
         ("导入新稿、恢复旧草稿以及按稿出具初筛简报", check_import_selection, (1440, 390)),
         ("来稿初筛双引文、判断保存及清单导出", check_paired_export, (1440,)),
         ("规则漏检的来稿手工补选、替换与导出", check_manual_pair, (1440, 390)),

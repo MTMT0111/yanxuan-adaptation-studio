@@ -10,7 +10,7 @@ const outcome = (overrides, supply = source) => assessBuyerFit(brief,{...candida
 test('validates the request and the provenance for known supply and author states', () => {
   assert.deepEqual(normalizeBrief(brief),brief);
   assert.throws(() => normalizeBrief({...brief,buyer:' '}));
-  assert.throws(() => normalizeBrief({...brief,market:'any'}));
+  assert.throws(() => normalizeBrief({...brief,market:'unsupported'}));
   assert.throws(() => normalizeSupply({...source,sourceRef:' '}));
   assert.throws(() => normalizeSupply({...source,willingness:'declined',contactRef:''}));
   assert.throws(() => normalizeSupply({...source,formats:['unreviewed format']}));
@@ -49,4 +49,17 @@ test('awaiting manuscript material records a completed first read and blocks buy
   const editor=fit.reasons.find(reason=>reason.code==='editor');
   assert.equal(editor.state,'missing');
   assert.match(editor.zh,/等候补充材料/);
+});
+
+test('local requests retain the guide’s platform, combined form and genre choices', () => {
+  const local = normalizeBrief({...brief,market:'hongguo',genre:'any',genres:['古装','悬疑','古装'],format:'长篇或短片'});
+  assert.equal(local.market,'hongguo');
+  assert.deepEqual(local.genres,['古装','悬疑']);
+  const film = {...candidate,supply:{...source,genre:'古装',formats:['电影或短片概念场']}};
+  assert.equal(assessBuyerFit(local,film).status,'review');
+  assert.match(assessBuyerFit(local,film).reasons.find(row=>row.code==='rights').en,/Hongguo/);
+  assert.equal(assessBuyerFit(local,{...film,supply:{...film.supply,genre:'家庭'}}).status,'excluded');
+  assert.equal(assessBuyerFit(local,{...film,supply:{...film.supply,formats:['真人竖屏短剧']}}).status,'excluded');
+  const anyMarket = normalizeBrief({...brief,market:'any'});
+  assert.match(assessBuyerFit(anyMarket,candidate).reasons.find(row=>row.code==='rights').en,/Identify the market/);
 });

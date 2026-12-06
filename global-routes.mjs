@@ -1,11 +1,12 @@
-import {markets, marketReadbacks} from './international-review.mjs';
+import {marketProfiles} from './platform-playbook-data.mjs';
+import {distributionChannels, marketKey} from './platform-playbook.mjs';
 
 export const globalRoutes = {
   development: {
     name:['原作本地化开发','Develop a local adaptation'],
     asset:['故事原稿或剧本','Manuscript or screenplay'],
-    recipient:['英语竖屏剧开发制片人','Development producer for English-language vertical drama'],
-    materials:['一页英文梗概、一场可定位的原文、当地试写与制作限制。','One-page English pitch, one source scene, a localized scene test and production constraints.'],
+    recipient:['目标语言市场的竖屏剧开发制片人','Development producer for vertical drama in the target language market'],
+    materials:['一页目标语言梗概、一场可定位的原文、当地试写与制作限制。','One-page target-language pitch, one source scene, a localized scene test and production constraints.'],
     test:['让当地读者独立复述主角的选择和代价。若必须解释称谓或制度才能看懂，试用动作或道具重写，再请读者复述。','Ask a local reader to explain the choice and its cost without prompting. If a family role or institution obscures the stakes, try a visible action or prop and repeat the readback.'],
     rights:['核对译写、目标地区改编、媒介和向具名买方展示选段的范围。','Check translation, local adaptation, medium and permission to disclose the scene to the named buyer.'],
     decision:['索样、约试写或说明暂缓原因','Request a sample, commission a scene test or document a pass'],
@@ -21,11 +22,21 @@ export const globalRoutes = {
   },
 };
 
-export function routeBrief(route,market,work,note,examples) {
+export function routeBrief(route,market,work,note,examples,channel='direct') {
   const plan=globalRoutes[route];
-  return ['International development worksheet · Internal',work,'Market · '+markets[market][1],'Route · '+plan.name[1],
+  const profile=marketProfiles[marketKey(market)];
+  const platform=distributionChannels[channel];
+  return ['International development worksheet · Internal',work,'Market · '+profile.label[1],'Route · '+plan.name[1],
     'Required starting material · '+plan.asset[1],'Buyer role · '+plan.recipient[1],'Prepare · '+plan.materials[1],
-    'Reader or viewer test · '+plan.test[1],'Market-specific check · '+marketReadbacks[market],'Rights to confirm · '+plan.rights[1],'Decision requested · '+plan.decision[1],
+    'Reader or viewer test · '+plan.test[1],'Audience hypothesis · '+profile.audience[1],
+    ...(profile.marketDataSource ? ['Storefront evidence · '+profile.marketDataSource.label[1]+' · '+profile.marketDataSource.url] : []),
+    'Market-specific check · '+profile.validate[1],'Pilot channel · '+(platform.labels?.[1] ?? platform.name),
+    ...(platform.test ? ['Channel test · '+platform.test[1], ...platform.docs.map(source=>'Platform reference · '+source.label[1]+' · '+source.url)] : []),
+    ...(route==='distribution' && platform.distributionPortal ? [
+      'Series distribution · '+platform.distributionPortal.label[1]+' · '+platform.distributionPortal.url,
+      platform.distributionPortal.detail[1],
+    ] : []),
+    'Rights to confirm · '+plan.rights[1],'Decision requested · '+plan.decision[1],
     'Editor note (original language) · '+(note.trim() || 'Pending editorial input.'),
     ...examples.map(c=>'Case reference · '+c.title+' · '+c.source.url),
     'Confirm the actual buyer, materials and permissions before making contact.'].join('\n\n');

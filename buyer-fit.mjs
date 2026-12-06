@@ -1,12 +1,16 @@
-import {formats, markets} from './international-review.mjs';
+import {formats, markets, requestGenres, requestedGenres} from './international-review.mjs';
+import {GUIDE_OPTIONS} from './guide-state.mjs';
 import {writeBuyerBrief, updateScreening} from './project-store.js';
 export {listBuyerBriefs} from './project-store.js';
 
-const genres = {逆袭:'comeback',甜宠:'romance',悬疑:'mystery',现实:'realism'};
+export {requestGenres as buyerGenres, requestedGenres as briefGenres};
+export const buyerMarkets = {...GUIDE_OPTIONS.market,...markets};
+export const buyerFormats = {...formats,'长篇或短片':'Long-form drama or short film'};
 const sourceTypes = new Set(['unknown','author','platform','agency']);
 const replyTypes = new Set(['unknown','open','declined']);
-const knownGenre = genre => Object.hasOwn(genres,genre);
+const knownGenre = genre => Object.hasOwn(requestGenres,genre);
 const knownFormat = format => Object.hasOwn(formats,format);
+const filmFormats = new Set(['剧集试播场','电影或短片概念场']);
 
 function field(value, limit, required = false) {
   if (typeof value !== 'string' || value.length > limit || (required && !value.trim())) {
@@ -34,12 +38,15 @@ export function normalizeSupply(input) {
 }
 
 export function normalizeBrief(input) {
-  if (!input || !Object.hasOwn(markets,input.market) || !knownFormat(input.format)
-    || (input.genre !== 'any' && !knownGenre(input.genre)) || typeof input.requireUnadapted !== 'boolean') {
+  if (!input || !Object.hasOwn(buyerMarkets,input.market) || !Object.hasOwn(buyerFormats,input.format)
+    || (input.genre !== 'any' && !knownGenre(input.genre)) || typeof input.requireUnadapted !== 'boolean'
+    || (input.genres !== undefined && (input.genre!=='any' || !Array.isArray(input.genres) || !input.genres.every(knownGenre)))) {
     throw new Error('请核对采购需求的市场、题材、形态与改编情况。');
   }
+  const genres = [...new Set(input.genres || [])];
   return {buyer:field(input.buyer,100,true),market:input.market,format:input.format,genre:input.genre,
-    requireUnadapted:input.requireUnadapted,audience:field(input.audience ?? '',400),constraints:field(input.constraints ?? '',400)};
+    requireUnadapted:input.requireUnadapted,audience:field(input.audience ?? '',400),constraints:field(input.constraints ?? '',400),
+    ...(genres.length > 1 ? {genres} : genres.length ? {genre:genres[0]} : {})};
 }
 
 function checkRevision(revision) {
@@ -85,19 +92,21 @@ export function assessBuyerFit(brief,candidate) {
     else if (candidate.adaptationStatus === 'unadapted') record('adaptation','met','编辑记录为尚未改编。','The editor recorded the work as unadapted.');
     else record('adaptation','missing','买方要求尚未改编，需要核实作品记录。','The buyer requires unadapted work; check adaptation history.');
   }
-  if (brief.genre !== 'any') {
+  const requested = requestedGenres(brief);
+  if (requested.length) {
     if (knownGenre(supply.genre)) {
-      if (supply.genre === brief.genre) record('genre','met','编辑判定的题材符合需求。','The editor’s genre assessment matches the brief.');
-      else record('genre','mismatch','编辑判定为'+supply.genre+'，买方寻找'+brief.genre+'。','The editor recorded '+genres[supply.genre]+'; the buyer requested '+genres[brief.genre]+'.');
-    } else if (candidate.summary?.genre === brief.genre) record('genre','manual','规则初筛提示题材相符，复读时确认。','Intake rules suggest the requested genre. Confirm it on reading.');
+      if (requested.includes(supply.genre)) record('genre','met','编辑判定的题材符合需求。','The editor’s genre assessment matches the brief.');
+      else record('genre','mismatch','编辑判定为'+supply.genre+'，买方寻找'+requested.join(' / ')+'。','The editor recorded '+requestGenres[supply.genre]+'. The buyer requested '+requested.map(genre=>requestGenres[genre]).join(' / ')+'.');
+    } else if (requested.includes(candidate.summary?.genre)) record('genre','manual','规则初筛提示题材相符，复读时确认。','Intake rules suggest the requested genre. Confirm it on reading.');
     else record('genre','missing','需编辑确认作品是否符合此题材。','An editor must confirm the requested genre.');
   }
   if (!supply.formats?.length) record('format','missing','待编辑核对目标制作形态。','An editor must assess the target production format.');
-  else if (supply.formats.includes(brief.format)) record('format','met','目标形态已列为适用。','The target format is among those assessed as suitable.');
+  else if (brief.format==='长篇或短片' ? supply.formats.some(format=>filmFormats.has(format)) : supply.formats.includes(brief.format)) record('format','met','目标形态已列为适用。','The target format is among those assessed as suitable.');
   else record('format','mismatch','目标形态不在编辑判定的适用范围内。','The requested format falls outside the editor’s assessed formats.');
 
-  const target = markets[brief.market];
-  record('rights','manual','核对'+target[0]+'的语言、地域与向具名买方分享材料的范围。',
+  const target = buyerMarkets[brief.market];
+  if (brief.market==='any') record('rights','manual','确定发行市场后，核对语言、地域和向具名买方分享材料的范围。','Identify the market and confirm language, territory and permission to share with this named buyer.');
+  else record('rights','manual','核对'+target[0]+'的语言、地域与向具名买方分享材料的范围。',
     'Confirm language, territory and permission to share with this named buyer for '+target[1]+'.');
   if (brief.audience || brief.constraints) record('constraints','manual','对照买方填写的受众和制作条件逐项复核。','Review the buyer’s written audience and production requirements individually.');
 

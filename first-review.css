@@ -149,12 +149,12 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 8px 16px;
   margin-block-start: 16px;
 }
 
 .first-review-actions a,
-#first-review-download,
+.first-review-actions button,
 .first-review-return {
   min-height: 44px;
 }
@@ -181,6 +181,44 @@
 
 #first-review-workbench-load {
   grid-column: 1 / -1;
+}
+
+#first-review-english {
+  margin-block-start: 10px;
+}
+
+#first-review-next-hint:not([hidden]) {
+  margin-block-start: 6px;
+}
+
+#first-review-handoff {
+  margin-block-start: 18px;
+  scroll-margin-top: 80px;
+}
+
+.first-review-handoff-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-block-end: 14px;
+}
+
+.first-review-handoff-heading h2 {
+  margin-block-end: 0;
+}
+
+.first-review-handoff-heading button {
+  min-height: 44px;
+}
+
+#first-review-handoff-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.65;
 }
 
 #first-review-status:not(:empty) {

@@ -1,3 +1,6 @@
+import { GUIDE_OPTIONS, splitGuideHash } from './guide-state.mjs';
+import { channelProfiles } from './platform-playbook-data.mjs';
+
 export const markets = {
   'en-US': ['美国 · 英语', 'United States · English'],
   'en-GB': ['英国 · 英语', 'United Kingdom · English'],
@@ -6,6 +9,35 @@ export const marketReadbacks = {
   'en-US':'Ask a US English reader to flag ambiguous dates, units and institutional terms. Read the revised line aloud and record which details need an on-screen cue.',
   'en-GB':'Ask a UK English reader to flag imported US wording and unfamiliar roles. Check whether the revised British English dialogue preserves the original relationship and timing.',
 };
+
+const pilotMarketIds = {us:'en-US',uk:'en-GB'};
+
+export function platformPilotFromHash(hash) {
+  const {route,params} = splitGuideHash(hash);
+  if (route !== 'cooperation' || ['market','channel','route'].some(key => params.getAll(key).length !== 1)) return null;
+  const marketId = params.get('market');
+  const channel = params.get('channel');
+  if (!Object.hasOwn(pilotMarketIds,marketId) || !Object.hasOwn(channelProfiles,channel) || params.get('route') !== 'development') return null;
+  return {market:pilotMarketIds[marketId],channel,route:'development'};
+}
+
+function validPlatformPilot(pilot,market) {
+  return pilot && typeof pilot === 'object' && !Array.isArray(pilot) && Object.keys(pilot).length === 3
+    && pilot.market === market && typeof pilot.channel === 'string' && Object.hasOwn(channelProfiles,pilot.channel)
+    && pilot.route === 'development';
+}
+
+function platformPilotLines(pilot,market) {
+  if (!validPlatformPilot(pilot,market)) return [];
+  const {name,test,signals,docs} = channelProfiles[pilot.channel];
+  const source = docs[0];
+  return ['', 'Discovery pilot · ' + name + ' · Source adaptation',
+    'Status · Proposed test, subject to the current editorial decision. Audience response and publishing rights are pending verification.',
+    'Baseline · Use the same localization approved in the target-language reader test for both edits.',
+    'Platform test · ' + test[1], 'Measures · ' + signals[0][1],
+    'Caption check · Confirm readability in the intended framing on a mobile screen, including with audio muted.',
+    'Platform reference · ' + source.label[1] + ' · ' + source.url];
+}
 
 // The observations are editorial tests. Their status describes the evidence available for this scene.
 export const dimensions = [
@@ -53,13 +85,21 @@ export function sceneKey(context, market, brief) {
 }
 const within = (value, max) => typeof value === 'string' && value.length <= max;
 const briefFields = ['id','revision','buyer','market','format','genre','audience','constraints','requireUnadapted'];
+export const requestGenres = Object.fromEntries(Object.entries(GUIDE_OPTIONS.genre).filter(([key])=>key!=='any').map(([,pair])=>pair));
+export const requestedGenres = brief => brief.genres?.length ? brief.genres : brief.genre==='any' ? [] : [brief.genre];
 export function proposalRequirements(brief) {
   if (!brief || !within(brief.id,100) || !brief.id.trim() || !Number.isSafeInteger(brief.revision) || brief.revision < 1
     || !within(brief.buyer,100) || !brief.buyer.trim() || brief.buyer !== brief.buyer.trim()
     || !Object.hasOwn(markets,brief.market) || !Object.hasOwn(formats,brief.format)
-    || !['any','逆袭','甜宠','悬疑','现实'].includes(brief.genre) || typeof brief.requireUnadapted !== 'boolean'
+    || (brief.genre !== 'any' && !Object.hasOwn(requestGenres,brief.genre)) || typeof brief.requireUnadapted !== 'boolean'
     || !within(brief.audience,400) || !within(brief.constraints,400)) return null;
-  return Object.fromEntries(briefFields.map(field => [field,brief[field]]));
+  const {genres} = brief;
+  if (genres !== undefined && (brief.genre !== 'any' || !Array.isArray(genres) || genres.length < 2
+    || genres.length > Object.keys(requestGenres).length || new Set(genres).size !== genres.length
+    || !Array.from(genres).every(genre => Object.hasOwn(requestGenres,genre)))) return null;
+  const requirements = Object.fromEntries(briefFields.map(field => [field,brief[field]]));
+  if (genres) requirements.genres = [...genres];
+  return requirements;
 }
 export function validSnapshot(data, chapters) {
   if (data === undefined) return true;
@@ -77,13 +117,14 @@ export function validSnapshot(data, chapters) {
     const [id,start,end,format,buyer,market,briefId,revision] = parts;
     if (parts.length === 8) {
       const brief = proposalRequirements(review.brief);
-      if (!brief || Object.keys(review.brief).length !== briefFields.length || brief.market !== market || brief.buyer !== buyer
+      if (!brief || Object.keys(review.brief).length !== Object.keys(brief).length || brief.market !== market || brief.buyer !== buyer
         || brief.format !== format || brief.id !== briefId || brief.revision !== revision) return false;
     } else if (review.brief !== undefined) return false;
     const chapter = knownChapters.get(id);
     return key === JSON.stringify(parts) && chapter
       && Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= chapter.start && end <= chapter.end && end > start
       && Object.hasOwn(markets,market) && Object.hasOwn(formats,format) && within(buyer,100)
+      && (review.platformPilot === undefined || validPlatformPilot(review.platformPilot,market))
       && review && ['logline','rationale','localization'].every(field => within(review[field],800))
       && review.checks && typeof review.checks === 'object' && !Array.isArray(review.checks)
       && Object.entries(review.checks).every(([id,row]) => dimensions.some(d => d.id === id)
@@ -132,6 +173,7 @@ export function buildInternationalBrief(context, market, review) {
     'Next step · ' + decision[1],
     'Target-reader check · ' + marketReadbacks[market],
   ];
+  output.push(...platformPilotLines(review.platformPilot,market));
   if (allowed) {
     output.push('', 'English pitch', review.logline.trim() || 'English logline pending editorial input.',
       'Editorial rationale · ' + (review.rationale.trim() || 'English rationale pending editorial input.'),
@@ -167,6 +209,7 @@ export function buildLocalizationTask(context,market,review) {
     'Draft a one-sentence English logline, one cultural adaptation note (what to retain and why), and one target-reader test. Preserve the current editorial decision; a hold or revision remains in effect.',
     marketReadbacks[market],
     'Cite the passage supporting each suggestion. Mark assumptions and leave missing rights, metrics and audience evidence open.',
+    ...platformPilotLines(review.platformPilot,market),
     '', 'Checks still open', ...open.map(d => '• ' + d.label[1] + ' · ' + d.test[1]),
     ...(open.length ? [] : ['All checks have editorial evidence. Verify the source before drafting.']),
   ].join('\n');

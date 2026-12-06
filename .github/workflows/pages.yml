@@ -72,6 +72,8 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           url="http://127.0.0.1:4175$base"
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 --output /dev/null "${url}index.html"
+          "$python" scripts/check-onboarding-guide.py "$url"
+          "$python" scripts/check-platform-playbook.py "$url"
           "$python" scripts/check-editorial-first-review.py "$url"
           "$python" scripts/check-submission-loop.py "$url"
       - uses: actions/upload-pages-artifact@v5.0.0

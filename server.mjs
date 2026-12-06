@@ -13,6 +13,9 @@ import { reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus } f
 const staticFiles = new Map([
   ['/market-front.js',['market-front.js','text/javascript; charset=utf-8']],
   ...['platform-catalogue.css','market-front.css','first-review.css'].map(name=>['/'+name,[name,'text/css; charset=utf-8']]),
+  ['/onboarding-guide.css', ['onboarding-guide.css', 'text/css; charset=utf-8']],
+  ...['onboarding-guide.js', 'guide-state.mjs', 'guide-matcher.mjs', 'guide-assets.js', 'guide-prefill.js'].map(name => ['/' + name, [name, 'text/javascript; charset=utf-8']]),
+  ['/exchange-catalogue.json', ['exchange-catalogue.json', 'application/json; charset=utf-8']],
   ['/first-review.js',['first-review.js','text/javascript; charset=utf-8']],
   ['/editorial-library.js', ['editorial-library.js', 'text/javascript; charset=utf-8']],
   ...['scout-library.js','prompt-trial.js'].map(name=>['/'+name,[name,'text/javascript; charset=utf-8']]),
@@ -26,7 +29,7 @@ const staticFiles = new Map([
     const path = 'research/editorial-library/' + name + '.json';
     return ['/' + path, [path, 'application/json; charset=utf-8']];
   }),
-  ...['intake-rubric.mjs','screening-rubric-view.js','global-routes.mjs','global-desk.js','market-cases.mjs'].map(name=>['/'+name,[name,'text/javascript; charset=utf-8']]),
+  ...['intake-rubric.mjs','screening-rubric-view.js','global-routes.mjs','global-desk.js','market-cases.mjs','platform-playbook.mjs','platform-playbook-data.mjs'].map(name=>['/'+name,[name,'text/javascript; charset=utf-8']]),
   ['/global-desk.css',['global-desk.css','text/css; charset=utf-8']],
   ['/workspace-layout.css',['workspace-layout.css','text/css; charset=utf-8']],
   ['/workspace-layout.js',['workspace-layout.js','text/javascript; charset=utf-8']],
@@ -118,6 +121,8 @@ const staticFiles = new Map([
   ['/study-media/look-credits.json', ['study-media/look-credits.json', 'application/json; charset=utf-8']],
   ['/service-desk.js', ['service-desk.js', 'text/javascript; charset=utf-8']],
   ['/service-desk.css', ['service-desk.css', 'text/css; charset=utf-8']],
+  ...['kanshan-assistant.js', 'kanshan-guide.mjs'].map(name => ['/' + name, [name, 'text/javascript; charset=utf-8']]),
+  ['/kanshan-assistant.css', ['kanshan-assistant.css', 'text/css; charset=utf-8']],
   ['/cooperation.js', ['cooperation.js', 'text/javascript; charset=utf-8']],
   ['/prompt-studio.js', ['prompt-studio.js', 'text/javascript; charset=utf-8']],
   ['/prompt-studio.css', ['prompt-studio.css', 'text/css; charset=utf-8']],
@@ -324,6 +329,10 @@ const server = createServer(async (request, response) => {
         content = await readFile(new URL(name, import.meta.url));
       } catch (error) {
         if (error.code !== 'ENOENT') throw error;
+        if (name === 'exchange-catalogue.json') {
+          sendJson(response, 200, { status: 'unavailable' });
+          return;
+        }
         sendJson(response, 404, { error: { code: 'NOT_FOUND', message: '资料暂未收录。' } });
         return;
       }

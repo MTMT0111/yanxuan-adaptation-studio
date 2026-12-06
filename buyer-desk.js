@@ -1,7 +1,10 @@
 import { registerCopy, t } from './language.js';
 import { listScreeningCandidates } from './screening-intake.mjs';
-import { markets, formats } from './international-review.mjs';
-import { listBuyerBriefs, saveBuyerBrief, deleteBuyerBrief, assessBuyerFit, saveCandidateSupply, emptySupply } from './buyer-fit.mjs';
+import { formats } from './international-review.mjs';
+import { listBuyerBriefs, saveBuyerBrief, deleteBuyerBrief, assessBuyerFit, saveCandidateSupply, emptySupply,
+  buyerGenres, buyerMarkets, buyerFormats, briefGenres } from './buyer-fit.mjs';
+import { GUIDE_OPTIONS } from './guide-state.mjs';
+import { watchGuidePrefill } from './guide-prefill.js';
 
 registerCopy({
   '海外采购选稿':'International acquisitions desk', '采购需求':'Buyer request', '新建需求':'New request',
@@ -16,15 +19,20 @@ registerCopy({
   '编辑判定适用的形态':'Formats assessed as suitable','保存稿源记录':'Save supply record','回到原文复审':'Review source passage',
 });
 
-const genres = {逆袭:'Comeback',甜宠:'Romance',悬疑:'Mystery',现实:'Realism'};
 const sourceTypes = {unknown:['待核实','Unverified'],author:['作者自投','Author'],platform:['内容平台','Content platform'],agency:['版权代理','Rights agent']};
 const willingness = {unknown:['待询问','Unknown'],open:['愿意洽谈','Open to discussion'],declined:['已婉拒','Declined']};
 const states = {review:['可内部复审','Internal review'],missing:['待补证','Evidence needed'],excluded:['本次暂缓','Set aside for this request']};
 const findings = {met:['有依据','Supported'],missing:['待补证','Missing evidence'],mismatch:['不匹配','Mismatch'],manual:['人工复核','Check manually']};
 const by = key => document.getElementById('buyer-' + key);
 const mk = (tag, text) => Object.assign(document.createElement(tag),{textContent:text});
-const genreNames = Object.fromEntries(Object.entries(genres).map(([zh,en]) => [zh,[zh,en]]));
-const formatNames = Object.fromEntries(Object.entries(formats).map(([zh,en]) => [zh,[zh,en]]));
+const genreNames = Object.fromEntries(Object.entries(buyerGenres).map(([zh,en]) => [zh,[zh,en]]));
+const formatNames = Object.fromEntries(Object.entries(buyerFormats).map(([zh,en]) => [zh,[zh,en]]));
+const guideFormats = {'live-short':'真人竖屏短剧','aigc-short':'AIGC 竖屏短剧',animation:'二维动画短剧','film-series':'长篇或短片'};
+const guideConstraints = {
+  open:['只考虑有明确记录表明作者愿意洽谈的来稿。','Only consider manuscripts with documented author interest in talking.'],
+  'low-cost':['优先少场景、小成本。请核对主要场地、演员与制作成本。','Prefer fewer locations and lower costs. Check locations, cast and production costs.'],
+  local:['筛查本浏览器导入的自有稿件，逐篇核对稿源与许可。','Screen manuscripts imported into this browser and verify source and permission for each.'],
+};
 const blankBrief = () => ({buyer:'',market:'en-US',genre:'any',format:'真人竖屏短剧',requireUnadapted:false,audience:'',constraints:''});
 const inputs = {buyer:'name',market:'market',genre:'genre',format:'format',audience:'audience',constraints:'constraints'};
 function options(id,values) {
@@ -35,8 +43,8 @@ function options(id,values) {
 }
 function memo(brief,rows) {
   const header = [
-    'Internal acquisitions list', 'Buyer · ' + brief.buyer, 'Market · ' + markets[brief.market][1],
-    'Genre · ' + (genres[brief.genre] || 'Any'), 'Format · ' + formats[brief.format],
+    'Internal acquisitions list', 'Buyer · ' + brief.buyer, 'Market · ' + buyerMarkets[brief.market][1],
+    'Genre · ' + (briefGenres(brief).map(genre=>buyerGenres[genre]).join(' / ') || 'Any'), 'Format · ' + buyerFormats[brief.format],
     'Unadapted titles required · ' + (brief.requireUnadapted ? 'Yes' : 'No'),
     'Audience (buyer input, original language) · ' + (brief.audience || 'Unspecified'),
     'Production and creative conditions (original language) · ' + (brief.constraints || 'Unspecified'),
@@ -50,17 +58,57 @@ function memo(brief,rows) {
 
 export function setupBuyerDesk(openReview) {
   const root = by('desk');
+  const heading = by('heading');
+  const guideNote = mk('div',''), guideStatus = mk('p',''), guideApply = mk('button','');
+  guideNote.className='guide-prefill-note';guideNote.hidden=true;guideNote.translate=false;
+  guideStatus.setAttribute('role','status');guideApply.type='button';guideApply.className='import-action';
+  guideNote.append(guideStatus,guideApply);
+  by('brief-details').before(guideNote);
   let briefs = [], candidates = [], briefId = '', candidateId = '';
   let newMode = false, briefDirty = false, supplyDirty = false, busy = false, token = 0;
-  let briefBase, supplyBase;
+  let briefBase, supplyBase, guideRequest, guidedDraft, currentGenres=[];
   const activeBrief = () => briefs.find(item=>item.id === briefId);
   const activeCandidate = () => candidates.find(item=>item.projectId === candidateId);
   const say = (zh,en) => { by('status').textContent = t(zh,en); };
   const confirmDiscard = () => (!briefDirty && !supplyDirty) || window.confirm(t('放弃尚未保存的编辑？','Discard unsaved edits?'));
+  function genreOptions() {
+    const values = {any:['不限','Any'],...genreNames};
+    if (currentGenres.length>1) values.guided=[currentGenres.join(' / '),currentGenres.map(genre=>buyerGenres[genre]).join(' / ')];
+    options('genre',values);
+  }
+  function renderGuideStatus() {
+    guideNote.hidden = !guideRequest && !guidedDraft;
+    guideApply.hidden = !guideRequest;
+    guideApply.disabled = busy || briefDirty || supplyDirty;
+    guideApply.textContent=t('将导引选择填入新需求','Fill a new request from the guide');
+    guideStatus.textContent = guideRequest
+      ? t('已保留当前编辑。保存或取消编辑后，可将导引选择填入新需求。','Your edits are still here. Save or cancel them to fill a new request from the guide.')
+      : guidedDraft === 'register'
+        ? t('已带入选片需求。填入内部代称后，点击保存需求完成本地登记。','Your selection criteria are filled in. Add an internal alias and save to register the request in this browser.')
+        : t('已带入导引选择。核对并保存需求后，即可比对本机来稿。','Your guide choices are filled in. Review and save the request to compare manuscripts in this browser.');
+  }
+  function applyGuide() {
+    if (!guideRequest || busy || briefDirty || supplyDirty) return;
+    const {state,action} = guideRequest;
+    guideRequest = undefined;
+    guidedDraft = action || 'browse';
+    briefId=''; newMode=true;
+    fillBrief();
+    currentGenres=state.genre.map(genre=>GUIDE_OPTIONS.genre[genre][0]);
+    genreOptions();
+    by('genre').value=currentGenres.length>1?'guided':(currentGenres[0] || 'any');
+    by('format').value=guideFormats[state.format];
+    by('market').value=state.market;
+    by('constraints').value=t(...guideConstraints[state.limit]);
+    briefDirty=true;
+    render();
+    requestAnimationFrame(()=>{if(!root.hidden)by('name').focus({preventScroll:true});});
+  }
+  guideApply.onclick = applyGuide;
 
   function setLabels() {
-    options('market',markets);
-    options('genre',{any:['不限','Any'],...genreNames});
+    options('market',buyerMarkets);
+    genreOptions();
     options('format',formatNames);
     options('supply-source',sourceTypes);
     options('supply-willingness',willingness);
@@ -86,11 +134,15 @@ export function setupBuyerDesk(openReview) {
     by('supply-save').disabled = busy || !supplyDirty;
     by('supply-source-ref').required = by('supply-source').value !== 'unknown';
     by('supply-contact-ref').required = by('supply-willingness').value !== 'unknown';
+    renderGuideStatus();
   }
   function fillBrief() {
     const saved = activeBrief() || blankBrief();
     briefBase = saved;
+    currentGenres = saved.genres || [];
+    genreOptions();
     for (const [key,id] of Object.entries(inputs)) by(id).value = saved[key];
+    if (currentGenres.length>1) by('genre').value='guided';
     by('unadapted').checked = saved.requireUnadapted;
     briefDirty = false;
   }
@@ -112,7 +164,8 @@ export function setupBuyerDesk(openReview) {
   function render() {
     const brief = activeBrief();
     const candidate = activeCandidate();
-    const opts = briefs.map(item => new Option(item.buyer + ' · ' + item.market + ' · ' + t(item.format,formats[item.format]), item.id));
+    heading.textContent=t('采购选稿台','Acquisitions desk');
+    const opts = briefs.map(item => new Option(item.buyer + ' · ' + t(...buyerMarkets[item.market]) + ' · ' + t(item.format,buyerFormats[item.format]), item.id));
     if (!brief) opts.unshift(new Option(t('新需求','New request'),''));
     by('brief-select').replaceChildren(...opts);
     by('brief-select').value = briefId;
@@ -120,7 +173,7 @@ export function setupBuyerDesk(openReview) {
     by('delete').hidden = !brief;
     by('cancel').hidden = !briefs.length && !briefDirty;
     if (!brief) by('brief-details').open = true;
-    by('caption').textContent = brief ? [brief.buyer,brief.market,t(brief.format,formats[brief.format])].join(' · ') : '';
+    by('caption').textContent = brief ? [brief.buyer,t(...buyerMarkets[brief.market]),t(brief.format,buyerFormats[brief.format])].join(' · ') : '';
     by('results').hidden = !brief || !candidates.length;
     by('empty').hidden = !!brief && !!candidates.length;
     by('import').hidden = !!candidates.length;
@@ -128,8 +181,8 @@ export function setupBuyerDesk(openReview) {
       t('此浏览器尚无初筛来稿。','No screened manuscripts in this browser.');
     if (brief && candidate) {
       const criteria = [[t('采购条件','Requirements'),[
-        t(...markets[brief.market]),t(brief.format,formats[brief.format]),
-        brief.genre === 'any' ? t('题材不限','Any genre') : t(brief.genre,genres[brief.genre]),
+        t(...buyerMarkets[brief.market]),t(brief.format,buyerFormats[brief.format]),
+        briefGenres(brief).map(genre=>t(genre,buyerGenres[genre])).join(' / ') || t('题材不限','Any genre'),
         brief.requireUnadapted ? t('只收未改编作品','Unadapted only') : '',
       ].filter(Boolean).join(' · ')]];
       if (brief.audience) criteria.push([t('目标受众','Target audience'),brief.audience]);
@@ -202,9 +255,11 @@ export function setupBuyerDesk(openReview) {
     ev.preventDefault();
     action(async()=>{
       const values = Object.fromEntries(Object.entries(inputs).map(([key,id])=>[key,by(id).value.trim()]));
+      if (values.genre==='guided') {values.genre='any';values.genres=currentGenres;}
       if (!values.buyer) {say('请填写采购方或内部代称。','Enter the buyer or an internal alias.');return;}
       const saved = await saveBuyerBrief({...values,id:briefBase?.id,revision:briefBase?.revision,requireUnadapted:by('unadapted').checked});
       briefId = saved.id;
+      guidedDraft=undefined;
       briefDirty = newMode = false;
       by('brief-details').open = false;
       await refresh();
@@ -227,6 +282,7 @@ export function setupBuyerDesk(openReview) {
     });
   };
   by('cancel').onclick = () => {
+    guidedDraft=undefined;
     briefDirty = newMode = false;
     if (!activeBrief()) briefId = briefs[0]?.id || '';
     fillBrief();render();
@@ -235,13 +291,13 @@ export function setupBuyerDesk(openReview) {
   by('supply-cancel').onclick = () => {fillSupply();render();};
   by('new').onclick = () => {
     if (!confirmDiscard()) return;
-    briefId = '';
+    briefId = '';guidedDraft=undefined;
     newMode = true;
     fillBrief();fillSupply();render();by('name').focus();
   };
   by('brief-select').onchange = () => {
     if (!confirmDiscard()) {by('brief-select').value = briefId;return;}
-    briefId = by('brief-select').value;
+    briefId = by('brief-select').value;guidedDraft=undefined;
     newMode = false;
     fillBrief();fillSupply();render();
     by('brief-details').open = false;
@@ -274,5 +330,11 @@ export function setupBuyerDesk(openReview) {
   document.addEventListener('screening:projects-changed',reload);
   document.addEventListener('desk:language',()=>{setLabels();render();});
   window.addEventListener('focus',reload);
+  watchGuidePrefill('buyer-desk',(state,{action}={})=>{
+    if (state.role !== 'buyer') return;
+    guideRequest={state,action};
+    applyGuide();
+    renderGuideStatus();
+  });
   reload();
 }

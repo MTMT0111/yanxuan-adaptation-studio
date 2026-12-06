@@ -37,12 +37,15 @@
     <link rel="stylesheet" href="/workspace-layout.css">
     <link rel="stylesheet" href="/platform-catalogue.css">
     <link rel="stylesheet" href="/market-front.css">
+    <link rel="stylesheet" href="/onboarding-guide.css">
     <link rel="stylesheet" href="/first-review.css">
     <link rel="stylesheet" href="/scout-review.css">
     <link rel="stylesheet" href="/scout-media.css">
     <script type="module" src="/market-front.js"></script>
     <script type="module" src="/workspace-layout.js"></script>
     <script type="module" src="/service-desk.js"></script>
+    <link rel="stylesheet" href="/kanshan-assistant.css">
+    <script type="module" src="/kanshan-assistant.js"></script>
     <script type="module" src="/first-review.js"></script>
     <script type="module" src="/language.js"></script>
     <script type="module" src="/material-library.js"></script>
@@ -77,7 +80,7 @@
     <nav class="studio-subnav" id="editor-subnav" aria-label="编辑工作台" hidden><div class="shell">
       <a href="#screening">来稿初筛</a><a href="#projects">项目库</a>
       <details class="studio-menu"><summary>工作菜单</summary><div class="studio-menu-body">
-        <section><h2>选稿与审阅</h2><a href="#workbench">稿件审阅</a><a href="#scene-review">双人独立选场</a><a href="#buyer-desk">海外采购选稿</a><a href="#pilot-review">初筛校准</a></section>
+        <section><h2>选稿与审阅</h2><a href="#workbench">稿件审阅</a><a href="#scene-review">双人独立选场</a><a href="#buyer-desk">采购选稿台</a><a href="#pilot-review">初筛校准</a></section>
         <section><h2>项目对接</h2><a href="#cooperation">采购提案</a><a href="#global-desk">出海对接</a><a href="#decisions">送审记录</a><a href="#publishing-desk">投稿管理</a></section>
         <section><h2>参考资料</h2><a href="#resources">资料与工具</a><a href="#editorial-library">改编研究库</a><a href="#screen-studies">镜头对照</a><a href="#example-template">模板与实例</a><a href="#daily-research">知乎每日线索</a></section>
       </div></details>
@@ -86,9 +89,14 @@
     <main>
       <section id="exchange" class="ex" data-pane="exchange" aria-labelledby="ex-heading" hidden>
         <h1 id="ex-heading" class="sr-only">作品选片厅</h1>
+        <aside class="global-entry shell" aria-labelledby="global-entry-title">
+          <div><h2 id="global-entry-title">AI 出海工作台</h2><p>从一场戏出发，为目标语言做本地化试读，规划 YouTube Shorts 或 TikTok 试投。</p></div>
+          <a href="#global-desk">按市场制定出海方案 <span aria-hidden="true">→</span></a>
+        </aside>
+        <section id="onboarding-guide" class="shell" aria-label="三角色导引" hidden></section>
         <aside class="first-review-entry shell" aria-label="原创样稿练习">
-          <p>从原创样稿《末场放映》选一场戏，用原文说明是否值得试改，下载给制片人的初审单。</p>
-          <a id="first-review-start" href="#first-review">开始改编初审 <span aria-hidden="true">→</span></a>
+          <p>《末场放映》里，三个人、一处内景、60 秒内能拍清林芮为什么拒签吗？</p>
+          <a id="first-review-start" href="#first-review">评一场戏，出中英简报 <span aria-hidden="true">→</span></a>
         </aside>
         <section class="feature-program shell" id="market-feature" aria-labelledby="feature-label">
           <header class="feature-tools">
@@ -155,7 +163,7 @@
         <header class="first-review-header">
           <a href="#exchange">← 返回作品市场</a>
           <h1 id="first-review-title" tabindex="-1">《末场放映》改编初审</h1>
-          <p>选一场戏，读原文，写下决定与试改条件。完成后可下载给制片人看的练习初审单。</p>
+          <p>按最多三位演员、一处内景、60 秒内拍清选择与后果的条件选一场戏。读原文，留下决定，再给制片人出一份中英简报。</p>
         </header>
         <p id="first-review-load" role="status">正在读取原创样稿…</p>
         <button type="button" id="first-review-retry" class="import-action" hidden>重试读取样稿</button>
@@ -184,14 +192,31 @@
             <label for="first-review-reason">判断依据</label>
             <textarea id="first-review-reason" rows="3" maxlength="300" required placeholder="这段可拍的动作、人物选择或证物如何支持你的决定？"></textarea>
             <label for="first-review-check">下一步要核实的问题或制作条件</label>
-            <textarea id="first-review-check" rows="2" maxlength="220" required placeholder="看片时问什么，或试改前还缺哪项材料？"></textarea>
+            <textarea id="first-review-check" rows="2" maxlength="220" required aria-describedby="first-review-next-hint" placeholder="看片时问什么，或试改前还缺哪项材料？"></textarea>
+            <p id="first-review-next-hint" class="field-status" hidden></p>
+            <details id="first-review-english">
+              <summary>补写英文笔记（可选）</summary>
+              <p>简报会保留你的原话。英文笔记由你填写，留空时简报会注明待补。</p>
+              <label for="first-review-reason-en">英文判断依据</label>
+              <textarea id="first-review-reason-en" rows="2" maxlength="300" lang="en"></textarea>
+              <label for="first-review-check-en">英文下一步</label>
+              <textarea id="first-review-check-en" rows="2" maxlength="220" lang="en"></textarea>
+            </details>
             <div class="first-review-actions">
-              <button type="submit" class="primary" id="first-review-download">下载练习初审单 TXT</button>
+              <button type="submit" class="primary" id="first-review-preview" aria-controls="first-review-handoff">预览中英简报</button>
+              <button type="submit" class="import-action" id="first-review-download">下载中英简报 TXT</button>
               <a id="first-review-continue" href="#workbench/sample-review">在工作台继续审阅本场 →</a>
             </div>
             <p id="first-review-status" role="status"></p>
           </form>
         </div>
+        <section id="first-review-handoff" class="first-review-panel" aria-labelledby="first-review-handoff-title" hidden>
+          <div class="first-review-handoff-heading">
+            <h2 id="first-review-handoff-title" tabindex="-1">制片交接简报</h2>
+            <button type="submit" form="first-review-form" class="import-action" id="first-review-handoff-download">下载此简报 TXT</button>
+          </div>
+          <pre id="first-review-handoff-text" translate="no"></pre>
+        </section>
         <footer class="first-review-footer">
           <a href="#international-example">看第一章的英文采购简报示例 →</a>
           <a href="#example-template">查看样稿的任务模板 →</a>
@@ -229,20 +254,35 @@
           <details id="exchange-source-tools" class="ex-fold"><summary>查找知乎题材与来源</summary><div id="exchange-zhihu"></div></details>
       </section>
       <section class="shell global-desk" id="global-desk" data-pane="global-desk" aria-labelledby="global-heading" hidden>
-        <header class="global-head"><h1 id="global-heading">出海对接</h1><a href="#exchange">返回作品书架</a></header>
+        <header class="global-head"><div><h1 id="global-heading">AI 出海工作台</h1><p>挑一场戏，核对目标观众能否看懂冲突，再决定怎么试读或送样。</p></div><a href="#exchange">返回作品书架</a></header>
         <div class="global-drafts"><label>当前标签页工作单<select id="global-picker"></select></label><button type="button" id="global-new" class="import-action">新建工作单</button></div>
         <div class="global-inputs">
           <label>作品名称<input id="global-work" maxlength="160" autocomplete="off"></label>
-          <label>目标市场<select id="global-market"><option value="en-US">美国 · 英语</option><option value="en-GB">英国 · 英语</option></select></label>
+          <label>目标市场<select id="global-market"></select></label>
+          <label>试投渠道<select id="global-channel"></select></label>
         </div>
         <small id="global-source-status"></small>
         <div id="global-options" class="global-options" role="group" aria-label="出海路径"><button type="button" value="development" aria-pressed="true">原作本地化开发</button><button type="button" value="distribution" aria-pressed="false">成片译配发行</button></div>
-        <div class="global-columns"><section><h2>对接工作单</h2><dl id="global-plan"></dl>
+        <div class="global-columns"><section><h2>对接工作单</h2><dl id="global-plan"></dl><div id="global-market-source"></div>
+          <section class="global-localization" aria-labelledby="global-localization-title">
+            <h3 id="global-localization-title">AI 本地化试验</h3>
+            <p id="global-localization-copy"></p>
+            <div class="global-command"><button type="button" class="import-action" id="global-prompt-download">下载 AI 本地化任务</button><a id="global-prompt-studio" href="#prompt-studio">带着目标市场去做镜头复核</a></div>
+          </section>
           <label>本次待验证问题与编辑记录<textarea id="global-note" rows="2" maxlength="1000"></textarea></label>
           <small role="status" id="global-save-status"></small>
-          <div class="global-command"><button type="button" class="import-action" id="global-download" disabled><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 下载英文工作单</button><span id="global-develop-links"><a href="#buyer-desk">按海外采购需求选稿</a></span></div>
+          <div class="global-command"><button type="button" class="import-action" id="global-download" disabled><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#FileDown"></use></svg> 下载英文工作单</button><span id="global-develop-links"><a href="#buyer-desk">按海外采购需求选稿</a></span><a href="#cooperation" id="global-english-brief" hidden>用于当前选场的英文简报</a></div>
+          <p id="global-market-limit" hidden></p>
           <p id="global-distribution-note" hidden>送样前由权利方确认发行地区与样片展示范围。</p>
-        </section><aside class="market-case-notes"><details><summary>同类项目与发行依据</summary><div id="global-cases"></div></details></aside></div>
+        </section><aside class="market-case-notes">
+          <section class="global-evidence" aria-labelledby="global-channel-title">
+            <h2 id="global-channel-title">平台试投</h2><div id="global-channel-plan"></div>
+          </section>
+          <section class="global-evidence" aria-labelledby="global-exports-title">
+            <h2 id="global-exports-title">短剧出海案例</h2><div id="global-export-cases"></div>
+          </section>
+          <details><summary>同类项目与发行依据</summary><div id="global-cases"></div></details>
+        </aside></div>
       </section>
       <header class="shell manuscript-heading" data-pane="workbench"><h1 id="cover-title">稿件审阅</h1></header>
       <div class="shell workspace" id="workbench" data-pane="workbench">
@@ -705,7 +745,7 @@
         <div id="works-index"></div>
       </section>
       <section id="buyer-desk" data-pane="buyer-desk" class="shell desk-section" aria-labelledby="buyer-heading" hidden>
-        <header class="desk-heading"><h1 id="buyer-heading">海外采购选稿</h1><a href="#screening">来稿初筛</a></header>
+        <header class="desk-heading"><h1 id="buyer-heading">采购选稿台</h1><a href="#screening">来稿初筛</a></header>
         <div class="buyer-toolbar">
           <label>采购需求<select id="buyer-brief-select"></select></label>
           <div class="buyer-actions">
@@ -796,7 +836,7 @@
         <details id="screening-receipt" hidden><summary>导入记录</summary><ul></ul></details>
         <div id="screening-empty" class="screening-empty" hidden>
           <div><h2>还没有来稿</h2><p>可一次选择多篇 DOCX、TXT、Markdown 或 Fountain 文件。</p></div>
-          <a href="#first-review">用原创样稿练习并下载初审单</a>
+          <a href="#first-review">用原创样稿练习并下载中英简报</a>
         </div>
         <div id="screening-workspace" hidden>
           <div class="screening-toolbar">

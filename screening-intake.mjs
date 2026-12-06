@@ -2,8 +2,7 @@ import { readManuscriptFile } from './import-manuscript.js';
 import { analyzeManuscript } from './manuscript.mjs';
 import { buildIntakeRubric, intakeRubricVersion, intakeTasks, manuscriptOrigins, manuscriptScopes } from './intake-rubric.mjs';
 import { addScreenedProject, addScreeningSupplement, getProject, getScreening, readScreenings, revisionConflict, updateScreening } from './project-store.js';
-
-import {readZhihuCitation} from './zhihu-citation.mjs';
+import { readZhihuCitation } from './zhihu-citation.mjs';
 
 export const screeningDecisions = {
   pending:['待初筛','Pending'], shortlist:['入选复审','Shortlisted'],

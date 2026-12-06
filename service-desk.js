@@ -1,6 +1,33 @@
+import { splitGuideHash } from './guide-state.mjs';
+
 const destinations = new Set(['editorial-library','prompt-studio', 'craft-skills', 'cooperation', 'decisions', 'daily-research', 'workbench', 'screening', 'scene-review', 'pilot-review', 'pilot-field', 'buyer-desk', 'case-library', 'resources', 'reference-shelf', 'projects', 'materials', 'example-template', 'international-example', 'first-review']);
+const craftMethodRoute = /^craft-skills\/([a-z0-9][a-z0-9-]*)$/;
 let methodsRequested = false;
 let exchangeStarted = false;
+let guideMount;
+const guide = document.getElementById('onboarding-guide');
+
+function guideHome(anchor) {
+  return ['', 'exchange', 'guide'].includes(anchor);
+}
+
+function routeGuide(anchor) {
+  if (!guide) return;
+  const active = guideHome(anchor);
+  if (!active) {
+    guide.hidden = true;
+    return;
+  }
+  guideMount ??= import('./onboarding-guide.js').then(({ startOnboardingGuide }) => startOnboardingGuide(guide)).catch(error => {
+    guideMount = undefined;
+    console.error('Role guide could not start.', error);
+  });
+  void guideMount.then(() => {
+    const { route } = splitGuideHash(location.hash);
+    guide.hidden = !guideMount || !guideHome(route);
+    if (!guide.hidden && route === 'guide' && anchor === 'guide') guide.scrollIntoView({ block: 'start' });
+  });
+}
 async function startExchange() {
   if (exchangeStarted) return;
   exchangeStarted = true;
@@ -19,16 +46,18 @@ async function startExchange() {
   }
 }
 function route() {
-  let anchor = location.hash.slice(1);
-  try { anchor = decodeURIComponent(anchor); } catch { anchor = ''; }
+  let { route: anchor } = splitGuideHash(location.hash);
+  routeGuide(anchor);
   if (/^exchange-source-tools\/[a-z0-9-]+$/.test(anchor)) anchor = 'exchange-source-tools';
   const isCase = /^(?:case-|study-|screen-studies$|audience-|works-index$)/u.test(anchor);
   const authorIntake = ['author-intake','exchange-submit'].includes(anchor);
   const publishing = ['publishing-desk','exchange-edit','exchange-editor-tools','exchange-source-tools'].includes(anchor);
-  const isExchange = !authorIntake && !publishing && (!anchor || anchor === 'exchange' || anchor.startsWith('exchange-'));
+  const isExchange = !authorIntake && !publishing && (guideHome(anchor) || anchor.startsWith('exchange-'));
   document.getElementById('exchange').classList.toggle('market-catalogue',anchor==='exchange-catalogue');
   if (isExchange || authorIntake || publishing) void startExchange();
   const globalDesk = anchor === 'global-desk' || anchor.startsWith('global-desk/ref/');
+  const craftMethod = craftMethodRoute.exec(anchor)?.[1];
+  if (craftMethod) anchor = 'craft-skills';
   if(/^screening\/with\/[a-z0-9-]+$/.test(anchor))anchor='screening';
   if (anchor === 'workbench/sample-review') anchor = 'workbench';
   if(anchor==='prompt-studio/compare')anchor='prompt-studio';
@@ -69,6 +98,7 @@ function route() {
   if (!isExchange && !globalDesk && anchor && anchor !== name && !['screen-studies','audience-library','works-index'].includes(anchor)) document.getElementById(anchor)?.scrollIntoView();
   else if (anchor) window.scrollTo(0, 0);
   if (name === 'materials') window.scrollTo(0,0);
+  if (craftMethod) openCraftMethod(craftMethod);
   document.dispatchEvent(new CustomEvent('desk:view', { detail: name }));
 }
 route();
@@ -93,16 +123,26 @@ function link(title, url) {
   anchor.rel = 'noopener noreferrer';
   return anchor;
 }
+function openCraftMethod(id) {
+  const block = document.getElementById('craft-method-' + id);
+  if (!block) return;
+  block.open = true;
+  block.querySelector('summary').focus({ preventScroll: true });
+  block.scrollIntoView({ block: 'start' });
+}
+
 async function loadMethods() {
   const root = document.querySelector('#craft-list');
   try {
     const response = await fetch('/skills/index.json');
     if (!response.ok) throw new Error('index');
     const methods = await response.json();
+    const selected = craftMethodRoute.exec(splitGuideHash(location.hash).route)?.[1];
     for (const method of methods) {
       const block = document.createElement('details');
       block.className = 'craft-method';
-      block.open = !root.children.length;
+      block.id = 'craft-method-' + method.id;
+      block.open = selected ? selected === method.id : !root.children.length;
       const summary = document.createElement('summary');
       summary.append(element('span', method.role), element('strong', method.title));
       block.append(summary);
@@ -149,6 +189,7 @@ async function loadMethods() {
     };
     references.append(download);
     root.append(references);
+    if (selected) openCraftMethod(selected);
   } catch {
     const retry = element('button', '重试加载制作方法');
     retry.type = 'button';
