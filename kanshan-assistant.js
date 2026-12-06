@@ -1,4 +1,5 @@
 import { t } from './language.js';
+import { siteFetch } from './site-runtime.js';
 import { resolveSupport, supportLinks, supportSuggestions, supportTopics } from './kanshan-guide.mjs';
 
 const isStudio = Boolean(document.querySelector('#exchange[data-pane]'));
@@ -144,7 +145,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let pendingAnswers = 0;
 
 async function fetchKanshan(question) {
-  const response = await fetch('/api/kanshan/chat', {
+  const response = await siteFetch('/api/kanshan/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ question, pane: pane() }),
