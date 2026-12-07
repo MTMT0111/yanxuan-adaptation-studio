@@ -131,6 +131,23 @@ body:has(.platform-shortlist) .catalogue-heading .shelf-picks-link {display:none
 #market-feature[hidden],#market-feature [hidden],#exchange.market-reading #market-feature,
 #exchange.market-catalogue :is(#market-feature,.first-review-entry),
 #exchange:has(.catalogue-refined) #market-feature,#exchange:has(#exchange-picks:not([hidden])) #market-feature {display:none}
+@media(min-width:781px) {
+  html[lang="en"] .platform-topbar .topbar-inner {
+    grid-template-columns:minmax(0,1fr) repeat(3,max-content);
+    grid-template-areas:"brand search search search" "nav picks submit settings";
+    gap:5px 14px;
+  }
+  html[lang="en"] .platform-topbar .wordmark {font-size:18px;white-space:normal}
+  html[lang="en"] .platform-topbar #market-search {width:min(100%,400px);justify-self:end}
+}
+@media(min-width:1281px) {
+  html[lang="en"] .platform-topbar .topbar-inner {
+    grid-template-columns:225px minmax(130px,1fr) repeat(4,max-content);
+    grid-template-areas:"brand search nav picks submit settings";
+    column-gap:8px;
+  }
+  html[lang="en"] .platform-topbar .topbar-inner > nav {gap:10px}
+}
 @media(max-width:1210px) {
   .platform-topbar .topbar-inner {
     grid-template-columns:minmax(0,1fr) repeat(3,max-content);

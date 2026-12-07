@@ -108,6 +108,7 @@ def assert_cold_platform_handoff(browser, base):
         expect(page.locator('#overseas-platform-apply')).to_be_disabled()
         page.locator('#language').click()
         expect(panel).to_contain_text('Open an acquisition proposal')
+        expect(page).to_have_url(base + '?lang=en' + pilot_fragment('tiktok'))
         page.emulate_media(media='print')
         expect(panel).to_be_hidden()
         page.emulate_media(media='screen')
@@ -124,7 +125,7 @@ def assert_cold_platform_handoff(browser, base):
 
         page.evaluate('(fragment) => { location.hash = fragment; }', pilot_fragment('tiktok'))
         page.locator('#overseas-platform-dismiss').click()
-        expect(page).to_have_url(base + '#cooperation')
+        expect(page).to_have_url(base + '?lang=en#cooperation')
         expect(panel).to_be_hidden()
 
 
