@@ -3,7 +3,7 @@ import {storyShelf} from './story-shelf-data.mjs';
 import {readScoutStudies} from './scout-library.js';
 
 registerCopy({
-  '搜索作品目录':'Search catalogue','搜索作品、作者或改编看点':'Title, author or story hook',
+  '搜索作品目录':'Search catalogue','搜索作品、作者或改编看点':'Title, author, hook',
   '搜索作品':'Search works','选片夹':'Shortlist','改编精选':'Featured adaptations',
   '作品市场':'Marketplace','改编研究库':'Research library','作品选片厅':'Story marketplace'
 });
