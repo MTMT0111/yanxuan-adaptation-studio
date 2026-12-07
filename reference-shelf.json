@@ -6,7 +6,13 @@
     "sources": [
       {"label":"盐言公开片段","url":"https://story.zhihu.com/mvip/polymeric/content/1728735257619353600"},
       {"label":"红果改编署名","url":"https://hongguoduanju.com/detail?series_id=7567302890407070745"}
-    ]
+    ],
+    "en": {
+      "title": "Locking the Golden Palace",
+      "edition": "Yanyan Story · Adapted as Qianjinmou",
+      "context": "The public Yanyan excerpt shows her bringing meals and waiting with a lamp. Hongguo credits the original author and identifies a reward as her motive for rescuing him.",
+      "question": "The villagers see affection while she is looking after her own interests. With the inner voice removed, what action could show the audience she has another motive?"
+    }
   },
   {
     "title": "洗铅华", "author": "七月荔", "group": "公开试读", "edition": "实体书试读 · 已改编为《为有暗香来》",
@@ -15,31 +21,61 @@
     "sources": [
       {"label":"实体书首章试读","url":"https://wenxuanbookstore.com/products/9787559455062"},
       {"label":"中国作家网改编记录","url":"https://www.chinawriter.com.cn/n1/2024/0430/c404023-40227375.html"}
-    ]
+    ],
+    "en": {
+      "title": "Washing Away the Powder",
+      "edition": "Print edition preview · Adapted as Scent of Time",
+      "context": "Wenxuan offers a chapter-one preview of the 2021 Jiangsu Phoenix Literature and Art Publishing edition. China Writers documents the Zhihu serialization and the adaptation.",
+      "question": "Which sounds, colors and actions tell the lead where she is when she wakes on her wedding day? Find the earliest moment when viewers can spot the anomaly with her."
+    }
   },
   {
     "title": "替罪羊", "author": "核融炉", "group": "公开试读", "edition": "盐言故事 · 悬疑",
     "context": "盐言公开页展示梗概和夫妻照料爬宠的日常片段，可对读悬念与日常叙述的落差。",
     "question": "如果只用房间里的一个物件，怎样既让两人的共同生活可信，又为关系的变化留下线索？",
-    "sources": [{"label":"盐言公开片段","url":"https://story.zhihu.com/mvip/polymeric/content/1628715490779504640"}]
+    "sources": [{"label":"盐言公开片段","url":"https://story.zhihu.com/mvip/polymeric/content/1628715490779504640"}],
+    "en": {
+      "title": "Scapegoat",
+      "edition": "Yanyan Story · Suspense",
+      "context": "The public Yanyan page has a synopsis and an excerpt about a couple caring for their pet reptiles. Compare the domestic routine against the sense of suspense.",
+      "question": "What single object could make their shared life feel convincing while hinting that their relationship will change?"
+    }
   },
   {
     "title": "重回认亲前", "author": "曼芜", "group": "公开试读", "edition": "盐言故事 · 家庭",
     "context": "公开章节从相册引发的家庭冲突切到认亲当天的公交车。两个时空的转接都有具体动作。",
     "question": "从相册翻页切到养母摇醒主人公，哪个画面适合成为重回过去的标志？观众如何知道时间已经变化？",
-    "sources": [{"label":"盐言公开片段","url":"https://story.zhihu.com/mvip/polymeric/content/1728735425035005952"}]
+    "sources": [{"label":"盐言公开片段","url":"https://story.zhihu.com/mvip/polymeric/content/1728735425035005952"}],
+    "en": {
+      "title": "Back Before the Family Reunion",
+      "edition": "Yanyan Story · Family",
+      "context": "An album sparks a family dispute in the public excerpt before the scene cuts to a bus on the day she meets her birth family. Both times are linked by concrete actions.",
+      "question": "Which image best signals the return to the past, the turning page or her foster mother shaking her awake? How will viewers know time has shifted?"
+    }
   },
   {
     "title": "胎里素宝宝", "author": "嘻嘻嘻嘻", "group": "公开试读", "edition": "盐言故事 · 家庭",
     "context": "公开片段写到一次当众发问。主人公意识到自己经历过相同的时刻，由旁观者变成必须作答的人。",
     "question": "试排时可以删去哪句围观对白？只保留一次目光转移，能否交代众人把选择压给谁？",
-    "sources": [{"label":"盐言公开片段","url":"https://story.zhihu.com/mvip/polymeric/content/1728734807834783744"}]
+    "sources": [{"label":"盐言公开片段","url":"https://story.zhihu.com/mvip/polymeric/content/1728734807834783744"}],
+    "en": {
+      "title": "The Vegetarian Baby",
+      "edition": "Yanyan Story · Family",
+      "context": "The public excerpt depicts a question asked in front of a group. The lead realizes she has lived through the moment already and goes from observer to the person who must answer.",
+      "question": "Which bystander line could be cut? Can one change in where people look show who is under pressure to decide?"
+    }
   },
   {
     "title": "苏梅梅的超市", "author": "二彻劈山", "group": "创作手记", "edition": "知乎作者答问 · 改编为《我在长征路上开超市》",
     "context": "原作者在短剧讨论页回顾最初写作时的动机；此处链接到知乎英文显示的作者回答。",
     "question": "向作者发起选段讨论时，哪些细节应该先请作者自己指出？从创作初衷里挑一个可在试片中检验的情感转折。",
-    "sources": [{"label":"作者谈改编（英文显示）","url":"https://www.zhihu.com/en/answer/3967670155"}]
+    "sources": [{"label":"作者谈改编（英文显示）","url":"https://www.zhihu.com/en/answer/3967670155"}],
+    "en": {
+      "title": "Su Meimei’s Supermarket",
+      "edition": "Zhihu author Q&A · Adapted as My Supermarket on the Long March",
+      "context": "The author reflects on what originally prompted the story on a short-drama discussion page. The link opens the author’s answer on Zhihu’s English interface.",
+      "question": "Which details should the author point out first during scene selection? Choose one emotional turn you can test in a pilot."
+    }
   },
   {
     "title": "余岁尚逢春（阿余）", "author": "落后就要挨揍", "group": "公开试读", "edition": "盐言故事 · 漫剧改编《余生逢玉伴心安》",
@@ -48,7 +84,13 @@
     "sources": [
       {"label":"盐言故事公开片段","url":"https://story.zhihu.com/mvip/polymeric/content/1760623776331587584"},
       {"label":"盐言季度披露的改编关系","url":"https://finance.sina.cn/stock/jdts/2026-10-28/detail-iniwukpz5954232.d.html?vt=4"}
-    ]
+    ],
+    "en": {
+      "title": "Another Spring for Ayu",
+      "edition": "Yanyan Story · Adapted into the motion comic Yusheng Fengyu Ban Xin’an",
+      "context": "The public text gives Ayu three distinct events during her first three days in a new home. The adaptation is documented in reporting on Yanyan’s quarterly announcement.",
+      "question": "Show the three changes from the same point of view. Can viewers tell that the new family changes how they see Ayu and recall which final event changes her circumstances?"
+    }
   },
   {
     "title": "Biscuit: From Stray Dog to Superhero", "author": "The Studio", "group": "开放制作剧本", "edition": "英语 · 9:16 · CC BY 4.0",
@@ -59,18 +101,36 @@
       {"label":"制作方公开稿与成片授权","url":"https://www.thestudio.io/osvideo/"},
       {"label":"制作方原始提示词","url":"https://cdn.jsdelivr.net/gh/dlaneycreative-design/studio-open@6f2e628d62a7a4f7ce57617554e4d2a4e1e499f9/biscuit/prompts.txt"},
       {"label":"下载授权成片 MP4","url":"https://cdn.jsdelivr.net/gh/dlaneycreative-design/studio-open@6f2e628d62a7a4f7ce57617554e4d2a4e1e499f9/biscuit/biscuit-from-stray-dog-to-superhero.mp4"}
-    ]
+    ],
+    "en": {
+      "title": "Biscuit: From Stray Dog to Superhero",
+      "edition": "English · 9:16 · CC BY 4.0",
+      "context": "The producer released a ten-scene vertical production script, scene prompts and a 60-second finished film. The script plans for 100 seconds. Use the released file for the actual timecodes.",
+      "question": "Choose a frame for each state. Which physical features and props need to remain recognizable? With the sound off, which actions communicate the change in the relationship?"
+    }
   },
   {
     "title": "孔乙己", "author": "鲁迅", "group": "公版全文", "edition": "《呐喊》· 维基文库校录简体",
     "context": "同一间酒店里，孔乙己付钱的动作前后发生变化。可在原稿里定位两次付钱，比较动作、旁人的视线与人物处境。",
     "question": "用同一段柜台作两次出场的空间基准，只拍人和铜钱，能否交代两次来店之间的变化？",
-    "file": "/reference-texts/kong-yiji.txt", "sources": [{"label":"维基文库底本与署名","url":"https://zh.wikisource.org/w/index.php?oldid=2605389"}]
+    "file": "/reference-texts/kong-yiji.txt", "sources": [{"label":"维基文库底本与署名","url":"https://zh.wikisource.org/w/index.php?oldid=2605389"}],
+    "en": {
+      "title": "Kong Yiji",
+      "edition": "Call to Arms · Simplified Chinese text via Wikisource",
+      "context": "Kong Yiji’s way of paying changes across two visits to the same tavern. Locate both payments in the text and compare his actions, the onlookers’ gaze and his circumstances.",
+      "question": "Use the same counter to anchor both scenes. Can the people and copper coins alone show what changed between visits?"
+    }
   },
   {
     "title": "一件小事", "author": "鲁迅", "group": "公版全文", "edition": "《呐喊》· 维基文库校录简体",
     "context": "车夫在街上停车搀扶妇人，乘客只想继续赶路。选取从拉车到停步的段落，试着把乘客的自我审视落实为行动。",
     "question": "如果删掉叙述者的内心独白，观众能从停车、搀扶和最后递钱看出他的态度改变吗？",
-    "file": "/reference-texts/a-small-incident.txt", "sources": [{"label":"维基文库底本与署名","url":"https://zh.wikisource.org/w/index.php?oldid=10675925"}]
+    "file": "/reference-texts/a-small-incident.txt", "sources": [{"label":"维基文库底本与署名","url":"https://zh.wikisource.org/w/index.php?oldid=10675925"}],
+    "en": {
+      "title": "A Small Incident",
+      "edition": "Call to Arms · Simplified Chinese text via Wikisource",
+      "context": "The rickshaw driver stops to help a woman in the street. The passenger wants to keep moving. Choose the passage where the driver stops and express the passenger’s self-reflection through action.",
+      "question": "With the narrator’s inner monologue removed, can viewers read the change in his attitude from stopping, helping and finally handing over money?"
+    }
   }
 ]

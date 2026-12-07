@@ -34,7 +34,7 @@ const browserFiles = [
   'audience-library.css', 'audience-library.js', 'audience-library.json', 'case-library.css',
   'case-library.js', 'cases.json', 'cooperation.js', 'cover.webp', 'development.css',
   'development.js', 'diagnosis.css', 'diagnosis.js', 'direction-panel.css', 'direction-panel.js',
-  'import-manuscript.js', 'interface-copy.js', 'language.js', 'manuscript.mjs', 'material-library.js',
+  'import-manuscript.js', 'interface-copy.js', 'language.js', 'research-copy.js', 'manuscript.mjs', 'material-library.js',
   'material-library.json', 'project-library.js', 'project-store.js', 'prompt-revision.mjs',
   'prompt-studio.css', 'prompt-studio.js', 'reference-shelf.css', 'reference-shelf.js',
   'reference-shelf.json', 'review-file.mjs', 'review-transfer.js', 'samples.mjs', 'scene-core.mjs',
@@ -52,7 +52,7 @@ const browserFiles = [
   'skills/worked-example.md', 'study-media/look-credits.json', 'vendor/Geist-1.8.0.woff2',
   'vendor/Geist-OFL.txt', 'vendor/LICENSE-fflate.txt', 'vendor/LICENSE-lucide.txt',
   'vendor/fflate-0.8.3.js', 'vendor/review-tools.svg',
-  'evaluation-v02-view.mjs', 'evaluation-panel.js', 'evaluation-panel.css', 'evaluation-demo.js',
+  'evaluation-v02-view.mjs', 'evaluation-panel.js', 'evaluation-panel.css', 'evaluation-demo.js', 'gallery-copy.js',
   'docs/demo/evaluation-v02-fixture.json',
 ];
 const pages = [['diagnosis.html', 'index.html'], ['index.html', 'agent.html'], ['evaluation-demo.html', 'evaluation-demo.html'], ['gallery-preview.html', 'gallery-preview.html']];

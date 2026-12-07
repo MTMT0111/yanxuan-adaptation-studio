@@ -1,4 +1,6 @@
 export const interfaceCopy = {
+  '故事 IP 库':'Story library','显示设置':'Display settings','刷新目录':'Refresh catalogue',
+  '✧ 新手导览':'✧ Quick tour','重新打开新手导览':'Reopen the quick tour',
   '作品市场':'Marketplace','工作台':'Workspace','工作菜单':'Workspace menu','选稿与审阅':'Editorial review',
   '项目对接':'Acquisitions','参考资料':'Reference library','投稿管理':'Submission management','返回作品市场':'Back to marketplace',
   '选原作，比较试拍场景与合作条件。':'Find a story and compare its pilot scene and collaboration terms.',

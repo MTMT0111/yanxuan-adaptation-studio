@@ -1,4 +1,5 @@
 import { registerCopy, t } from './language.js';
+import { registerBookshelfCopy } from './research-copy.js';
 
 registerCopy({
   '用此稿审阅': 'Review this manuscript',
@@ -39,7 +40,9 @@ function resourceRow(book) {
   row.name = 'reference-book';
   const title = element('summary');
   const identity = element('span', '', 'shelf-identity');
-  identity.append(element('strong', book.title), element('span', book.author + ' · ' + book.edition));
+  const attribution = element('span');
+  attribution.append(document.createTextNode(book.author + ' · '), element('span', book.edition));
+  identity.append(element('strong', book.title), attribution);
   title.append(identity, icon('ChevronRight'));
   const actions = element('div', '', 'shelf-actions');
   const status = element('span', '', 'shelf-status');
@@ -81,7 +84,6 @@ function resourceRow(book) {
   const content = element('div', '', 'shelf-content');
   const context = element('p', book.context);
   const question = element('p', book.question, 'shelf-question');
-  context.translate = question.translate = false;
   content.append(context, question, actions, status);
   row.append(title, content);
   return row;
@@ -93,13 +95,14 @@ async function loadShelf() {
     const response = await fetch('/reference-shelf.json');
     if (!response.ok) throw new Error();
     const books = await response.json();
+    registerBookshelfCopy(books);
     const heading = element('h2', '原著书架');
     const toolbar = element('div', '', 'shelf-toolbar');
     const select = element('select');
     select.setAttribute('aria-label', '按资料类型筛选');
     const groups = ['', ...new Set(books.map(book => book.group))];
     const groupLabels = {'':'All sources','公开试读':'Public excerpts','创作手记':'Author notes',
-      '公版全文':'Public-domain works','开放剧本':'Open screenplays','开放影片':'Open films'};
+      '公版全文':'Public-domain works','开放制作剧本':'Open production scripts','开放影片':'Open films'};
     function updateOptions() {
       const selected = select.value;
       select.replaceChildren(...groups.map(group => {

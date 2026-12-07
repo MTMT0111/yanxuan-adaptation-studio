@@ -1,4 +1,5 @@
 import { registerCopy, t } from './language.js';
+import { registerStudyCopy, studyCredit } from './research-copy.js';
 
 registerCopy({
   '从原著到镜头': 'From page to screen',
@@ -152,6 +153,7 @@ function display(studies) {
     return films.filter(f => f.title.split('｜')[0] === name).length > 1
       ? name + ' · ' + subject : name;
   }
+  registerStudyCopy(films, menuLabel);
   let film = films[0];
   let frameIndex = 0;
   let view = 'comparison';
@@ -335,8 +337,7 @@ function display(studies) {
     for (const item of nav.querySelectorAll('button[data-film]')) item.setAttribute('aria-pressed', String(item.dataset.film === film.id));
     revealInTrack(reel, reel.querySelector('button[aria-pressed="true"]'));
     const [name, ...subtitle] = film.title.split('｜');
-    const medium = film.format || '';
-    headings.replaceChildren(node('p', '', film.original + '  →  《' + name + '》' + (medium ? ' · ' + medium : '')), node('h3', '', subtitle.join('｜') || name));
+    headings.replaceChildren(node('p', '', studyCredit(film)), node('h3', '', subtitle.join('｜') || name));
     if (film.comparison) headings.append(node('small', 'screen-scope', film.comparison));
     drawVisual();
     drawDetail();
@@ -378,7 +379,7 @@ function display(studies) {
       if (!sources || Array.from(sources.querySelectorAll('[data-screen-link]')).some(link => link.dataset.screenLink === item.id)) continue;
       const subject = item.title.split('｜')[1] || item.title;
       const link = node('a', '', '场面对照');
-      link.append(document.createTextNode(' · ' + subject));
+      link.append(document.createTextNode(' · '), node('span', '', subject));
       link.dataset.screenLink = item.id;
       link.href = '#study-' + item.id;
       sources.prepend(link);

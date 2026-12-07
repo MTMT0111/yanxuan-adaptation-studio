@@ -3,7 +3,7 @@ import {storyShelf} from './story-shelf-data.mjs';
 import {readScoutStudies} from './scout-library.js';
 
 registerCopy({
-  '搜索作品目录':'Search catalogue','搜索作品、作者或改编看点':'Search titles, writers or story hooks',
+  '搜索作品目录':'Search catalogue','搜索作品、作者或改编看点':'Title, author or story hook',
   '搜索作品':'Search works','选片夹':'Shortlist','改编精选':'Featured adaptations',
   '作品市场':'Marketplace','改编研究库':'Research library','作品选片厅':'Story marketplace'
 });
@@ -24,7 +24,7 @@ const programme = [
 ].map(entry=>{
   const work=storyShelf.find(row=>row.id===entry.id);
   return {
-    title:work.screenTitle,subtitle:['原作《'+work.title+'》','From 《'+work.title+'》'],
+    title:work.screenTitle,subtitle:['原作《'+work.title+'》','From '+work.en.title],
     action:entry.action,kind:[work.format,work.en.format],note:entry.note,stamp:entry.stamp,
     alt:[work.frameLabel,work.en.frameLabel],position:entry.position,image:new URL(work.frame,import.meta.url).href,href:work.detailHref
   };

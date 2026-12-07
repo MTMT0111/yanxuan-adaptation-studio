@@ -18,7 +18,36 @@
       { "src": "/study-media/wash-0705.webp", "caption": "第 1 集 07:05 · 华浅倒在雪地", "focus": "俯看近景", "reading": "浅色雪地围住人物，深色衣领和面部反差让观众先读到她的虚弱和失去意识。" },
       { "src": "/study-media/wash-0739.webp", "caption": "第 1 集 07:39 · 红盖头进入画面", "focus": "前景遮挡", "reading": "大面积红色和模糊的婚服遮住人物五官，先交代场景换成婚礼，再把身份留给后一个镜头。" },
       { "src": "/study-media/wash-0800.webp", "caption": "第 1 集 08:00 · 华浅在婚服中的惊愕近景", "focus": "正面反应近景", "reading": "珠冠垂饰和嫁衣包住面部，眼睛几乎正对镜头。画面同时交代新娘身份和她对这一处境的意外。" }
-    ]
+    ],
+    "en": {
+      "title": "Scent of Time｜Waking on the wedding day",
+      "format": "Long-form drama",
+      "comparison": "The same event in chapter one and the episode",
+      "original": "Washing Away the Powder · Qiyueli",
+      "passage": "In the public excerpt, Hua Qian hears the wedding ceremony and opens her eyes to red. She sits on the bed, pulls off the veil herself and sees her wedding regalia. A maid puts the veil back on. Their conversation confirms that Hua Qian is at her own wedding.",
+      "scene": "In YOUKU episode 1, Hua Qian collapses in the snow at 07:05. A red bridal veil fills the foreground at 07:39. At 08:00, Hua Qian looks up in shock in her bridal gown and beaded crown. The Apple TV synopsis also confirms that she wakes up on her wedding day.",
+      "beat": "Shot 1 | The returned box is stamped. Inside, a ring rests on a wedding invitation.\nShot 2 | She feels the headpiece, then spots her own name on the invitation.\nShot 3 | The wedding party arrives outside. She slips the folded invitation into her sleeve and opens the door first.",
+      "craft": "The novel reveals her identity through the ceremony, the red surroundings, the clothes and the maid. The show first establishes that Hua Qian has already suffered a defeat. Seeing the wedding again tells viewers that time has reset.",
+      "transfer": "Show an object, then the character’s reaction to recognizing it, and finally an action that departs from the previous timeline.",
+      "evidence": "The print edition’s chapter-one preview and YOUKU’s free episode corroborate her return to the wedding day. Apple TV’s synopsis confirms the preceding events. Whether she lifts the veil exactly as in the novel has not been verified shot by shot.",
+      "frames": [
+        {
+          "caption": "Episode 1 07:05 · Hua Qian collapses in the snow",
+          "focus": "High-angle close-up",
+          "reading": "Pale snow surrounds her. Her dark collar contrasts with her face, drawing attention to her weakness and loss of consciousness."
+        },
+        {
+          "caption": "Episode 1 07:39 · The red bridal veil enters the frame",
+          "focus": "Obstructed foreground",
+          "reading": "Red fabric and blurred wedding clothes hide her face. The wedding registers first. The next shot reveals who the bride is."
+        },
+        {
+          "caption": "Episode 1 08:00 · Hua Qian looks up in shock",
+          "focus": "Front-facing reaction close-up",
+          "reading": "The beaded crown and gown frame her face as she looks almost directly into the camera. The shot reveals both the bride and her surprise."
+        }
+      ]
+    }
   },
   {
     "id": "biscuit-costume-continuity",
@@ -44,7 +73,52 @@
       { "src": "/study-media/biscuit-0025.webp", "caption": "成片 00:25 · 蓝光与披风", "focus": "新状态", "reading": "项圈、胸章和披风进入画面，耳朵位置和毛色仍提供辨识线索。" },
       { "src": "/study-media/biscuit-0041.webp", "caption": "成片 00:41 · 招牌向街口倾落", "focus": "把危险与人物放在同一画面", "reading": "招牌占上半幅，三个孩子在斑马线上，围观者的抬头和举手指向危险。后续反应镜头有了清楚的空间起点。" },
       { "src": "/study-media/biscuit-0053.webp", "caption": "成片 00:53 · 孩子靠近并抱住角色", "focus": "关系结果", "reading": "角色直立，孩子贴在身侧，围观人群补足从孤立到接纳的变化。" }
-    ]
+    ],
+    "en": {
+      "title": "Biscuit: From Stray Dog to Superhero｜Tracking a character arc through costume and a hug",
+      "menuLabel": "Biscuit · Open vertical animation",
+      "format": "Open production case",
+      "comparison": "Production script, prompts and released footage",
+      "original": "The Studio’s 10-scene English production script · CC BY 4.0",
+      "passage": "The script establishes the same character’s eyes, ears and coat. A child offers food early on, the costume changes midway, and she approaches and hugs him at the end. The script plans for 100 seconds. The released cut runs 60.069 seconds.",
+      "scene": "Times refer to the published 60-second MP4. At 00:02 the character lies alone in a wet alley. At 00:12 the child brings a bowl close, putting both characters in the frame. At 00:20 the character crouches between the child and the cluttered alley. At 00:25 blue light reveals a cape, collar and badge. At 00:41 a falling sign and the crowd share the frame. At 00:53 the child leans against the character in an open space surrounded by onlookers.",
+      "beat": "Shot 1 | Hold a vertical two-shot at the old platform. Under a blue umbrella, a stranger slides water over to a shoe repairer.\nShot 2 | Reverse to a close-up of the same worn bowl being set back on the stool. Keep the salt stains on the umbrella handle and the three tracks beside the shoes.\nShot 3 | They meet at the platform again. The repairer moves the umbrella over the stranger and steps back to make room beside them.",
+      "craft": "Compare the distance between the character and other people in the opening and ending. The cape marks a new stage of his abilities, while the ears, eyes and coat preserve his identity. Reaching out and returning the hug show the relationship even with the sound off.",
+      "transfer": "Give each prompt one relationship change. Fix the character design, props and relative positions, then specify the final pose so reviewers can compare it with the previous shot.",
+      "evidence": "Six frames were checked against the producer’s MP4. Scene descriptions come from the written production script and timecodes from the released cut. Frames were resized. Credit: Biscuit by The Studio (thestudio.io), CC BY 4.0.",
+      "frames": [
+        {
+          "caption": "Released cut 00:02 · Alone in the wet alley",
+          "focus": "Starting position",
+          "reading": "A low posture leaves the alley and wet ground visible. Use the distance and lighting as a baseline for the ending."
+        },
+        {
+          "caption": "Released cut 00:12 · The child offers a bowl",
+          "focus": "An action builds a relationship",
+          "reading": "Both faces are visible. The bowl and the child’s hand between them give viewers a specific gesture to read."
+        },
+        {
+          "caption": "Released cut 00:20 · Shielding the child in the alley",
+          "focus": "Protection through blocking",
+          "reading": "The child crouches low in the frame. The character puts his body between her and the piled objects behind him. Their positions communicate protection even with the sound off."
+        },
+        {
+          "caption": "Released cut 00:25 · Blue light and a cape",
+          "focus": "New look",
+          "reading": "The collar, badge and cape become visible. His ear shape and coat are still recognizable."
+        },
+        {
+          "caption": "Released cut 00:41 · The sign tips toward the crossing",
+          "focus": "Danger and people share the frame",
+          "reading": "The sign fills the upper frame. Three children are on the crossing. Onlookers look up and raise their hands toward the danger, orienting the reaction shots that follow."
+        },
+        {
+          "caption": "Released cut 00:53 · The child approaches and hugs him",
+          "focus": "Relationship payoff",
+          "reading": "The character stands upright. The child leans against him while a crowd gathers, completing the shift from isolation to acceptance."
+        }
+      ]
+    }
   },
   {
     "id": "qianjinmou-rescue-reframed",
@@ -85,7 +159,32 @@
         "reading": "祝朝云俯身扶着李元昭，李元昭抬眼望向她。字幕用她的口吻回忆三百天前在村头捡到夫君。"
       }
     ],
-    "menuLabel": "千金谋 · 救人"
+    "menuLabel": "千金谋 · 救人",
+    "en": {
+      "title": "Qianjinmou｜Why does she rescue him?",
+      "menuLabel": "Qianjinmou · The rescue",
+      "format": "Short drama",
+      "comparison": "Released Yanyan adaptation · Comparing married life in the excerpt with the first meeting in episode one",
+      "original": "Locking the Golden Palace · Tianxin Yinghan",
+      "passage": "The public Yanyan excerpt starts after the wedding. Zhu Chaoyun tells readers that she looks after Li Yuanzhao for a reward and to avoid offending a future emperor. She brings him meals and waits up with a lamp. The villagers and Li Yuanzhao interpret her care as affection.",
+      "scene": "Hongguo’s premiere starts with an earlier encounter. At 00:01.5 Li Yuanzhao lies in the grass and a hand touches his cheek. At 00:06.4 Zhu Chaoyun supports him and the subtitle already calls him her husband. Hongguo’s synopsis separately states her financial motive for rescuing him.",
+      "craft": "Readers learn what Zhu Chaoyun is planning before seeing Li Yuanzhao misread her. The two frames show an injured man, the woman who helps him and a hint that they eventually marry. With those frames alone, viewers could read her help as affection.",
+      "transfer": "Flag actions that other people might misread. Note who understands the real motive and who gets it wrong. Before piloting, choose a clue in the manuscript that can change how viewers interpret the action.",
+      "evidence": "The Zhihu excerpt supports the motive behind her later care. Hongguo episode 1 shows the rescue outside the village. The scenes occur at different times. Locating the meal delivery or lamp scene in the adaptation still requires an episode and timecode.",
+      "reviewQuestion": "If you pilot the first meeting, when does the audience understand what she wants? Ask each viewer to name one action or line that led them to that reading.",
+      "frames": [
+        {
+          "caption": "Episode 1 00:01.5 · A hand touches the wounded man’s cheek",
+          "focus": "The wounded man in close-up",
+          "reading": "Li Yuanzhao lies in the grass with his eyes closed and an injury on his cheek. The subtitle tells him to wake up."
+        },
+        {
+          "caption": "Episode 1 00:06.4 · Zhu Chaoyun supports Li Yuanzhao",
+          "focus": "Two-shot with a retrospective subtitle",
+          "reading": "Zhu Chaoyun bends to support Li Yuanzhao as he looks up at her. In her voice, the subtitle recalls finding her husband outside the village 300 days earlier."
+        }
+      ]
+    }
   },
   {
     "id": "qianjinmou-wife-address",
@@ -102,7 +201,21 @@
     "transfer": "给同一句话写两个自称版本，比较哪一种能同时交代权力位置和私人请求。把对方的反应留在场上。",
     "evidence": "原作者亲自确认同句台词及具体剧情变化。盐言页面展示相关关系的另一片段，两版台词的剧集时间点未定位。",
     "screenSource": { "label": "甜心硬汉公开改编回顾与台词确认", "url": "https://www.sina.cn/news/detail/5231467133410052.html" },
-    "frames": []
+    "frames": [],
+    "en": {
+      "title": "Qianjinmou｜One form of address preserves a character choice",
+      "menuLabel": "Qianjinmou · Form of address",
+      "format": "Short drama",
+      "comparison": "The author confirms the same line",
+      "original": "Locking the Golden Palace · Tianxin Yinghan",
+      "passage": "In her public retrospective, the author points out that Li Yuanzhao calls Zhu Chaoyun “my wife, Zhu Chaoyun” in the original. In a separate public Yanyan excerpt, others interpret bringing food and waiting with a lantern as devotion. Her own account gives motives of self-protection and reward.",
+      "scene": "Tianxin Yinghan confirms that the adaptation retains the line. She highlights Li Yuanzhao’s use of the first person when he is anxious. The novel attributes the heroine’s death before rebirth to an epidemic. In the show, Jinhua causes it directly.",
+      "beat": "Shot 1 | Outside the hearing chamber, two attendants step forward and wait for instructions.\nShot 2 | Their master returns the seal to an attendant, takes half a step forward and says, “I’ve come for one of my family.”\nShot 3 | The person inside stops packing and leaves the door ajar.",
+      "craft": "Distinctive wording can preserve a relationship while a rewritten external event sets the next action in motion. The form of address conveys the relationship, and the circumstances before rebirth create pressure to act.",
+      "transfer": "Write the same line using two different ways of referring to oneself. See which conveys both rank and a personal request. Leave room for the other character’s response.",
+      "evidence": "The author confirms the shared line and the plot change. Yanyan shows a separate passage about the same relationship. The episode and timecode of the line have not been located.",
+      "frames": []
+    }
   },
   {
     "id": "yimeng-reunion-reversal",
@@ -118,7 +231,20 @@
     "transfer": "先让角色按旧关系开口，再用衣着、站位或第三人的称呼改写这个预期。重逢后的第一件事可以反映两人的新关系。",
     "evidence": "正版书简介与播出平台梗概都确认重逢和落差。未找到这一事件的正片时间戳。",
     "screenSource": { "label": "WeTV《一梦如初》官方剧集梗概", "url": "https://wetv.vip/zh-cn/play/shzc8qkdayz2dbw/s4101j58o6p-%E4%B8%80%E5%A4%A2%E5%A6%82%E5%88%9D_01" },
-    "frames": []
+    "frames": [],
+    "en": {
+      "title": "A Dream Like Before｜A reunion changes their relationship",
+      "format": "Short drama",
+      "comparison": "Both synopses describe the same reunion",
+      "original": "A Dream Like Before · Xing Zhi",
+      "passage": "The authorized book synopsis says that after the Wen household is raided, Baoyin and young Baozhu make a living selling wine by the Bian River. Baoyin meets the once-respectable eldest Wen son again and discovers how far his circumstances have changed.",
+      "scene": "The WeTV synopsis also has Baoyin reunite with Wen Su. The series gives his downfall a concrete social role. Baoyin discovers that the man who once saved her life has become the Grand Princess’s consort.",
+      "beat": "Shot 1 | A cargo boat docks. A seller of warm wine recognizes an old friend and offers him a bowl.\nShot 2 | He reaches for it just as the steward calls him to refill the guests’ bowls.\nShot 3 | She puts a second bowl on the tray and follows him into the gathering.",
+      "craft": "A reunion brings two separately developing character arcs into the same scene. The new status reverses their old relationship as rescuer and rescued in a way viewers can grasp immediately.",
+      "transfer": "Start with a line that expresses the old relationship. Use clothing, blocking or a third person’s form of address to revise that expectation. The first action after the reunion can show the new relationship.",
+      "evidence": "The authorized book synopsis and the streaming platform synopsis confirm the reunion and reversal. A timecode for it has not been located.",
+      "frames": []
+    }
   },
   {
     "id": "zhibi-visible-agency",
@@ -139,7 +265,36 @@
       { "src": "/study-media/zhibi-0013.webp", "caption": "第 1 集 00:13 · 红案上的香炉冒出细烟", "focus": "道具特写", "reading": "香炉置于画面中心，红案横贯下沿，背景灯光虚化。观众先辨识环境和动作，人物关系还未出现。" },
       { "src": "/study-media/zhibi-0844.webp", "caption": "第 1 集 08:44 · 黑衣男子皱眉侧目", "focus": "反应近景", "reading": "人物朝画外侧目，背景人物失焦。近景让观众先注意到他对画外发生的事作出反应。" },
       { "src": "/study-media/zhibi-1532.webp", "caption": "第 1 集 15:32 · 多个人物的站位形成对峙空间", "focus": "高机位全景", "reading": "台阶和席案勾出空间边界，黑衣男子居于中央，前景女子位置更低，后方侍卫成列。多个位置的高低和距离比单人近景更能交代现场关系。" }
-    ]
+    ],
+    "en": {
+      "title": "Fortune Writer｜Show defiance as an active choice",
+      "format": "Short drama",
+      "comparison": "The screenwriter confirms a new scene",
+      "original": "The Writer of Fate · Lin Yannian",
+      "passage": "In an interview, Lin Yannian recalls that the original was meant to let a supporting character assigned a bleak ending decide her own fate. The interview also notes that the adaptation expanded the story considerably.",
+      "scene": "Lin Yannian says the adaptation added a farewell between Su Yunqi and Lu Huai before the final confrontation, allowing her to face the next decision on her own terms. The stills below are from episode 1 and show an opening prop, a reaction and blocking.",
+      "beat": "Shot 1 | A reply lies on the table. A friend slides her the outer-door key and offers to go in on her behalf.\nShot 2 | She returns the key and places her calling card on the letter.\nShot 3 | Someone outside calls her name. She steps forward holding her card. Her friend stops at the threshold.",
+      "craft": "The farewell cited by the writer is a playable scene that carries a decision. The episode 1 stills separately illustrate three observable tools: props, reactions and blocking.",
+      "transfer": "Give a character who usually waits for others a choice they can initiate. Make it visible by having them hand over or take back an object.",
+      "evidence": "The original author’s interview supports the creative intent and the scene added for the adaptation. The episode 1 frames are independently sampled footage. They do not depict the farewell.",
+      "frames": [
+        {
+          "caption": "Episode 1 00:13 · Smoke rises from a censer on a red table",
+          "focus": "Prop close-up",
+          "reading": "The censer is centered over the red table, with background lights out of focus. The setting and action register before any relationship is introduced."
+        },
+        {
+          "caption": "Episode 1 08:44 · A man in black frowns and looks sideways",
+          "focus": "Reaction close-up",
+          "reading": "He looks off-screen while the people behind him are out of focus. The close-up draws attention to his reaction to something outside the frame."
+        },
+        {
+          "caption": "Episode 1 15:32 · Blocking establishes a confrontation",
+          "focus": "High-angle wide shot",
+          "reading": "Steps and desks define the space. The man in black stands in the center, a woman is lower in the foreground and guards line up behind him. Relative height and distance clarify their positions in the confrontation."
+        }
+      ]
+    }
   },
   {
     "id": "jieningan-relationship-action",
@@ -159,6 +314,35 @@
       { "src": "/study-media/jiening-0008.webp", "caption": "定档预告 00:08 · 女子在暖光室内移动", "focus": "暖光动势", "reading": "室内几处灯笼在暗背景上排开，动作模糊让人的移动先于她的表情被看到。" },
       { "src": "/study-media/jiening-0031.webp", "caption": "定档预告 00:31 · 红光下的林间剪影", "focus": "低照度剪影", "reading": "人物在密集的细枝之间缩成黑色剪影，红光在后。空间的威胁感先于面部信息。" },
       { "src": "/study-media/jiening-0057.webp", "caption": "定档预告 00:57 · 灯与人物在水面形成倒影", "focus": "倒影构图", "reading": "清晰人形主要出现在倒影里，亮灯位于画面中央，周围留出大面积暗处，视线从灯移向相依的人影。" }
-    ]
+    ],
+    "en": {
+      "title": "Love in a Dream｜Give a character’s goal a place in the bargain",
+      "format": "Short drama",
+      "comparison": "Source synopsis and adaptation trailer",
+      "original": "A Consort’s Diary · Xujiu Wangchuan",
+      "passage": "China Youth Daily describes a consort who wants a quiet life in a palace full of intrigue. Her ordinary wishes conflict with the rules around her.",
+      "scene": "WeTV’s series synopsis says Su Qin makes marriage to Lu Huan a condition of their pact to kill the ruler. Its release-date trailer separately shows movement indoors, a woodland silhouette in red light and figures reflected in water.",
+      "beat": "Shot 1 | At night, a visitor slaps a permit to leave the city on the desk and asks her to deliver a letter by dawn.\nShot 2 | She pins down the permit with her cup, slides over a second blank pass and asks for her caretaker to be released as well.\nShot 3 | The visitor lifts the seal and pauses above the paper.",
+      "craft": "The synopsis provides a clear chain of cause and effect. The trailer uses changes in setting and color to suggest both personal relationships and outside pressure.",
+      "transfer": "Have the character put a personal goal into the terms of a bargain. End the scene with the other party accepting, refusing or offering a counterproposal.",
+      "evidence": "The source novel is represented by a public news summary. The footage comes from the official release-date trailer. A scene-level match between the two has yet to be established.",
+      "frames": [
+        {
+          "caption": "Release-date trailer 00:08 · A woman moves through a warmly lit room",
+          "focus": "Motion in warm light",
+          "reading": "Lanterns line the dark room. Motion blur makes the movement register before her expression does."
+        },
+        {
+          "caption": "Release-date trailer 00:31 · A woodland silhouette against red light",
+          "focus": "Low-light silhouette",
+          "reading": "Branches surround the dark silhouette against a red background. The space feels threatening before a face can be seen."
+        },
+        {
+          "caption": "Release-date trailer 00:57 · Light and figures reflected in water",
+          "focus": "Reflection composition",
+          "reading": "The figures read most clearly in the reflection. A bright central light surrounded by darkness draws the eye toward the two people leaning together."
+        }
+      ]
+    }
   }
 ]

@@ -5,11 +5,25 @@ const attributes = ['aria-label', 'title', 'placeholder', 'alt'];
 const dictionaries = new Map(Object.entries(interfaceCopy));
 const sourceText = new WeakMap();
 const sourceAttributes = new WeakMap();
-let locale = 'zh-CN';
-try { if (localStorage.getItem(key) === 'en') locale = 'en'; } catch {}
+function localeFromUrl() {
+  const code = new URLSearchParams(location.search).get('lang');
+  if (code === 'en') return 'en';
+  if (code === 'zh' || code === 'zh-CN') return 'zh-CN';
+}
+
+function preferredLocale() {
+  try { if (localStorage.getItem(key) === 'en') return 'en'; } catch {}
+  return 'zh-CN';
+}
+
+let locale = localeFromUrl() || preferredLocale();
 
 export function t(zh, en) {
   return locale === 'en' ? en : zh;
+}
+
+export function englishText(text) {
+  return dictionaries.get(text) || text;
 }
 
 function translated(node, value, store, field = '') {
@@ -79,6 +93,11 @@ function applyLanguage() {
     toggle.lang = t('en', 'zh-CN');
     toggle.setAttribute('aria-label', t('切换到英文', 'Switch to Chinese'));
   }
+  for (const link of document.querySelectorAll('a[data-language-link]')) {
+    const url = new URL(link.href);
+    url.searchParams.set('lang', t('zh', 'en'));
+    link.href = url.href;
+  }
   applyScan();
   document.dispatchEvent(new Event('desk:language'));
 }
@@ -95,14 +114,25 @@ function applyScan() {
   observer.observe(document.documentElement, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attributes});
 }
 const languageToggle = document.getElementById('language');
-if (languageToggle) languageToggle.onclick = () => {
+export function toggleLanguage() {
   locale = t('en', 'zh-CN');
   try { localStorage.setItem(key, locale); } catch {}
+  const url = new URL(location.href);
+  url.searchParams.set('lang', t('zh', 'en'));
+  history.replaceState(history.state, '', url);
   applyLanguage();
-};
+}
+if (languageToggle) languageToggle.onclick = toggleLanguage;
 window.addEventListener('storage', event => {
   if (event.key !== key && event.key !== null) return;
+  if (localeFromUrl()) return;
   locale = event.newValue === 'en' ? 'en' : 'zh-CN';
+  applyLanguage();
+});
+window.addEventListener('popstate', () => {
+  const next = localeFromUrl() || preferredLocale();
+  if (next === locale) return;
+  locale = next;
   applyLanguage();
 });
 applyLanguage();

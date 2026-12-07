@@ -243,6 +243,11 @@
     flex-wrap: wrap;
   }
 
+  .first-review-entry a {
+    max-width: 100%;
+    text-wrap: balance;
+  }
+
   .first-review-grid {
     grid-template-columns: minmax(0, 1fr);
   }

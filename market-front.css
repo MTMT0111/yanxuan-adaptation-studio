@@ -190,6 +190,12 @@ body:has(.platform-shortlist) .catalogue-heading .shelf-picks-link {display:none
   .platform-topbar .topbar-inner {column-gap:4px}
   .platform-shortlist .tool-icon {display:none}
 }
+@media(max-width:520px) {
+  .platform-topbar .topbar-inner > nav {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;overflow:visible;
+  }
+  .platform-topbar nav .nav-link {width:fit-content;max-width:100%;white-space:normal}
+}
 @media(max-width:370px) {
   .platform-topbar .topbar-inner {column-gap:2px}
   .platform-topbar .desk-preferences {gap:1px}

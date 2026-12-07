@@ -395,3 +395,16 @@ button {
   .topbar nav { gap: 12px; }
   .connection { font-size: 12px; }
 }
+@media (max-width: 470px) {
+  body:has(.agent-heading) .topbar-inner > nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+    overflow: visible;
+  }
+  body:has(.agent-heading) .topbar .nav-link {
+    width: fit-content;
+    max-width: 100%;
+    white-space: normal;
+  }
+}

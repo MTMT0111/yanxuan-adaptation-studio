@@ -13,7 +13,7 @@ const pageSize=6;
 const modes={all:['全部作品','All works'],direct:['开放洽谈','Open to inquiries'],submission:['作者来稿','Submissions'],reference:['参考书目','References']};
 const param={page:'shelfPage',type:'shelfType',q:'shelfQuery',genre:'shelfGenre',format:'shelfFormat',sort:'shelfSort',
   guideGenre:'shelfGuideGenre',guideFormat:'shelfGuideFormat',guideMarket:'shelfGuideMarket',guideCost:'shelfGuideCost'};
-const sortModes={catalogue:['目录顺序','Catalogue order'],scene:['有镜头对照优先','Scene studies first'],title:['按作品名称','Title A–Z']};
+const sortModes={catalogue:['目录顺序','Default order'],scene:['有镜头对照优先','Scenes first'],title:['按作品名称','Title A–Z']};
 const openGenres=Object.fromEntries([...Object.values(GUIDE_OPTIONS.genre),['喜剧','Comedy']]);
 const openFormats={'真人竖屏短剧':'Live-action vertical drama','AIGC 竖屏短剧':'AI vertical drama','动画 / 漫剧':'Animation / motion comic','影视短片':'Short film','待定':'Open format'};
 const el=(tag,copy,cls)=>{const e=document.createElement(tag);if(copy)e.textContent=copy;if(cls)e.className=cls;return e;};
@@ -70,7 +70,7 @@ function card(row) {
   const hasArt=Boolean(row.frame || row.cover);
   const item=el('article','','shelf-card'+(hasArt?'':' shelf-card--text'));
   const coverLink=a('',row.href,'shelf-card-link');
-  coverLink.setAttribute('aria-label',t('查看作品 ','Open work ')+row.title);
+  coverLink.setAttribute('aria-label',t('查看作品 ','Open work ')+val(row,'title'));
   const status=row.source ? row.direct?t('开放洽谈','Open to inquiries'):t('作者来稿','Submission'):t('参考书目','Reference');
   const badge=el('span',status,'shelf-availability'+(row.direct?' is-available':''));
   if(row.coverCredit && row.format==='盐言公开试读')badge.append(t(' · 试读页配图',' · Preview artwork'));
@@ -80,8 +80,8 @@ function card(row) {
   if(hasArt)coverLink.append(artwork(row));
   body.append(badge);
   body.append(
-    el('h3',row.title),
-    el('p',row.author,'shelf-author'),
+    el('h3',val(row,'title')),
+    el('p',val(row,'author'),'shelf-author'),
     el('div',[val(row,'genre'),val(row,'format')].filter(Boolean).join(' · '),'shelf-meta')
   );
   body.append(el('p',val(row,'hook'),'shelf-hook'));
@@ -220,13 +220,13 @@ export function mountStoryShelf(root) {
     const top=el('header','','shelf-dialog-head');
     top.append(el('span',t('作品档案','Title profile'),'dossier-label'),close);
     dialog.replaceChildren(top);
-    const title=el('h2',row?.title || t('未找到这条参考书目','Reference not found'));
+    const title=el('h2',row ? val(row,'title') : t('未找到这条参考书目','Reference not found'));
     title.id='shelf-ref-title';
     if(row) {
       const hero=el('div','','dossier-hero'), brief=el('section','','dossier-brief');
       const kind=el('p',t('参考书目','Reference work'),'dossier-state');
       const byline=el('p','','dossier-byline');
-      byline.append(el('span',row.author,'dossier-author'),el('span',[val(row,'genre'),val(row,'format')].filter(Boolean).join(' · '),'dossier-meta'));
+      byline.append(el('span',val(row,'author'),'dossier-author'),el('span',[val(row,'genre'),val(row,'format')].filter(Boolean).join(' · '),'dossier-meta'));
       brief.append(kind,title,byline,el('p',val(row,'hook'),'shelf-detail-hook'));
       const access=el('p',t('仅供改编研究，本站未登记可洽谈权利。','For adaptation research. No rights offer is listed here.'),'dossier-access');
       const primary=el('div','','shelf-dialog-actions');
@@ -291,7 +291,7 @@ export function mountStoryShelf(root) {
     if(skip!=='format' && (values.format && row.format!==values.format || values.guideFormat && !row.guideFacets.formats.some(key=>key===values.guideFormat || key==='short-film' && values.guideFormat==='film-series')))return false;
     if(values.guideMarket && !row.guideFacets.markets.includes(values.guideMarket))return false;
     const query=values.q.trim().toLocaleLowerCase();
-    return !query || [row.title,...(row.screenTitle || []),row.author,row.genre,row.format,row.hook,row.scene,row.en?.genre,row.en?.format,row.en?.hook,row.en?.scene]
+    return !query || [row.title,row.en?.title,...(row.screenTitle || []),row.author,row.en?.author,row.genre,row.format,row.hook,row.scene,row.en?.genre,row.en?.format,row.en?.hook,row.en?.scene]
       .filter(Boolean).join(' ').toLocaleLowerCase().includes(query);
   }
   function drawFacets(rows,values) {
@@ -318,7 +318,7 @@ export function mountStoryShelf(root) {
   function render(refreshDialog=false) {
     const s=params(),rows=[...open,...refs];
     title.textContent=t('作品目录','Title directory');
-    search.placeholder=t('搜索作品、作者或看点','Search titles, authors or story hooks');
+    search.placeholder=t('搜索作品、作者或看点','Title, author or story hook');
     search.setAttribute('aria-label',search.placeholder);if(search.value!==s.q)search.value=s.q;
     const active=[['q',s.q,s.q],['type',s.type!=='all',t(...modes[s.type])],
       ['genre',s.genre,val(rows.find(row=>row.genre===s.genre)||s,'genre')],
@@ -349,7 +349,7 @@ export function mountStoryShelf(root) {
     }));
     chips.hidden=!active.length;
     const matches=rows.filter(row=>matchesFilters(row,s));
-    if(s.sort==='title')matches.sort((a,b)=>a.title.localeCompare(b.title,t('zh-CN','en')));
+    if(s.sort==='title')matches.sort((a,b)=>val(a,'title').localeCompare(val(b,'title'),t('zh-CN','en')));
     if(s.sort==='scene')matches.sort((a,b)=>Number(Boolean(b.detailHref))-Number(Boolean(a.detailHref)));
     if(s.guideCost)matches.sort((a,b)=>Number(Boolean(b.guideFacets.compact))-Number(Boolean(a.guideFacets.compact)));
     done.textContent=t('查看 '+matches.length+' 部作品','Show '+matches.length+(matches.length===1?' work':' works'));

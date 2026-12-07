@@ -1,4 +1,4 @@
-import { t } from './language.js';
+import { t, toggleLanguage } from './language.js';
 
 const DONE_KEY = 'yanxuan:entry-done';
 const STORE_KEY = 'yanxuan:entry';
@@ -107,7 +107,7 @@ async function renderMatch() {
   node.innerHTML = t('为你匹配到 ', 'Matched ') + `<strong>${result.count}</strong>` + t(' 条对标，例如：', ' comparable items, e.g. ') + titles;
 }
 
-function build() {
+function build(focusLanguage = false) {
   overlay = document.createElement('div');
   overlay.className = 'entry-gate';
   overlay.id = 'entry-gate';
@@ -121,6 +121,7 @@ function build() {
         <div class="entry-gate-meta">
           <div class="entry-gate-pips" id="entry-pips"></div>
           <span class="entry-gate-step" id="entry-step">1 / 4</span>
+          <button type="button" class="language-toggle" data-entry-language lang="${t('en', 'zh-CN')}" aria-label="${t('切换到英文', 'Switch to Chinese')}">${t('EN', '中文')}</button>
         </div>
       </div>
       <div class="entry-gate-body">
@@ -182,9 +183,11 @@ function build() {
   document.body.append(overlay);
   document.documentElement.classList.add('entry-gate-open');
   show(state.step);
+  if (focusLanguage) overlay.querySelector('[data-entry-language]').focus({ preventScroll: true });
 }
 
 function onClick(event) {
+  if (event.target.closest('[data-entry-language]')) { toggleLanguage(); return; }
   const roleBtn = event.target.closest('[data-role]');
   if (roleBtn) {
     state.role = roleBtn.dataset.role;
@@ -251,3 +254,9 @@ function start() {
 }
 
 start();
+document.addEventListener('desk:language', () => {
+  if (!overlay) return;
+  const focusLanguage = document.activeElement?.matches('[data-entry-language]');
+  close();
+  build(focusLanguage);
+});
