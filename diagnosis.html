@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
     <meta name="color-scheme" content="light dark">
     <script src="/appearance.js"></script>
     <title>盐选改编工作台 · 作品选片厅</title>
@@ -25,6 +26,7 @@
     <link rel="stylesheet" href="/exchange.css">
     <link rel="stylesheet" href="/global-desk.css">
   <link rel="stylesheet" href="/entry-gate.css">
+    <link rel="stylesheet" href="/zhihu-login.css">
     <script type="module" src="/global-desk.js"></script>
     <link rel="stylesheet" href="/scene-review.css">
     <link rel="stylesheet" href="/pilot-review.css">
@@ -74,7 +76,10 @@
           <a class="nav-link" href="gallery-preview.html" data-language-link>故事 IP 库</a>
         </nav>
         <a class="platform-shortlist" href="#exchange-picks"><svg class="tool-icon" aria-hidden="true"><use href="/vendor/review-tools.svg#Columns2"></use></svg><span>选片夹</span><span class="platform-pick-count" data-pick-count>0</span></a>
+        <div class="platform-actions">
           <a class="nav-link platform-submit" href="#exchange-submit">作者投稿</a>
+          <div data-zhihu-login="header"></div>
+        </div>
         <div class="desk-preferences">
           <button type="button" class="language-toggle" id="language" lang="en" aria-label="切换到英文">EN</button>
           <details id="display-settings"><summary>显示设置</summary>

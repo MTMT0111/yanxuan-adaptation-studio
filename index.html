@@ -3,12 +3,15 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
     <meta name="color-scheme" content="light dark">
     <script src="/appearance.js"></script>
     <title>知乎题材资料 · 盐选改编潜力诊断器</title>
     <link rel="stylesheet" href="./styles.css">
     <link rel="stylesheet" href="/appearance.css">
+    <link rel="stylesheet" href="/zhihu-login.css">
     <script type="module" src="/language.js"></script>
+    <script type="module" src="/zhihu-login.js"></script>
     <script type="module" src="./agent-panel.js"></script>
     <link rel="stylesheet" href="/kanshan-assistant.css">
     <script type="module" src="/kanshan-assistant.js"></script>
@@ -24,6 +27,7 @@
           <a class="nav-link" href="/#resources" data-language-link aria-current="location">资料与工具</a>
         </nav>
         <div class="desk-preferences">
+          <div data-zhihu-login="header"></div>
           <button type="button" class="language-toggle" id="language" lang="en" aria-label="切换到英文">EN</button>
           <details id="display-settings"><summary>显示设置</summary>
             <div class="display-settings-body"><label for="appearance">显示模式</label><select id="appearance"><option value="system">随系统</option><option value="light">日间</option><option value="dark">夜间</option></select>

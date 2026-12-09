@@ -136,7 +136,15 @@
 
 [打开 GitHub Pages 在线版](https://mtmt0111.github.io/yanxuan-adaptation-studio/) 可在浏览器内分析稿件、查看素材、制作试改证据包和保存本机项目。这个地址的浏览器项目库与本机服务使用不同的存储空间。知乎实时检索、额度查询及远程模型试写需要服务端。
 
-`main` 推送后由 [Pages 工作流](.github/workflows/pages.yml) 构建并发布。也可以用 `node scripts/build-pages.mjs --output dist/pages` 构建到新的空目录。Vercel 可作为完整服务的部署目标，需要配置其 Node 入口、HTTPS 同源校验和服务端密钥。
+`main` 推送后由 [Pages 工作流](.github/workflows/pages.yml) 构建并发布。也可以用 `node scripts/build-pages.mjs --output dist/pages` 构建到新的空目录。Vercel 通过 [项目配置](vercel.json) 构建同一公开站点，并运行知乎 OAuth 回调。
+
+### 知乎黑客松登录
+
+1. 在 Vercel 生产项目中，将 `ZHIHU_OAUTH_ORIGIN` 设为选定的生产 HTTPS 源，末尾不加 `/`。配置 `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY`，以及独立生成的 `ZHIHU_OAUTH_SESSION_SECRET`（至少 32 个字符）。
+2. 在「知乎黑客松 S3 · 湾区共创季」作品后台，将 `<Vercel 生产源>/api/zhihu-oauth/callback` 登记为回调地址。GitHub Pages 和 Vercel 走同一个回调。若 Pages 使用自定义域名，在 Vercel 配置 `ZHIHU_OAUTH_PAGES_URL` 为该站点的完整根路径。
+3. 将同一个公开生产源写入 [公开构建配置](scripts/build-pages.mjs) 中的 `productionOAuthOrigin`，重新部署两站。应用密钥和会话密钥保存在 Vercel 的服务端环境变量里。
+
+使用已绑定手机号并完成实名验证的知乎账号，从两个生产首页分别手动授权。核对登录显示、返回原页面、退出和取消授权的提示。确认赛事数据时，以活动广场对应作品显示的口径为准。[赛事指南](https://hackathon-s3.event.zhihu.com/) · [知乎 OAuth 文档](https://developer.zhihu.com/docs?key=zhihu_oauth_integrated)
 
 脱离网页也可以用原创稿验收同一场戏。在仓库根目录运行：
 
