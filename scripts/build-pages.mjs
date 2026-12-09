@@ -8,7 +8,7 @@ const { values } = parseArgs({ options: { base: { type: 'string' }, output: { ty
 const base = values.base ?? '/yanxuan-adaptation-studio/';
 const output = resolve(values.output ?? resolve(root, 'dist/pages'));
 // Pages publishes this canonical public origin. It holds no OAuth credentials.
-const productionOAuthOrigin = '';
+const productionOAuthOrigin = 'https://yanxuan-adaptation-studio.vercel.app';
 const oauthOrigin = process.env.ZHIHU_OAUTH_ORIGIN?.trim() || productionOAuthOrigin;
 
 // The artifact is public. Only reviewed static assets and browser modules belong here.
