@@ -7,6 +7,9 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const { values } = parseArgs({ options: { base: { type: 'string' }, output: { type: 'string' } } });
 const base = values.base ?? '/yanxuan-adaptation-studio/';
 const output = resolve(values.output ?? resolve(root, 'dist/pages'));
+// Pages publishes this canonical public origin. It holds no OAuth credentials.
+const productionOAuthOrigin = '';
+const oauthOrigin = process.env.ZHIHU_OAUTH_ORIGIN?.trim() || productionOAuthOrigin;
 
 // The artifact is public. Only reviewed static assets and browser modules belong here.
 const browserFiles = [
@@ -43,7 +46,7 @@ const browserFiles = [
   'kanshan-assistant.css', 'kanshan-assistant.js', 'kanshan-guide.mjs',
   'kanshan/kanshan-idle.webp', 'kanshan/kanshan-sway.webp', 'kanshan/kanshan-greet.webp',
   'kanshan/kanshan-computer.webp', 'kanshan/kanshan-sleep.webp', 'kanshan/kanshan-dribble.webp',
-  'entry-gate.css', 'entry-gate.js',
+  'entry-gate.css', 'entry-gate.js', 'zhihu-login.css', 'zhihu-login.js',
   'style-directions.mjs', 'styles.css', 'workspace.css',
   'docs/demo/scene-draft.json', 'reference-texts/a-small-incident.txt',
   'docs/demo/scene-template.md', 'docs/demo/scene-pilot.md', 'docs/demo/buyer-decision.webp', 'docs/demo/editorial-buyer-brief.pdf',
@@ -73,6 +76,9 @@ function rewritePaths(text, routes) {
 
 async function main() {
   if (!/^\/(?:[0-9A-Za-z_-]+\/)*$/u.test(base)) throw new Error('Use a root-relative base ending in /, for example /yanxuan-adaptation-studio/.');
+  if (oauthOrigin && (!oauthOrigin.startsWith('https://') || URL.parse(oauthOrigin)?.origin !== oauthOrigin)) {
+    throw new Error('ZHIHU_OAUTH_ORIGIN must be a public HTTPS origin, without a path or trailing slash.');
+  }
   await mkdir(output, { recursive: true });
   if ((await readdir(output)).length) throw new Error('Build output must be new or empty: ' + output);
   const canonicalRoot = await realpath(root);
@@ -114,8 +120,13 @@ async function main() {
       const fields = ['title', 'url', 'via', 'topic', 'foundAt', 'quoteMatched'];
       text = JSON.stringify({version, items: items.map(item => Object.fromEntries(fields.map(field => [field, item[field]]))) });
     }
-    if (input !== 'site-runtime.js' && ['.html', '.js', '.mjs', '.css', '.json'].includes(type)) text = rewritePaths(text, routes);
-    if (type === '.html') text = text.replace('<head>', '<head>\n    <meta name="deployment" content="pages">');
+    if (!['site-runtime.js', 'zhihu-login.js'].includes(input) && ['.html', '.js', '.mjs', '.css', '.json'].includes(type)) {
+      text = rewritePaths(text, routes);
+    }
+    if (type === '.html') {
+      const authMeta = oauthOrigin ? `\n    <meta name="zhihu-oauth-origin" content="${oauthOrigin}">` : '';
+      text = text.replace('<head>', '<head>\n    <meta name="deployment" content="pages">' + authMeta);
+    }
     artifacts.set(destination, text);
   }
 
