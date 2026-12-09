@@ -4,13 +4,17 @@ import { draftLocalization } from './localization-draft.mjs';
 import { readFile } from 'node:fs/promises';
 import { generateScene, prepareScene, sceneMarkdown, validateScene } from './scene-development.mjs';
 import { createServer } from 'node:http';
+import { Readable } from 'node:stream';
 import { analyzeManuscript, ManuscriptStructureError } from './manuscript.mjs';
 import { samples } from './samples.mjs';
 import { AgentError, queryZhihu } from './zhihu-context.mjs';
 import { queryQuota } from './quota.mjs';
+import { createZhihuOAuth } from './zhihu-oauth-server.mjs';
 import { reviewPromptWithModel, reviewProviderSettings, reviewProviderStatus, kanshanChat } from './ark-review.mjs';
 
 const staticFiles = new Map([
+  ['/zhihu-login.js', ['zhihu-login.js', 'text/javascript; charset=utf-8']],
+  ['/zhihu-login.css', ['zhihu-login.css', 'text/css; charset=utf-8']],
   ['/market-front.js',['market-front.js','text/javascript; charset=utf-8']],
   ...['platform-catalogue.css','market-front.css','first-review.css'].map(name=>['/'+name,[name,'text/css; charset=utf-8']]),
   ['/onboarding-guide.css', ['onboarding-guide.css', 'text/css; charset=utf-8']],
@@ -221,7 +225,18 @@ const server = createServer(async (request, response) => {
   }
 
   try {
-    const { pathname, searchParams } = new URL(request.url, `http://${host}`);
+    const origin = `http://${request.headers.host}`;
+    const requestUrl = new URL(request.url, origin);
+    const { pathname, searchParams } = requestUrl;
+    if (pathname.startsWith('/api/zhihu-oauth/')) {
+      const oauth = createZhihuOAuth({ env: { ...process.env, ZHIHU_OAUTH_ORIGIN: process.env.ZHIHU_OAUTH_ORIGIN || origin } });
+      const init = { method: request.method, headers: request.headers };
+      if (request.method === 'POST') Object.assign(init, { body: Readable.toWeb(request), duplex: 'half' });
+      const result = await oauth(new Request(requestUrl, init));
+      response.writeHead(result.status, Object.fromEntries(result.headers));
+      response.end(await result.text());
+      return;
+    }
     if (request.method === 'GET' && pathname === '/api/story/samples') {
       sendJson(response, 200, { samples });
       return;

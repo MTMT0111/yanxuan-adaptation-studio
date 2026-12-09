@@ -1,4 +1,5 @@
 import { t, toggleLanguage } from './language.js';
+import { mountZhihuLogin } from './zhihu-login.js';
 
 const DONE_KEY = 'yanxuan:entry-done';
 const STORE_KEY = 'yanxuan:entry';
@@ -29,6 +30,8 @@ function skipReason() {
   if (new URLSearchParams(location.search).has('forceEntry')) return '';
   if (navigator.webdriver) return 'automation';
   if (new URLSearchParams(location.search).has('skipEntry')) return 'param';
+  try { if (localStorage.getItem(DONE_KEY) === '1') return 'done'; }
+  catch { /* browser storage is unavailable */ }
   return '';
 }
 
@@ -129,10 +132,11 @@ function build(focusLanguage = false) {
           <p class="entry-gate-eyebrow">${t('知乎黑客松 S3 · AI × 出海', 'Hackathon S3 · AI × Global')}</p>
           <h1>${t('把一篇小说，<br>变成能开拍的选片材料。', 'Turn a novel into<br>a shoot-ready selection.')}</h1>
           <p class="entry-gate-lead">${t('导入授权稿，按章定位原文，选一场值得试改的戏，输出采购初评、作者函与出海本地化任务。先花一分钟告诉我们你是谁、想做什么，进入后直接落到你要的地方。', 'Import a cleared manuscript, locate evidence by chapter, pick a scene worth piloting, and export an acquisition brief, an author note and an overseas localization task. Tell us who you are and what you want to do; we will drop you in the right place.')}</p>
-          <p class="entry-gate-note"><span class="entry-gate-stamp">${t('🔓 无需登录 · 不收集密码 · 选择只保存在本机', 'No login · No password · Saved on this device only')}</span></p>
+          <p class="entry-gate-note"><span class="entry-gate-stamp">${t('可以使用知乎账号登录，也可以游客体验。', 'Sign in with Zhihu or continue as a guest.')}</span></p>
           <div class="entry-gate-actions">
-            <button type="button" class="primary" data-go="2">${t('开始导览 →', 'Start the walkthrough →')}</button>
-            <button type="button" class="ghost" data-skip>${t('直接进入平台', 'Enter the platform')}</button>
+            <div data-zhihu-login="entry"></div>
+            <button type="button" data-go="2" data-entry-focus>${t('开始导览 →', 'Start the walkthrough →')}</button>
+            <button type="button" class="ghost" data-skip>${t('直接进入工作台', 'Go to the studio')}</button>
           </div>
         </section>
         <section class="entry-gate-step-panel hide" data-step="2">
@@ -181,6 +185,7 @@ function build(focusLanguage = false) {
   overlay.addEventListener('click', onClick);
   document.addEventListener('keydown', onKey, true);
   document.body.append(overlay);
+  mountZhihuLogin(overlay.querySelector('[data-zhihu-login]'));
   document.documentElement.classList.add('entry-gate-open');
   show(state.step);
   if (focusLanguage) overlay.querySelector('[data-entry-language]').focus({ preventScroll: true });
@@ -208,9 +213,24 @@ function onClick(event) {
 }
 
 function onKey(event) {
-  if (!overlay || event.key !== 'Escape') return;
-  event.preventDefault();
-  enter(true);
+  if (!overlay) return;
+  if (event.key === 'Escape') {
+    const account = document.activeElement?.closest('.zhihu-login-account[open]');
+    event.preventDefault();
+    if (account) {
+      account.open = false;
+      account.querySelector('summary').focus();
+    } else {
+      enter(true);
+    }
+  }
+  if (event.key === 'Tab') {
+    const controls = [...overlay.querySelectorAll('button:not([disabled]), summary')].filter(control => control.getClientRects().length);
+    const edge = event.shiftKey ? controls[0] : controls.at(-1);
+    if (document.activeElement !== edge && overlay.contains(document.activeElement)) return;
+    event.preventDefault();
+    (event.shiftKey ? controls.at(-1) : controls[0])?.focus();
+  }
 }
 
 function show(step) {
@@ -221,7 +241,7 @@ function show(step) {
   if (state.step === 4) { overlay.querySelector('#entry-summary').innerHTML = summary(); void renderMatch(); }
   const card = overlay.querySelector('.entry-gate-card');
   card.scrollTop = 0;
-  const primary = overlay.querySelector(`.entry-gate-step-panel[data-step="${state.step}"] button.primary`) || overlay.querySelector('.entry-gate-step-panel:not(.hide) button');
+  const primary = overlay.querySelector('.entry-gate-step-panel:not(.hide) :is(button.primary, [data-entry-focus])');
   primary?.focus({ preventScroll: true });
 }
 

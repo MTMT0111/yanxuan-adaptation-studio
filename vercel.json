@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "node scripts/build-pages.mjs --base / --output dist/vercel && python3 scripts/build-editorial-db.py --output dist/vercel/research/editorial-library.sqlite",
+  "outputDirectory": "dist/vercel",
+  "rewrites": [
+    { "source": "/api/zhihu-oauth/:action", "destination": "/api/zhihu-oauth?action=:action" },
+    { "source": "/agent", "destination": "/agent.html" }
+  ]
+}
